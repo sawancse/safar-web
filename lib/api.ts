@@ -2837,7 +2837,7 @@ export const api = {
   estampAgreement: (id: string, token: string) =>
     apiFetch<any>(`/api/v1/agreements/${id}/estamp`, { method: 'POST', headers: { Authorization: `Bearer ${token}` } }),
   initiateAgreementEsign: (id: string, token: string) =>
-    apiFetch<{ documentId: string; status: string; signerLinks: { partyRef: string; signingUrl: string }[] }>(
+    apiFetch<{ documentId: string; status: string; signerLinks: { partyRef: string; signingUrl: string; identifier?: string; name?: string }[] }>(
       `/api/v1/agreements/${id}/esign`, { method: 'POST', headers: { Authorization: `Bearer ${token}` } }),
   getAgreementEsignStatus: (id: string) =>
     apiFetch<any>(`/api/v1/agreements/${id}/esign/status`),

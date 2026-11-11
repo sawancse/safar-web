@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { api } from '@/lib/api';
+import { useDigioSign } from '@/components/DigioSign';
 
 function formatPaise(paise?: number | null): string {
   return new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 0 }).format((paise || 0) / 100);
@@ -63,6 +64,12 @@ export default function AgreementDetailPage() {
   const [editOpen, setEditOpen] = useState(false);
   const [saving, setSaving] = useState(false);
   const [form, setForm] = useState<any>({});
+  const [signLinks, setSignLinks] = useState<{ partyRef: string; identifier?: string; name?: string }[]>([]);
+  const [signDocId, setSignDocId] = useState('');
+  const { start: startDigio, scriptTag: digioScript } = useDigioSign((ok, msg) => {
+    load(token);
+    if (!ok) alert(msg || 'Signing was not completed');
+  });
 
   useEffect(() => {
     const t = typeof window !== 'undefined' ? (localStorage.getItem('access_token') || '') : '';
@@ -119,13 +126,22 @@ export default function AgreementDetailPage() {
     try {
       const env = await api.initiateAgreementEsign(id, token);
       await load(token);
-      // Open each party's Aadhaar signing link (sandbox auto-completes; Digio prompts OTP).
-      (env.signerLinks || []).forEach((l, i) => {
-        const url = l.signingUrl.startsWith('http') ? l.signingUrl
-          : `${process.env.NEXT_PUBLIC_API_URL || ''}${l.signingUrl}`;
-        setTimeout(() => window.open(url, '_blank'), i * 300);
-      });
-      if (!env.signerLinks?.length) alert('eSign initiated.');
+      const links = env.signerLinks || [];
+      const isDigio = links.some(l => l.identifier && /^https?:/.test(l.signingUrl));
+      if (!isDigio) {
+        // Sandbox provider: links are our own auto-complete endpoints.
+        links.forEach((l, i) => {
+          const url = l.signingUrl.startsWith('http') ? l.signingUrl
+            : `${process.env.NEXT_PUBLIC_API_URL || ''}${l.signingUrl}`;
+          setTimeout(() => window.open(url, '_blank'), i * 300);
+        });
+        if (!links.length) alert('eSign initiated.');
+        return;
+      }
+      // Digio: every party also gets an email/SMS link; the person here signs in the popup.
+      setSignDocId(env.documentId);
+      setSignLinks(links);
+      if (links.length === 1 && links[0].identifier) startDigio(env.documentId, links[0].identifier);
     } catch (e: any) {
       alert(e?.message || 'Failed to start eSign');
     }
@@ -235,6 +251,7 @@ export default function AgreementDetailPage() {
 
   return (
     <div className="max-w-3xl mx-auto px-4 py-8">
+      {digioScript}
       <Link href="/services/agreement" className="text-sm text-orange-500 hover:underline mb-3 inline-block">← My Agreements</Link>
 
       {/* Header */}
@@ -350,6 +367,22 @@ export default function AgreementDetailPage() {
         )}
         <Link href="/services/agreement" className="text-sm text-gray-500 hover:text-gray-700 px-2 py-2.5">Back</Link>
       </div>
+
+      {signLinks.length > 1 && signDocId && agreement.status !== 'SIGNED' && (
+        <div className="mt-4 rounded-xl border border-green-200 bg-green-50 p-4">
+          <p className="text-sm font-semibold text-green-800 mb-2">Who is signing on this device?</p>
+          <p className="text-xs text-green-700 mb-3">Every party also receives a signing link by email/SMS.</p>
+          <div className="flex flex-wrap gap-2">
+            {signLinks.map(l => (
+              <button key={l.partyRef} disabled={!l.identifier}
+                      onClick={() => l.identifier && startDigio(signDocId, l.identifier)}
+                      className="bg-green-600 text-white text-sm font-semibold px-3 py-2 rounded-lg hover:bg-green-700 disabled:opacity-50">
+                Sign as {l.name || l.identifier}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
 
       {/* Edit draft modal */}
       {editOpen && (
