@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { useParams } from 'next/navigation';
 import Link from 'next/link';
 import { api } from '@/lib/api';
+import { readCart, writeCart, MAX_QTY, rupees, type StorefrontCart } from '@/lib/storefront-cart';
 
 type Listing = {
   id: string;
@@ -128,6 +129,18 @@ export default function StorefrontPage() {
   const [reviews, setReviews] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [cart, setCart] = useState<StorefrontCart>({});
+
+  // Restore this vendor's cart once the listing id is known.
+  useEffect(() => { if (listing?.id) setCart(readCart(listing.id)); }, [listing?.id]);
+
+  function setQty(itemId: string, qty: number) {
+    if (!listing) return;
+    const next = { ...cart, [itemId]: Math.max(0, Math.min(MAX_QTY, qty)) };
+    if (next[itemId] === 0) delete next[itemId];
+    setCart(next);
+    writeCart(listing.id, next);
+  }
 
   useEffect(() => {
     if (!slug) return;
@@ -165,9 +178,15 @@ export default function StorefrontPage() {
   }
 
   const trust = TRUST_BADGE[listing.trustTier ?? 'LISTED'] ?? TRUST_BADGE.LISTED;
+  const isRental = listing.serviceType === 'APPLIANCE_RENTAL';
+  const bookable = listing.status === 'VERIFIED';
+  const cartLines = items.filter(i => cart[i.id] > 0);
+  const cartCount = cartLines.reduce((n, i) => n + cart[i.id], 0);
+  const cartPaise = cartLines.reduce((n, i) => n + i.basePricePaise * cart[i.id], 0);
+  const bookHref = `/services/storefront/${listing.vendorSlug}/book`;
 
   return (
-    <div className="max-w-5xl mx-auto px-4 py-8">
+    <div className={`max-w-5xl mx-auto px-4 py-8 ${cartCount > 0 ? 'pb-28' : ''}`}>
       {/* Hero */}
       {listing.heroImageUrl && (
         <div className="rounded-3xl overflow-hidden bg-gray-100 mb-6 aspect-[16/7]">
@@ -222,9 +241,10 @@ export default function StorefrontPage() {
             <p className="text-sm text-gray-600 mb-3">
               {listing.businessName} works on a quote basis. Get in touch to discuss your requirements.
             </p>
-            <button className="px-5 py-2 rounded-xl bg-orange-500 hover:bg-orange-600 text-white font-semibold text-sm">
+            <a href={`mailto:contact@bhramankaro.com?subject=${encodeURIComponent(`Quote request: ${listing.businessName} (${listing.vendorSlug})`)}&body=${encodeURIComponent('Event date:\nCity / pincode:\nWhat you need:\n')}`}
+              className="inline-block px-5 py-2 rounded-xl bg-orange-500 hover:bg-orange-600 text-white font-semibold text-sm">
               Request a quote
-            </button>
+            </a>
           </div>
         ) : (
           <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
@@ -244,11 +264,31 @@ export default function StorefrontPage() {
                     <p className="text-xs text-gray-500 mt-1 line-clamp-2">{item.descriptionMd}</p>
                   )}
                   <div className="mt-3 flex items-center justify-between">
-                    <span className="font-bold text-gray-900">₹{(item.basePricePaise / 100).toLocaleString('en-IN')}</span>
-                    {item.leadTimeHours && (
-                      <span className="text-[11px] text-gray-500">{item.leadTimeHours}h lead time</span>
+                    <span className="font-bold text-gray-900">
+                      ₹{(item.basePricePaise / 100).toLocaleString('en-IN')}
+                      {isRental && <span className="text-xs font-normal text-gray-500">/day</span>}
+                    </span>
+                    {!!item.leadTimeHours && (
+                      <span className="text-[11px] text-gray-500">{item.leadTimeHours}h notice</span>
                     )}
                   </div>
+                  {bookable && (
+                    cart[item.id] > 0 ? (
+                      <div className="mt-3 flex items-center justify-between rounded-xl border border-orange-300 bg-orange-50">
+                        <button onClick={() => setQty(item.id, cart[item.id] - 1)} aria-label={`Remove one ${item.title}`}
+                          className="px-3 py-1.5 text-orange-700 font-bold">−</button>
+                        <span className="text-sm font-semibold text-orange-800">{cart[item.id]} added</span>
+                        <button onClick={() => setQty(item.id, cart[item.id] + 1)} aria-label={`Add one more ${item.title}`}
+                          disabled={cart[item.id] >= MAX_QTY}
+                          className="px-3 py-1.5 text-orange-700 font-bold disabled:opacity-40">+</button>
+                      </div>
+                    ) : (
+                      <button onClick={() => setQty(item.id, 1)}
+                        className="mt-3 w-full rounded-xl border border-orange-500 text-orange-600 hover:bg-orange-50 py-1.5 text-sm font-semibold">
+                        Add
+                      </button>
+                    )
+                  )}
                   {item.occasionTags && item.occasionTags.length > 0 && (
                     <div className="mt-2 flex flex-wrap gap-1">
                       {item.occasionTags.slice(0, 3).map(t => (
@@ -324,6 +364,23 @@ export default function StorefrontPage() {
           </div>
         )}
       </section>
+
+      {cartCount > 0 && (
+        <div className="fixed inset-x-0 bottom-0 z-40 border-t border-gray-200 bg-white/95 backdrop-blur">
+          <div className="max-w-5xl mx-auto px-4 py-3 flex items-center justify-between gap-3">
+            <div className="min-w-0">
+              <p className="text-sm font-semibold text-gray-900">
+                {cartCount} item{cartCount > 1 ? 's' : ''} · {rupees(cartPaise)}{isRental ? '/day' : ''}
+              </p>
+              <p className="text-[11px] text-gray-500">Booked directly with {listing.businessName}</p>
+            </div>
+            <Link href={bookHref}
+              className="shrink-0 px-5 py-2.5 rounded-xl bg-orange-500 hover:bg-orange-600 text-white font-semibold text-sm">
+              Continue to book →
+            </Link>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

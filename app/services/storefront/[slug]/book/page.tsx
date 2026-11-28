@@ -1,0 +1,337 @@
+'use client';
+
+import { useEffect, useMemo, useState } from 'react';
+import { useParams, useRouter } from 'next/navigation';
+import Link from 'next/link';
+import { api } from '@/lib/api';
+import { readCart, writeCart, clearCart, rentalDays, rupees, MAX_QTY, type StorefrontCart } from '@/lib/storefront-cart';
+
+type Listing = {
+  id: string; businessName: string; vendorSlug: string; serviceType: string; status: string;
+  homeCity?: string; defaultLeadTimeHours?: number; cancellationPolicy?: string;
+};
+type Item = { id: string; title: string; heroPhotoUrl?: string; basePricePaise: number; leadTimeHours?: number; status: string };
+type Coverage = { status: 'SERVED' | 'ON_REQUEST' | 'NOT_SERVED' | 'NEED_LOCATION'; served: boolean; message: string };
+
+const LOC_KEY = 'bk_customer_location';
+
+function isoDate(d: Date) {
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+
+export default function StorefrontBookPage() {
+  const params = useParams<{ slug: string }>();
+  const router = useRouter();
+  const slug = String(params?.slug ?? '');
+
+  const [listing, setListing] = useState<Listing | null>(null);
+  const [items, setItems] = useState<Item[]>([]);
+  const [cart, setCart] = useState<StorefrontCart>({});
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [processing, setProcessing] = useState(false);
+
+  const [startDate, setStartDate] = useState('');
+  const [endDate, setEndDate] = useState('');
+  const [eventTime, setEventTime] = useState('09:00');
+  const [address, setAddress] = useState('');
+  const [city, setCity] = useState('');
+  const [pincode, setPincode] = useState('');
+  const [name, setName] = useState('');
+  const [phone, setPhone] = useState('');
+  const [email, setEmail] = useState('');
+  const [notes, setNotes] = useState('');
+  const [coverage, setCoverage] = useState<Coverage | null>(null);
+
+  const token = () => (typeof window !== 'undefined' ? localStorage.getItem('access_token') : null) || '';
+
+  useEffect(() => {
+    if (!slug) return;
+    (async () => {
+      try {
+        const l = await api.getServiceListingBySlug(slug);
+        setListing(l);
+        setItems((await api.getServiceListingItems(l.id).catch(() => [])) || []);
+        setCart(readCart(l.id));
+        setCity(c => c || l.homeCity || '');
+      } catch (e: any) {
+        setError(e?.message || 'Vendor not found');
+      } finally {
+        setLoading(false);
+      }
+    })();
+    try {
+      const saved = JSON.parse(localStorage.getItem(LOC_KEY) || 'null');
+      if (saved?.pincode) setPincode(saved.pincode);
+      if (saved?.city) setCity(saved.city);
+    } catch { /* ignore */ }
+    const t = localStorage.getItem('access_token');
+    if (t) {
+      api.getMyProfile(t).then((p: any) => {
+        if (p?.name) setName(prev => prev || p.name);
+        if (p?.phone) setPhone(prev => prev || p.phone);
+        if (p?.email) setEmail(prev => prev || p.email);
+        if (p?.address) setAddress(prev => prev || p.address);
+      }).catch(() => { /* not signed in */ });
+    }
+  }, [slug]);
+
+  const isRental = listing?.serviceType === 'APPLIANCE_RENTAL';
+  const lines = items.filter(i => cart[i.id] > 0 && i.status === 'ACTIVE');
+  const leadHours = Math.max(listing?.defaultLeadTimeHours ?? 0, ...lines.map(i => i.leadTimeHours ?? 0));
+  const minDate = useMemo(() => {
+    const d = new Date(); d.setDate(d.getDate() + Math.ceil(leadHours / 24)); return isoDate(d);
+  }, [leadHours]);
+  const days = isRental ? rentalDays(startDate, endDate || startDate) : 1;
+  const totalPaise = lines.reduce((n, i) => n + i.basePricePaise * cart[i.id] * days, 0);
+  const advancePaise = Math.round(totalPaise * 0.5);
+
+  // Re-check coverage whenever the location settles (6-digit pincode or a city).
+  useEffect(() => {
+    if (!listing) return;
+    const pin = pincode.trim();
+    if (pin && pin.length !== 6) { setCoverage(null); return; }
+    if (!pin && !city.trim()) { setCoverage(null); return; }
+    const h = setTimeout(() => {
+      api.checkServiceListingCoverage(listing.id, { pincode: pin, city: city.trim() })
+        .then(setCoverage).catch(() => setCoverage(null));
+    }, 400);
+    return () => clearTimeout(h);
+  }, [listing, pincode, city]);
+
+  function setQty(itemId: string, qty: number) {
+    if (!listing) return;
+    const next = { ...cart, [itemId]: Math.max(0, Math.min(MAX_QTY, qty)) };
+    if (next[itemId] === 0) delete next[itemId];
+    setCart(next);
+    writeCart(listing.id, next);
+  }
+
+  const blocked = coverage?.status === 'NOT_SERVED' || coverage?.status === 'NEED_LOCATION';
+
+  async function submit() {
+    if (!listing) return;
+    setError(null);
+    if (!token()) {
+      router.push(`/auth?redirect=${encodeURIComponent(`/services/storefront/${slug}/book`)}`);
+      return;
+    }
+    if (lines.length === 0) { setError('Your cart is empty'); return; }
+    if (!startDate) { setError(isRental ? 'Pick a delivery date' : 'Pick a date'); return; }
+    if (isRental && endDate && endDate < startDate) { setError('Pickup date must be on or after the delivery date'); return; }
+    if (!address.trim()) { setError('Enter the delivery / venue address'); return; }
+    if (!/^[1-9][0-9]{5}$/.test(pincode.trim())) { setError('Enter a valid 6-digit pincode'); return; }
+    if (!name.trim() || !phone.trim()) { setError('Enter your name and phone number'); return; }
+    if (blocked) { setError(coverage?.message || 'This vendor does not serve your location'); return; }
+
+    setProcessing(true);
+    try {
+      const created: any = await api.bookStorefront(listing.id, {
+        items: lines.map(i => ({ itemId: i.id, qty: cart[i.id] })),
+        startDate,
+        endDate: isRental ? (endDate || startDate) : undefined,
+        eventTime,
+        venueAddress: address.trim(),
+        city: city.trim(),
+        pincode: pincode.trim(),
+        customerName: name.trim(),
+        customerPhone: phone.trim(),
+        customerEmail: email.trim() || undefined,
+        notes: notes.trim() || undefined,
+      }, token());
+
+      // Server-priced advance is authoritative.
+      const advance = created.advanceAmountPaise;
+      const order = await api.createPaymentOrder(created.id, advance, token());
+      if (!(window as any).Razorpay) {
+        await new Promise<void>((resolve, reject) => {
+          const s = document.createElement('script');
+          s.src = 'https://checkout.razorpay.com/v1/checkout.js';
+          s.onload = () => resolve();
+          s.onerror = () => reject(new Error('Failed to load Razorpay'));
+          document.body.appendChild(s);
+        });
+      }
+      const rzp = new (window as any).Razorpay({
+        key: order.razorpayKeyId,
+        amount: order.amountPaise,
+        currency: 'INR',
+        name: listing.businessName,
+        description: `Booking ${created.bookingRef} · 50% advance`,
+        order_id: order.razorpayOrderId,
+        handler: async (resp: any) => {
+          try {
+            await api.markEventAdvancePaid(created.id, token(), resp.razorpay_order_id, resp.razorpay_payment_id);
+            clearCart(listing.id);
+            router.push(`/cooks/my-bookings/${created.id}`);
+          } catch (e: any) {
+            setError(e?.message || 'Payment succeeded but we could not update the booking — contact support with ref ' + created.bookingRef);
+            setProcessing(false);
+          }
+        },
+        prefill: { name, contact: phone, email },
+        theme: { color: '#f97316' },
+        modal: {
+          ondismiss: () => {
+            setError(`Booking ${created.bookingRef} is saved but unpaid. Pay the advance from My bookings to confirm it.`);
+            setProcessing(false);
+          },
+        },
+      });
+      rzp.on('payment.failed', (r: any) => { setError(r.error?.description || 'Payment failed'); setProcessing(false); });
+      rzp.open();
+    } catch (e: any) {
+      setError(e?.message || 'Could not place the booking');
+      setProcessing(false);
+    }
+  }
+
+  if (loading) return <div className="max-w-3xl mx-auto px-4 py-16 text-center text-sm text-gray-500">Loading…</div>;
+  if (!listing) {
+    return (
+      <div className="max-w-2xl mx-auto px-4 py-16 text-center">
+        <h1 className="text-2xl font-bold text-gray-900 mb-2">Vendor not found</h1>
+        <Link href="/services" className="text-orange-500 hover:underline">← Back to services</Link>
+      </div>
+    );
+  }
+
+  const covStyle: Record<string, string> = {
+    SERVED: 'bg-green-50 border-green-200 text-green-800',
+    ON_REQUEST: 'bg-amber-50 border-amber-200 text-amber-800',
+    NOT_SERVED: 'bg-red-50 border-red-200 text-red-700',
+    NEED_LOCATION: 'bg-gray-50 border-gray-200 text-gray-700',
+  };
+  const input = 'mt-1 w-full rounded-xl border border-gray-300 px-3 py-2 text-sm';
+
+  return (
+    <div className="max-w-5xl mx-auto px-4 py-8">
+      <Link href={`/services/storefront/${listing.vendorSlug}`} className="text-sm text-orange-600 hover:underline">← {listing.businessName}</Link>
+      <h1 className="text-2xl font-bold text-gray-900 mt-2 mb-6">Book {listing.businessName}</h1>
+
+      {listing.status !== 'VERIFIED' && (
+        <div className="mb-4 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">
+          This vendor isn&apos;t taking bookings right now.
+        </div>
+      )}
+
+      <div className="grid grid-cols-1 lg:grid-cols-5 gap-6">
+        {/* Form */}
+        <div className="lg:col-span-3 space-y-5">
+          <section className="bg-white border border-gray-200 rounded-2xl p-5 space-y-4">
+            <h2 className="font-semibold text-gray-900">{isRental ? 'Rental dates' : 'Date & time'}</h2>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <label className="block">
+                <span className="text-sm font-medium text-gray-700">{isRental ? 'Delivery date' : 'Date'} *</span>
+                <input type="date" min={minDate} value={startDate} onChange={e => setStartDate(e.target.value)} className={input} />
+              </label>
+              {isRental ? (
+                <label className="block">
+                  <span className="text-sm font-medium text-gray-700">Pickup date</span>
+                  <input type="date" min={startDate || minDate} value={endDate} onChange={e => setEndDate(e.target.value)} className={input} />
+                </label>
+              ) : (
+                <label className="block">
+                  <span className="text-sm font-medium text-gray-700">Time</span>
+                  <input type="time" value={eventTime} onChange={e => setEventTime(e.target.value)} className={input} />
+                </label>
+              )}
+            </div>
+            {leadHours > 0 && <p className="text-xs text-gray-500">Needs {leadHours}h notice, so the earliest date is {minDate}.</p>}
+          </section>
+
+          <section className="bg-white border border-gray-200 rounded-2xl p-5 space-y-4">
+            <h2 className="font-semibold text-gray-900">{isRental ? 'Delivery address' : 'Venue'}</h2>
+            <label className="block">
+              <span className="text-sm font-medium text-gray-700">Address *</span>
+              <textarea rows={2} value={address} onChange={e => setAddress(e.target.value)} className={input} placeholder="House / flat, street, landmark" />
+            </label>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <label className="block">
+                <span className="text-sm font-medium text-gray-700">Pincode *</span>
+                <input inputMode="numeric" maxLength={6} value={pincode}
+                  onChange={e => setPincode(e.target.value.replace(/\D/g, '').slice(0, 6))} className={input} placeholder="560087" />
+              </label>
+              <label className="block">
+                <span className="text-sm font-medium text-gray-700">City</span>
+                <input value={city} onChange={e => setCity(e.target.value)} className={input} />
+              </label>
+            </div>
+            {coverage && (
+              <div className={`rounded-xl border px-3 py-2 text-sm ${covStyle[coverage.status]}`}>{coverage.message}</div>
+            )}
+          </section>
+
+          <section className="bg-white border border-gray-200 rounded-2xl p-5 space-y-4">
+            <h2 className="font-semibold text-gray-900">Your details</h2>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <label className="block">
+                <span className="text-sm font-medium text-gray-700">Name *</span>
+                <input value={name} onChange={e => setName(e.target.value)} className={input} />
+              </label>
+              <label className="block">
+                <span className="text-sm font-medium text-gray-700">Phone *</span>
+                <input inputMode="tel" value={phone} onChange={e => setPhone(e.target.value)} className={input} />
+              </label>
+            </div>
+            <label className="block">
+              <span className="text-sm font-medium text-gray-700">Email</span>
+              <input type="email" value={email} onChange={e => setEmail(e.target.value)} className={input} />
+            </label>
+            <label className="block">
+              <span className="text-sm font-medium text-gray-700">Notes for the vendor</span>
+              <textarea rows={2} value={notes} onChange={e => setNotes(e.target.value)} className={input} placeholder="Gate code, preferred delivery slot, …" />
+            </label>
+          </section>
+        </div>
+
+        {/* Summary */}
+        <aside className="lg:col-span-2">
+          <div className="bg-white border border-gray-200 rounded-2xl p-5 lg:sticky lg:top-24 space-y-4">
+            <h2 className="font-semibold text-gray-900">Your booking</h2>
+            {lines.length === 0 ? (
+              <p className="text-sm text-gray-500">
+                Your cart is empty. <Link href={`/services/storefront/${listing.vendorSlug}`} className="text-orange-600 underline">Add items</Link>
+              </p>
+            ) : (
+              <ul className="space-y-3">
+                {lines.map(i => (
+                  <li key={i.id} className="flex items-center gap-3">
+                    {i.heroPhotoUrl && <img src={i.heroPhotoUrl} alt="" className="w-12 h-12 rounded-lg object-cover shrink-0" />}
+                    <div className="flex-1 min-w-0">
+                      <p className="text-sm font-medium text-gray-900 truncate">{i.title}</p>
+                      <p className="text-xs text-gray-500">{rupees(i.basePricePaise)}{isRental ? '/day' : ''}</p>
+                    </div>
+                    <div className="flex items-center rounded-lg border border-gray-300">
+                      <button onClick={() => setQty(i.id, cart[i.id] - 1)} className="px-2 py-0.5 text-gray-700" aria-label="Decrease">−</button>
+                      <span className="px-2 text-sm">{cart[i.id]}</span>
+                      <button onClick={() => setQty(i.id, cart[i.id] + 1)} className="px-2 py-0.5 text-gray-700" aria-label="Increase">+</button>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            )}
+
+            <div className="border-t border-gray-100 pt-3 space-y-1 text-sm">
+              {isRental && <div className="flex justify-between text-gray-600"><span>Rental days</span><span>{days}</span></div>}
+              <div className="flex justify-between font-semibold text-gray-900"><span>Total</span><span>{rupees(totalPaise)}</span></div>
+              <div className="flex justify-between text-orange-700"><span>Pay now (50% advance)</span><span>{rupees(advancePaise)}</span></div>
+              <div className="flex justify-between text-gray-500 text-xs"><span>Balance to the vendor later</span><span>{rupees(totalPaise - advancePaise)}</span></div>
+            </div>
+
+            {error && <div className="rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">{error}</div>}
+
+            <button onClick={submit} disabled={processing || lines.length === 0 || listing.status !== 'VERIFIED' || blocked}
+              className="w-full py-3 rounded-xl bg-orange-500 hover:bg-orange-600 disabled:opacity-50 text-white font-semibold">
+              {processing ? 'Processing…' : `Pay ${rupees(advancePaise)} & book`}
+            </button>
+            <p className="text-[11px] text-gray-500 leading-relaxed">
+              {listing.businessName} confirms your booking after payment. If they can&apos;t take it,
+              BhramanKaro finds you another partner or refunds your advance.
+            </p>
+          </div>
+        </aside>
+      </div>
+    </div>
+  );
+}

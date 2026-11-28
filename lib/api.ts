@@ -2531,6 +2531,38 @@ export const api = {
       headers: { Authorization: `Bearer ${token}` },
     }),
 
+  // ── Direct (vendor-managed) storefront bookings ──
+  /** Customer books a vendor's storefront items; server prices from the vendor's items. */
+  bookStorefront: (listingId: string, body: {
+    items: { itemId: string; qty: number }[];
+    startDate: string; endDate?: string; eventTime?: string;
+    venueAddress: string; city?: string; pincode?: string;
+    customerName: string; customerPhone: string; customerEmail?: string; notes?: string;
+  }, token: string) =>
+    apiFetch<any>(`/api/v1/services/listings/${listingId}/book`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+    }),
+
+  /** Vendor: assignment status per booking → [{ bookingId, assignmentId, status, source, respondBy, payoutPaise }] */
+  getVendorAssignments: (token: string) =>
+    apiFetch<any[]>('/api/v1/chef-events/vendor/assignments', {
+      headers: { Authorization: `Bearer ${token}` },
+    }),
+
+  acceptVendorBooking: (eventId: string, token: string) =>
+    apiFetch<any>(`/api/v1/chef-events/${eventId}/vendor-accept`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${token}` },
+    }),
+
+  declineVendorBooking: (eventId: string, token: string, reason?: string) =>
+    apiFetch<any>(`/api/v1/chef-events/${eventId}/vendor-decline${reason ? `?reason=${encodeURIComponent(reason)}` : ''}`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${token}` },
+    }),
+
   // V29 — vendor pushes their geolocation + ETA to a booking they're assigned to.
   updateVendorEventLocation: (eventId: string, lat: number, lng: number, etaMinutes: number | null, token: string) => {
     const qs = `lat=${lat}&lng=${lng}${etaMinutes != null ? `&etaMinutes=${etaMinutes}` : ''}`;

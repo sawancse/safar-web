@@ -53,6 +53,15 @@ type Booking = {
   menuDescription?: string;
 };
 
+type Assignment = {
+  bookingId: string;
+  assignmentId: string;
+  status: 'ASSIGNED' | 'CONFIRMED' | 'DELIVERED' | 'CANCELLED';
+  source: 'ADMIN' | 'CLAIM' | 'STOREFRONT';
+  respondBy?: string | null;
+  payoutPaise?: number;
+};
+
 type TabKey = 'listings' | 'bookings' | 'inquiries';
 
 const SERVICE_LABELS: Record<string, { label: string; emoji: string }> = {
@@ -99,6 +108,37 @@ export default function VendorDashboardPage() {
   const [otpInput, setOtpInput] = useState('');
   const [otpSubmitting, setOtpSubmitting] = useState(false);
   const [otpError, setOtpError] = useState<string | null>(null);
+  // Direct storefront bookings: assignment status per booking (ASSIGNED = waiting for accept/decline)
+  const [assignments, setAssignments] = useState<Record<string, Assignment>>({});
+  const [respondingId, setRespondingId] = useState<string | null>(null);
+  const [respondMsg, setRespondMsg] = useState<string | null>(null);
+
+  async function respond(b: Booking, action: 'accept' | 'decline') {
+    const token = localStorage.getItem('access_token');
+    if (!token) return;
+    let reason: string | undefined;
+    if (action === 'decline') {
+      const r = window.prompt('Decline this booking? BhramanKaro will find the customer another partner.\nReason (optional):');
+      if (r === null) return;
+      reason = r.trim() || undefined;
+    }
+    setRespondingId(b.id); setRespondMsg(null);
+    try {
+      if (action === 'accept') {
+        await api.acceptVendorBooking(b.id, token);
+        setAssignments(prev => ({ ...prev, [b.id]: { ...prev[b.id], status: 'CONFIRMED', respondBy: null } }));
+        setRespondMsg(`✓ Accepted ${b.bookingRef}. The customer has been told you're on it.`);
+      } else {
+        await api.declineVendorBooking(b.id, token, reason);
+        setBookings(prev => prev.filter(x => x.id !== b.id));
+        setRespondMsg(`Declined ${b.bookingRef}. It has been handed back to BhramanKaro.`);
+      }
+    } catch (e: any) {
+      setRespondMsg(`✗ ${e?.message || 'Could not update the booking'}`);
+    } finally {
+      setRespondingId(null);
+    }
+  }
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
@@ -110,10 +150,14 @@ export default function VendorDashboardPage() {
       api.getMyServiceListings(token).catch(() => []),
       api.getMyVendorBookings(token).catch(() => []),
       api.getVendorOpenInquiries(token).catch(() => []),
-    ]).then(([l, b, i]: any) => {
+      api.getVendorAssignments(token).catch(() => []),
+    ]).then(([l, b, i, a]: any) => {
       setListings(l || []);
       setBookings(b || []);
       setInquiries(i || []);
+      const byBooking: Record<string, Assignment> = {};
+      (a || []).forEach((x: Assignment) => { byBooking[x.bookingId] = x; });
+      setAssignments(byBooking);
     }).catch((e: any) => setError(e?.message || 'Failed to load dashboard'))
       .finally(() => setLoading(false));
   }, [router]);
@@ -308,6 +352,11 @@ export default function VendorDashboardPage() {
       {/* ── Bookings tab ─────────────────────────────────────── */}
       {!loading && tab === 'bookings' && (
         <div className="space-y-3">
+          {respondMsg && (
+            <div className={`rounded-xl px-4 py-2 text-sm ${respondMsg.startsWith('✗') ? 'bg-red-50 border border-red-200 text-red-700' : 'bg-green-50 border border-green-200 text-green-700'}`}>
+              {respondMsg}
+            </div>
+          )}
           {bookings.length === 0 ? (
             <div className="bg-white border border-gray-200 rounded-xl p-6 text-center text-sm text-gray-500">
               No bookings yet. Open inquiries near you appear in the next tab — claim one to get started.
@@ -318,9 +367,25 @@ export default function VendorDashboardPage() {
             // Only show share-location button for active bookings (vendor on the way / on site)
             const canShare = ['CONFIRMED', 'ADVANCE_PAID', 'IN_PROGRESS'].includes(b.status);
             // Start Job allowed when customer has paid advance / confirmed but vendor hasn't started yet
-            const canStart = ['CONFIRMED', 'ADVANCE_PAID'].includes(b.status) && !(b as any).jobStartedAt;
+            const canStartRaw = ['CONFIRMED', 'ADVANCE_PAID'].includes(b.status) && !(b as any).jobStartedAt;
+            const asg = assignments[b.id];
+            const isDirect = asg?.source === 'STOREFRONT';
+            const awaitingMe = isDirect && asg?.status === 'ASSIGNED' && b.status !== 'CANCELLED';
+            const unpaid = b.status === 'CONFIRMED';
+            // A direct booking must be accepted before the vendor can start it.
+            const canStart = canStartRaw && !awaitingMe;
             return (
-              <div key={b.id} className="bg-white border border-gray-200 rounded-xl p-4">
+              <div key={b.id} className={`bg-white border rounded-xl p-4 ${awaitingMe && !unpaid ? 'border-orange-400 ring-1 ring-orange-200' : 'border-gray-200'}`}>
+                {awaitingMe && (
+                  <div className="mb-3 -mt-1 flex items-center justify-between gap-2 flex-wrap">
+                    <p className="text-xs font-semibold text-orange-700">
+                      {unpaid
+                        ? '🛒 Direct booking from your storefront. Waiting for the customer to pay the advance.'
+                        : `🔔 New direct booking. Please respond${asg?.respondBy ? ` by ${new Date(asg.respondBy).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}` : ''}`}
+                    </p>
+                    {asg?.payoutPaise ? <p className="text-[11px] text-gray-500">You earn {formatPaise(asg.payoutPaise)}</p> : null}
+                  </div>
+                )}
                 <div className="flex items-start gap-3">
                   <span className="text-2xl shrink-0">{meta.emoji}</span>
                   <Link href={`/vendor/bookings/${b.id}`} className="flex-1 min-w-0 hover:opacity-80 transition">
@@ -329,6 +394,9 @@ export default function VendorDashboardPage() {
                       <span className="text-[11px] px-2 py-0.5 rounded-full bg-gray-100 text-gray-700 font-medium">
                         {b.status}
                       </span>
+                      {isDirect && (
+                        <span className="text-[11px] px-2 py-0.5 rounded-full bg-orange-100 text-orange-700 font-medium">Direct</span>
+                      )}
                     </div>
                     <p className="text-xs text-gray-500 mt-0.5">
                       Ref: {b.bookingRef} · {b.eventDate} {b.eventTime ?? ''}
@@ -343,7 +411,19 @@ export default function VendorDashboardPage() {
                     <Link href={`/vendor/bookings/${b.id}`} className="text-[11px] text-orange-500 mt-1 inline-block">View →</Link>
                   </div>
                 </div>
-                {(canShare || canStart) && (
+                {awaitingMe && !unpaid && (
+                  <div className="mt-3 pt-3 border-t border-gray-100 flex items-center justify-end gap-2">
+                    <button onClick={() => respond(b, 'decline')} disabled={respondingId === b.id}
+                      className="text-xs font-semibold px-3 py-1.5 rounded-lg border border-gray-300 text-gray-700 hover:bg-gray-50 disabled:opacity-50">
+                      Decline
+                    </button>
+                    <button onClick={() => respond(b, 'accept')} disabled={respondingId === b.id}
+                      className="text-xs font-semibold px-3 py-1.5 rounded-lg bg-green-600 text-white hover:bg-green-700 disabled:opacity-50">
+                      {respondingId === b.id ? 'Saving…' : '✓ Accept booking'}
+                    </button>
+                  </div>
+                )}
+                {!awaitingMe && (canShare || canStart) && (
                   <div className="mt-3 pt-3 border-t border-gray-100 flex items-center justify-between gap-2 flex-wrap">
                     <p className="text-[11px] text-gray-500 min-w-0 flex-1">
                       {canStart
