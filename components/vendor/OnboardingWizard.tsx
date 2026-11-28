@@ -236,6 +236,10 @@ function FieldRow({
         />
       )}
 
+      {field.type === 'list' && (
+        <ListField value={value} onChange={setValue} placeholder={field.placeholder} />
+      )}
+
       {field.type === 'textarea' && (
         <textarea
           value={value ?? ''}
@@ -441,6 +445,25 @@ function KycDocField({
 
       {err && <p className="text-xs text-red-500 mt-2">{err}</p>}
     </div>
+  );
+}
+
+/** Comma-separated input stored as string[]; keeps the raw text so typing "a, " isn't eaten. */
+function ListField({ value, onChange, placeholder }: {
+  value?: string[]; onChange: (v: string[]) => void; placeholder?: string;
+}) {
+  const [text, setText] = useState(() => (Array.isArray(value) ? value.join(', ') : ''));
+  return (
+    <input
+      type="text"
+      value={text}
+      onChange={e => {
+        setText(e.target.value);
+        onChange(e.target.value.split(/[,\n]+/).map(s => s.trim()).filter(Boolean));
+      }}
+      placeholder={placeholder}
+      className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-orange-200 focus:border-orange-500 outline-none"
+    />
   );
 }
 

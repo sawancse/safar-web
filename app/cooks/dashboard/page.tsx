@@ -423,7 +423,7 @@ export default function ChefDashboardPage() {
         <p className="text-gray-600 mb-2">Your chef account has been suspended by BhramanKaro admin.</p>
         <p className="text-sm text-gray-400 mb-8">You cannot accept new bookings or appear in search results. If you believe this is a mistake, please reach out to our support team.</p>
         <div className="flex flex-col sm:flex-row gap-3 justify-center">
-          <a href="mailto:support@safar.com?subject=Chef%20Account%20Suspension%20Appeal"
+          <a href="mailto:contact@bhramankaro.com?subject=Chef%20Account%20Suspension%20Appeal"
             className="bg-[#003B95] hover:bg-[#00296b] text-white font-semibold px-8 py-3 rounded-xl transition text-center">
             Contact Support
           </a>

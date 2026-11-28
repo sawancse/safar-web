@@ -16,7 +16,8 @@
  */
 
 export type WizardFieldType =
-  | 'text' | 'textarea' | 'number' | 'select' | 'multiselect' | 'boolean' | 'kyc-doc' | 'image';
+  | 'text' | 'textarea' | 'number' | 'select' | 'multiselect' | 'boolean' | 'kyc-doc' | 'image'
+  | 'list';                                   // comma-separated text → string[]
 
 export type WizardField = {
   key: string;
@@ -61,6 +62,8 @@ const COMMON_BUSINESS_FIELDS: WizardField[] = [
 const COMMON_COVERAGE_FIELDS: WizardField[] = [
   { key: 'homeCity',          label: 'Home city',         type: 'text',  required: true, placeholder: 'Hyderabad' },
   { key: 'homePincode',       label: 'Pincode',           type: 'text' },
+  { key: 'cities',            label: 'Other cities you serve', type: 'list', placeholder: 'Mysore, Hosur', helpText: 'Comma-separated. Your home city is always included.' },
+  { key: 'servicePincodes',   label: 'Only these pincodes (optional)', type: 'list', placeholder: '560087, 560037', helpText: 'Leave empty to serve your whole city. You can change this later under Service area.' },
   { key: 'deliveryRadiusKm',  label: 'Delivery radius (km from home)', type: 'number', helpText: 'Beyond this, customer must arrange pickup' },
   { key: 'outstationCapable', label: 'Will you travel outstation for weddings?', type: 'boolean' },
 ];

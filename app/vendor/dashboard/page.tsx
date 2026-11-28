@@ -455,8 +455,8 @@ export default function VendorDashboardPage() {
 
                 {l.status === 'VERIFIED' && (
                   <p className="text-xs text-green-700 mt-1">
-                    🎉 Live at <Link href={`/services/storefront/${l.vendorSlug}`} className="underline">safar.com/services/storefront/{l.vendorSlug}</Link>
-                    {l.ratingCount && l.ratingCount > 0 && (
+                    🎉 Live at <Link href={`/services/storefront/${l.vendorSlug}`} className="underline">bhramankaro.com/services/storefront/{l.vendorSlug}</Link>
+                    {(l.ratingCount ?? 0) > 0 && (
                       <> · ★{l.avgRating?.toFixed(1)} ({l.ratingCount})</>
                     )}
                   </p>
@@ -495,6 +495,10 @@ export default function VendorDashboardPage() {
                   <Link href={`/vendor/listings/${l.id}/availability`}
                     className="text-xs text-orange-600 hover:underline font-medium">
                     Availability →
+                  </Link>
+                  <Link href={`/vendor/listings/${l.id}/service-area`}
+                    className="text-xs text-orange-600 hover:underline font-medium">
+                    Service area →
                   </Link>
                 </div>
               </div>

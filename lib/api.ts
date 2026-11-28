@@ -3030,6 +3030,14 @@ export const api = {
     apiFetch<any[]>(`/api/v1/services/listings/${listingId}/items`),
   getServiceListingReviews: (listingId: string) =>
     apiFetch<any[]>(`/api/v1/services/listings/${listingId}/reviews`),
+  /** Public: does the vendor serve this pincode / city? → { status, served, message } */
+  checkServiceListingCoverage: (listingId: string, loc: { pincode?: string; city?: string }) => {
+    const qs = new URLSearchParams();
+    if (loc.pincode) qs.set('pincode', loc.pincode);
+    if (loc.city) qs.set('city', loc.city);
+    return apiFetch<{ status: 'SERVED' | 'ON_REQUEST' | 'NOT_SERVED' | 'NEED_LOCATION'; served: boolean; message: string }>(
+      `/api/v1/services/listings/${listingId}/coverage?${qs.toString()}`);
+  },
   getServiceItem: (itemId: string) =>
     apiFetch<any>(`/api/v1/services/items/${itemId}`),
 

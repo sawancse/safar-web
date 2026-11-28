@@ -23,7 +23,78 @@ type Listing = {
   completedBookingsCount?: number;
   cancellationPolicy?: string;
   outstationCapable?: boolean;
+  servicePincodes?: string[];
+  deliveryRadiusKm?: number;
 };
+
+type Coverage = { status: 'SERVED' | 'ON_REQUEST' | 'NOT_SERVED' | 'NEED_LOCATION'; served: boolean; message: string };
+
+const COVERAGE_STYLE: Record<Coverage['status'], { icon: string; cls: string }> = {
+  SERVED:        { icon: '✓', cls: 'bg-green-50 border-green-200 text-green-800' },
+  ON_REQUEST:    { icon: '↗', cls: 'bg-amber-50 border-amber-200 text-amber-800' },
+  NOT_SERVED:    { icon: '✗', cls: 'bg-red-50 border-red-200 text-red-700' },
+  NEED_LOCATION: { icon: 'ℹ', cls: 'bg-gray-50 border-gray-200 text-gray-700' },
+};
+
+const LOC_KEY = 'bk_customer_location';
+
+/** Customer enters pincode/city → asks the backend whether this vendor serves them. */
+function CoverageCheck({ listingId }: { listingId: string }) {
+  const [pincode, setPincode] = useState('');
+  const [city, setCity] = useState('');
+  const [result, setResult] = useState<Coverage | null>(null);
+  const [checking, setChecking] = useState(false);
+
+  async function check(pin = pincode, c = city) {
+    if (!pin.trim() && !c.trim()) return;
+    setChecking(true);
+    try {
+      const r = await api.checkServiceListingCoverage(listingId, { pincode: pin.trim(), city: c.trim() });
+      setResult(r);
+      try { localStorage.setItem(LOC_KEY, JSON.stringify({ pincode: pin.trim(), city: c.trim() })); } catch { /* ignore */ }
+    } catch {
+      setResult({ status: 'NEED_LOCATION', served: false, message: 'Could not check right now — please try again' });
+    } finally {
+      setChecking(false);
+    }
+  }
+
+  // Re-use the location the customer typed on a previous storefront.
+  useEffect(() => {
+    try {
+      const saved = JSON.parse(localStorage.getItem(LOC_KEY) || 'null');
+      if (saved && (saved.pincode || saved.city)) {
+        setPincode(saved.pincode || ''); setCity(saved.city || '');
+        check(saved.pincode || '', saved.city || '');
+      }
+    } catch { /* ignore */ }
+    /* eslint-disable-next-line */
+  }, [listingId]);
+
+  const style = result ? COVERAGE_STYLE[result.status] : null;
+
+  return (
+    <div className="bg-white border border-gray-200 rounded-2xl p-4 mb-8">
+      <p className="text-sm font-semibold text-gray-900 mb-2">Do they deliver to you?</p>
+      <form className="flex flex-wrap gap-2" onSubmit={e => { e.preventDefault(); check(); }}>
+        <input value={pincode} onChange={e => setPincode(e.target.value.replace(/\D/g, '').slice(0, 6))}
+          inputMode="numeric" placeholder="Pincode"
+          className="w-32 rounded-xl border border-gray-300 px-3 py-2 text-sm" />
+        <input value={city} onChange={e => setCity(e.target.value)} placeholder="City"
+          className="flex-1 min-w-[140px] rounded-xl border border-gray-300 px-3 py-2 text-sm" />
+        <button type="submit" disabled={checking || (!pincode && !city.trim())}
+          className="px-4 py-2 rounded-xl bg-orange-500 hover:bg-orange-600 disabled:opacity-50 text-white font-semibold text-sm">
+          {checking ? 'Checking…' : 'Check'}
+        </button>
+      </form>
+      {result && style && (
+        <div className={`mt-3 rounded-xl border px-3 py-2 text-sm ${style.cls}`}>
+          <span className="font-bold mr-1">{style.icon}</span>{result.message}
+        </div>
+      )}
+    </div>
+  );
+}
 
 type Item = {
   id: string;
@@ -130,6 +201,8 @@ export default function StorefrontPage() {
         </div>
       </div>
 
+      <CoverageCheck listingId={listing.id} />
+
       {/* About */}
       {listing.aboutMd && (
         <section className="mb-10">
@@ -228,10 +301,17 @@ export default function StorefrontPage() {
       <section className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-12">
         <div className="bg-white border border-gray-200 rounded-2xl p-5">
           <h3 className="text-sm font-bold text-gray-900 mb-2">Service area</h3>
-          {listing.cities && listing.cities.length > 0 ? (
-            <p className="text-sm text-gray-700">{listing.cities.join(', ')}</p>
-          ) : (
-            <p className="text-sm text-gray-700">{listing.homeCity || 'Local only'}</p>
+          <p className="text-sm text-gray-700">
+            {Array.from(new Set([listing.homeCity, ...(listing.cities ?? [])].filter(Boolean))).join(', ') || 'Local only'}
+          </p>
+          {listing.servicePincodes && listing.servicePincodes.length > 0 && (
+            <p className="text-xs text-gray-500 mt-1">
+              Pincodes: {listing.servicePincodes.slice(0, 12).join(', ')}
+              {listing.servicePincodes.length > 12 && ` +${listing.servicePincodes.length - 12} more`}
+            </p>
+          )}
+          {!!listing.deliveryRadiusKm && listing.deliveryRadiusKm > 0 && (
+            <p className="text-xs text-gray-500 mt-1">Delivers up to ~{listing.deliveryRadiusKm} km from base</p>
           )}
           {listing.outstationCapable && (
             <p className="text-xs text-green-700 mt-1">✓ Available for outstation events</p>
