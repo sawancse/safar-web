@@ -21,6 +21,7 @@ export default function VendorOnboardPage() {
     pandit: 'PANDIT',
     decor: 'DECORATOR',
     'staff-hire': 'STAFF_HIRE',
+    'appliance-rental': 'APPLIANCE_RENTAL',
   };
 
   const slug = String(params?.type ?? '').toLowerCase();

@@ -2,7 +2,7 @@
 // qty per item, pickup and drop dates. Minimum 1-day rental; additional
 // days multiply the daily rate.
 
-export type ApplianceCategory = 'COOKING' | 'WARMING' | 'PREP' | 'BEVERAGE';
+export type ApplianceCategory = 'COOKING' | 'WARMING' | 'PREP' | 'BEVERAGE' | 'UTENSILS';
 
 export type Appliance = {
   key: string;
@@ -51,6 +51,15 @@ export const APPLIANCES: Appliance[] = [
     dailyRatePaise: 180000,          // ₹1,800/day
     description: 'Traditional clay tandoor for live grills.',
     specs: ['Charcoal-fired', 'Insulated base', 'Skewers included', 'Setup assistance'],
+  },
+  {
+    key: 'electric_grill',
+    label: 'Electric Grill / BBQ',
+    category: 'COOKING',
+    photoUrl: 'https://images.unsplash.com/photo-1571091718767-18b5b1457add?w=600&auto=format&fit=crop',
+    dailyRatePaise: 60000,           // ₹600/day
+    description: 'Smoke-free electric grill for paneer tikka, kebabs and veggies — works indoors.',
+    specs: ['2000W', 'Non-stick grill plate', 'Adjustable thermostat', 'Drip tray'],
   },
 
   // ── Warming ────────────────────────────────────────────────────────
@@ -139,6 +148,35 @@ export const APPLIANCES: Appliance[] = [
     description: '3-bowl beverage fountain for mocktails / fresh juices.',
     specs: ['3 bowls × 7L', 'Chilled circulation', 'LED backlight'],
   },
+  {
+    key: 'dispenser_6l',
+    label: 'Beverage Dispenser (6L)',
+    category: 'BEVERAGE',
+    photoUrl: 'https://images.unsplash.com/photo-1583077874340-79db6564672e?w=600&auto=format&fit=crop',
+    dailyRatePaise: 20000,           // ₹200/day
+    description: 'Single 6-litre glass/steel dispenser for water, juice, chaas or lemonade.',
+    specs: ['6-litre capacity', 'Leak-proof tap', 'Stand included', 'Ice core'],
+  },
+
+  // ── Utensils ──────────────────────────────────────────────────────
+  {
+    key: 'kadai_induction_large',
+    label: 'Large Induction-Safe Kadai',
+    category: 'UTENSILS',
+    photoUrl: 'https://images.unsplash.com/photo-1565538810643-b5bdb714032a?w=600&auto=format&fit=crop',
+    dailyRatePaise: 25000,           // ₹250/day
+    description: 'Heavy-bottom tri-ply kadai, works on induction and gas — for bulk sabzi, biryani, frying.',
+    specs: ['Approx. 10–12L', 'Induction + gas compatible', 'Tri-ply steel', 'Lid + handles'],
+  },
+  {
+    key: 'knives_chopping_set',
+    label: 'Chopping Boards + Knife Set',
+    category: 'UTENSILS',
+    photoUrl: 'https://images.unsplash.com/photo-1585515320310-259814833e62?w=600&auto=format&fit=crop',
+    dailyRatePaise: 15000,           // ₹150/day
+    description: '2 large chopping boards with a chef knife, utility knife, paring knife and peeler.',
+    specs: ['2 boards (veg/non-veg)', '4-piece knife set', 'Sharpened + sanitised', 'Knife guard'],
+  },
 ];
 
 export const CATEGORIES: { key: ApplianceCategory; label: string; icon: string }[] = [
@@ -146,6 +184,7 @@ export const CATEGORIES: { key: ApplianceCategory; label: string; icon: string }
   { key: 'WARMING',  label: 'Warming',   icon: '♨️' },
   { key: 'PREP',     label: 'Prep',      icon: '🔪' },
   { key: 'BEVERAGE', label: 'Beverage',  icon: '🍵' },
+  { key: 'UTENSILS', label: 'Utensils',  icon: '🥘' },
 ];
 
 export function appliancesForCategory(category?: ApplianceCategory): Appliance[] {

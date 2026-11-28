@@ -383,4 +383,61 @@ export const WIZARD_CONFIGS: Record<string, WizardConfig> = {
       },
     ],
   },
+
+  // ────────────────── APPLIANCE_RENTAL ──────────────────────
+  APPLIANCE_RENTAL: {
+    serviceType: 'APPLIANCE_RENTAL',
+    displayName: 'Kitchen & Utensil Rental',
+    hero: { emoji: '🍳', tagline: 'Rent out grills, induction kadai, dispensers, utensils & crockery for events' },
+    pricingPattern: 'FLAT_PER_ITEM',
+    calendarMode: 'DAY_GRAIN',
+    defaultLeadTimeHours: 24,
+    requiredKyc: ['AADHAAR', 'PAN', 'GST'],
+    steps: [
+      { key: 'business', title: 'About your rental business', fields: COMMON_BUSINESS_FIELDS },
+      {
+        key: 'inventory',
+        title: 'What you rent out',
+        description: 'After approval you can add each item (e.g. "Electric grill", "Induction kadai – large") with its per-day rate from your vendor dashboard.',
+        fields: [
+          {
+            key: 'rentalCategories', label: 'Categories you stock', type: 'multiselect', target: 'typeAttributes', required: true,
+            options: [
+              { value: 'COOKING',  label: 'Cooking (grills, stoves, induction, tandoor)' },
+              { value: 'WARMING',  label: 'Warming (chafing dishes, warmers)' },
+              { value: 'PREP',     label: 'Prep (mixers, grinders, processors)' },
+              { value: 'BEVERAGE', label: 'Beverage (urns, dispensers)' },
+              { value: 'UTENSILS', label: 'Utensils (kadai, pots, knives, chopping boards)' },
+              { value: 'CROCKERY', label: 'Crockery & cutlery' },
+              { value: 'SERVING',  label: 'Serving (trays, buffet stands)' },
+            ],
+          },
+          {
+            key: 'deliveryMode', label: 'How do items reach the customer?', type: 'select', target: 'typeAttributes', required: true,
+            options: [
+              { value: 'SELF',        label: 'I deliver and pick up' },
+              { value: 'PARTNER',     label: 'Delivery partner (Porter / Dunzo)' },
+              { value: 'PICKUP_ONLY', label: 'Customer picks up from my location' },
+            ],
+          },
+          { key: 'setupAssistance',  label: 'Setup / demo at venue?',             type: 'boolean', target: 'typeAttributes' },
+          { key: 'cleaningIncluded', label: 'Cleaning after return included?',    type: 'boolean', target: 'typeAttributes',
+            helpText: 'If no, customers must return items washed.' },
+          { key: 'minRentalDays',    label: 'Minimum rental (days)',              type: 'number',  target: 'typeAttributes', placeholder: '1' },
+          { key: 'maxEventPax',      label: 'Largest event you can equip (guests)', type: 'number', target: 'typeAttributes', placeholder: '300' },
+        ],
+      },
+      { key: 'coverage', title: 'Service area', fields: COMMON_COVERAGE_FIELDS },
+      {
+        key: 'kyc',
+        title: 'KYC documents',
+        description: 'GST is required because rentals are a commercial supply.',
+        fields: [
+          { key: 'aadhaar', label: 'Aadhaar', type: 'kyc-doc', documentType: 'AADHAAR', required: true },
+          { key: 'pan',     label: 'PAN',     type: 'kyc-doc', documentType: 'PAN',     required: true },
+          { key: 'gst',     label: 'GST certificate', type: 'kyc-doc', documentType: 'GST', required: true },
+        ],
+      },
+    ],
+  },
 };

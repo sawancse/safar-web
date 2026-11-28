@@ -62,6 +62,15 @@ const VERTICALS: Vertical[] = [
     href: '/vendor/onboard/staff-hire',
     cta: 'Register your agency',
   },
+  {
+    emoji: '🍳',
+    title: 'Kitchen & Utensil Rental',
+    tagline: 'Rent out grills, induction kadai, dispensers, knives, crockery for events',
+    earnings: '₹150 – ₹2,000 / item / day',
+    href: '/vendor/onboard/appliance-rental',
+    cta: 'List your inventory',
+    badge: 'New',
+  },
 ];
 
 const HOW_IT_WORKS = [
@@ -83,7 +92,7 @@ export default function BecomePartnerPage() {
           <span className="text-orange-500">Pick your craft.</span>
         </h1>
         <p className="text-base text-gray-600 max-w-2xl mx-auto">
-          Six ways to grow your business with BhramanKaro — from home cooking to wedding decor.
+          Seven ways to grow your business with BhramanKaro — from home cooking to wedding decor.
           Set your own prices, calendar, and service area. Free to join.
         </p>
       </section>
