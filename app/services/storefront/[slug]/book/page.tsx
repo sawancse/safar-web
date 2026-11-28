@@ -5,6 +5,7 @@ import { useParams, useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { api } from '@/lib/api';
 import { readCart, writeCart, clearCart, rentalDays, rupees, MAX_QTY, type StorefrontCart } from '@/lib/storefront-cart';
+import MapLocationPicker from '@/components/MapLocationPicker';
 
 type Listing = {
   id: string; businessName: string; vendorSlug: string; serviceType: string; status: string;
@@ -42,6 +43,21 @@ export default function StorefrontBookPage() {
   const [email, setEmail] = useState('');
   const [notes, setNotes] = useState('');
   const [coverage, setCoverage] = useState<Coverage | null>(null);
+  // Map pin (search / GPS / drag). Address text stays editable for flat no. etc.
+  const [pin, setPin] = useState<{ lat: number; lng: number }>({ lat: 0, lng: 0 });
+  const [addressFromMap, setAddressFromMap] = useState(false);
+
+  function onMapPick(loc: { lat: number; lng: number; address?: string; city?: string; pincode?: string }) {
+    setPin({ lat: loc.lat, lng: loc.lng });
+    const pc = (loc.pincode || '').replace(/\D/g, '');
+    if (/^[1-9][0-9]{5}$/.test(pc)) setPincode(pc);
+    if (loc.city) setCity(loc.city);
+    // Fill the address only if the customer hasn't typed their own (or it came from an earlier pick).
+    if (loc.address && (addressFromMap || !address.trim())) {
+      setAddress(loc.address);
+      setAddressFromMap(true);
+    }
+  }
 
   const token = () => (typeof window !== 'undefined' ? localStorage.getItem('access_token') : null) || '';
 
@@ -137,7 +153,9 @@ export default function StorefrontBookPage() {
         customerName: name.trim(),
         customerPhone: phone.trim(),
         customerEmail: email.trim() || undefined,
-        notes: notes.trim() || undefined,
+        // The vendor gets an exact map pin for delivery day.
+        notes: [notes.trim(), pin.lat ? `Map pin: https://maps.google.com/?q=${pin.lat.toFixed(6)},${pin.lng.toFixed(6)}` : '']
+          .filter(Boolean).join('\n') || undefined,
       }, token());
 
       // Server-priced advance is authoritative.
@@ -242,9 +260,17 @@ export default function StorefrontBookPage() {
 
           <section className="bg-white border border-gray-200 rounded-2xl p-5 space-y-4">
             <h2 className="font-semibold text-gray-900">{isRental ? 'Delivery address' : 'Venue'}</h2>
+            <div>
+              <span className="text-sm font-medium text-gray-700">Search your location</span>
+              <p className="text-xs text-gray-500 mb-2">Search an area or landmark, tap 📍 for your current location, or drag the pin.</p>
+              <MapLocationPicker lat={pin.lat} lng={pin.lng} onLocationChange={onMapPick} className="h-72" />
+            </div>
             <label className="block">
               <span className="text-sm font-medium text-gray-700">Address *</span>
-              <textarea rows={2} value={address} onChange={e => setAddress(e.target.value)} className={input} placeholder="House / flat, street, landmark" />
+              <textarea rows={2} value={address}
+                onChange={e => { setAddress(e.target.value); setAddressFromMap(false); }}
+                className={input} placeholder="House / flat no., floor, building, street" />
+              {addressFromMap && <span className="text-xs text-gray-500">Filled from the map. Add your house / flat number.</span>}
             </label>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <label className="block">
