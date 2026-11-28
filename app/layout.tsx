@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import './globals.css';
 import Navbar from '@/components/Navbar';
+import Logo from '@/components/Logo';
 import CookCartButton from '@/components/CookCartButton';
 import LeadCapturePopup from '@/components/LeadCapturePopup';
 import GoogleAnalytics from '@/components/GoogleAnalytics';
@@ -72,7 +73,9 @@ export default function RootLayout({
     <html lang="en">
       <head>
         <link rel="icon" href="/favicon.ico" sizes="any" />
+        <link rel="icon" href="/icon.svg" type="image/svg+xml" />
         <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+        <meta name="theme-color" content="#003B95" />
         <link rel="manifest" href="/manifest.json" />
       </head>
       <body className="min-h-screen bg-white text-gray-900 antialiased">
@@ -146,7 +149,7 @@ export default function RootLayout({
               <div className="mt-10 pt-6 border-t border-gray-200">
                 <div className="flex flex-col sm:flex-row items-center justify-between gap-4">
                   <div className="flex items-center gap-3">
-                    <span className="text-lg font-bold text-[#003B95]">BhramanKaro</span>
+                    <Logo size={28} className="text-lg" textClassName="text-[#003B95]" />
                     <span className="text-xs text-gray-400">|</span>
                     <span className="text-xs text-gray-500">Zero commission platform</span>
                   </div>

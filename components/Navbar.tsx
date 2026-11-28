@@ -6,6 +6,7 @@ import { useState, useEffect, useRef } from 'react';
 import { useTranslation } from '@/lib/i18n';
 import { api } from '@/lib/api';
 import LanguageSelector from './LanguageSelector';
+import Logo from './Logo';
 
 export default function Navbar() {
   const pathname = usePathname();
@@ -139,8 +140,9 @@ export default function Navbar() {
     <nav className={`sticky top-0 z-[60] border-b shadow-sm ${isInHostMode ? 'bg-gray-900' : 'bg-[#003B95]'}`}>
       <div className="max-w-7xl mx-auto px-4 h-16 flex items-center justify-between">
         {/* Logo */}
-        <Link href="/" className={`flex items-center gap-2 font-bold text-xl ${isInHostMode ? 'text-orange-400' : 'text-white'}`}>
-          BhramanKaro{isInHostMode && <span className="text-xs font-normal text-gray-400 ml-1">hosting</span>}
+        <Link href="/" aria-label="BhramanKaro home" className="flex items-center gap-2 text-xl">
+          <Logo size={32} textClassName="text-white" accentClassName="text-orange-400" />
+          {isInHostMode && <span className="text-xs font-normal text-gray-400 ml-1">hosting</span>}
         </Link>
 
         {/* Desktop center links */}
