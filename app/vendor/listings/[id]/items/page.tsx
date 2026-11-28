@@ -71,8 +71,9 @@ export default function VendorItemsPage() {
     try {
       const body = {
         title: form.title.trim(),
-        heroPhotoUrl: form.heroPhotoUrl.trim() || null,
-        descriptionMd: form.descriptionMd.trim() || null,
+        // '' (not null) so a PATCH clears the field — backend treats null as "unchanged"
+        heroPhotoUrl: form.heroPhotoUrl.trim(),
+        descriptionMd: form.descriptionMd.trim(),
         basePricePaise: Math.round(Number(form.basePriceRupees) * 100),
         leadTimeHours: form.leadTimeHours ? Number(form.leadTimeHours) : null,
         occasionTags: form.occasionTags.split(',').map(t => t.trim()).filter(Boolean),
