@@ -413,23 +413,35 @@ export default function Navbar() {
           )}
         </div>
 
-        {/* Mobile hamburger */}
-        <button
-          className="md:hidden p-2 rounded-lg hover:bg-gray-100"
-          onClick={() => setMenuOpen(!menuOpen)}
-          aria-label="Menu"
-        >
-          <div className="space-y-1">
-            <span className={`block w-5 h-0.5 ${isInHostMode ? 'bg-gray-300' : 'bg-gray-600'}`} />
-            <span className={`block w-5 h-0.5 ${isInHostMode ? 'bg-gray-300' : 'bg-gray-600'}`} />
-            <span className={`block w-5 h-0.5 ${isInHostMode ? 'bg-gray-300' : 'bg-gray-600'}`} />
-          </div>
-        </button>
+        {/* Mobile top-bar: Services shortcut + hamburger */}
+        <div className="md:hidden flex items-center gap-2">
+          {!isInHostMode && (
+            <Link
+              href="/services"
+              onClick={() => setMenuOpen(false)}
+              className="text-sm font-medium text-white bg-white/10 border border-white/30 rounded-full px-3 py-1.5"
+            >
+              Services
+            </Link>
+          )}
+          <button
+            className="p-2 rounded-lg hover:bg-white/10"
+            onClick={() => setMenuOpen(!menuOpen)}
+            aria-label="Menu"
+          >
+            <div className="space-y-1">
+              <span className="block w-5 h-0.5 bg-white" />
+              <span className="block w-5 h-0.5 bg-white" />
+              <span className="block w-5 h-0.5 bg-white" />
+            </div>
+          </button>
+        </div>
       </div>
 
-      {/* Mobile menu */}
+      {/* Mobile menu — scrollable: the nav is sticky, so without a max height the
+          bottom of a long menu (Become a partner, Login) can't be reached. */}
       {menuOpen && (
-        <div className={`md:hidden border-t px-4 py-4 space-y-1 text-sm font-medium ${isInHostMode ? 'bg-gray-900 text-gray-200' : 'bg-white'}`}>
+        <div className={`md:hidden border-t px-4 py-4 space-y-1 text-sm font-medium max-h-[calc(100dvh-4rem)] overflow-y-auto overscroll-contain ${isInHostMode ? 'bg-gray-900 text-gray-200' : 'bg-white'}`}>
           <div className="pb-3">
             <LanguageSelector />
           </div>
@@ -515,6 +527,13 @@ export default function Navbar() {
                 >
                   <span className="w-5 text-center">{'\u{1F504}'}</span>
                   {isHost ? switchLabel : 'Switch to hosting'}
+                </Link>
+                <Link
+                  href="/become-a-partner"
+                  className={`flex items-center gap-3 py-2.5 font-medium ${isInHostMode ? 'text-gray-300 hover:text-white' : 'text-gray-700 hover:text-orange-500'}`}
+                  onClick={() => setMenuOpen(false)}
+                >
+                  <span className="w-5 text-center">{'\u{1F91D}'}</span> Become a partner
                 </Link>
               </div>
 
