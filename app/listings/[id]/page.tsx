@@ -59,25 +59,21 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 }
 
 export default async function ListingDetailPage({ params }: Props) {
-  let listing;
-  try {
-    listing = await api.getListing(params.id);
-  } catch {
-    notFound();
-  }
-
-  const [reviews, reviewStats, roomTypes] = await Promise.all([
+  // All requests only need the id, so run them together instead of one after another
+  const [listing, reviews, reviewStats, roomTypes, media] = await Promise.all([
+    api.getListing(params.id).catch(() => null),
     api.getListingReviews(params.id).catch((e) => {
       console.error('[ListingPage] Failed to fetch reviews:', e.message);
       return [];
     }),
     api.getListingReviewStats(params.id).catch(() => null),
     api.getRoomTypes(params.id).catch(() => []),
+    api.getListingMedia(params.id).catch((e) => {
+      console.error('[ListingPage] Failed to fetch media:', e.message);
+      return [];
+    }),
   ]);
-  const media = await api.getListingMedia(params.id).catch((e) => {
-    console.error('[ListingPage] Failed to fetch media:', e.message);
-    return [];
-  });
+  if (!listing) notFound();
 
   // Normalize reviews — handle paginated response from updated API
   const reviewList = Array.isArray(reviews) ? reviews : (reviews as any)?.content ?? [];

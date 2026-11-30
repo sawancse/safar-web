@@ -39,6 +39,11 @@ import type {
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8080';
 
+// Server-side rendering can reach the gateway directly (e.g. http://localhost:8080) instead of
+// going out through the public tunnel and back. Server-only: never used in URLs sent to browsers.
+const FETCH_BASE =
+  typeof window === 'undefined' ? process.env.API_INTERNAL_URL || API_URL : API_URL;
+
 /**
  * Singleton refresh guard — prevents concurrent refresh requests.
  * With refresh token rotation, only one refresh can succeed at a time.
@@ -120,7 +125,7 @@ async function apiFetch<T>(path: string, options?: RequestInit): Promise<T> {
   // Proactively refresh token if about to expire
   const freshOptions = await ensureFreshToken(opts);
 
-  const res = await fetch(`${API_URL}${path}`, {
+  const res = await fetch(`${FETCH_BASE}${path}`, {
     ...freshOptions,
     headers: {
       'Content-Type': 'application/json',
