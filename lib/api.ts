@@ -375,6 +375,7 @@ export const api = {
     apiFetch<{ status: string }>('/api/v1/auth/device/trust', {
       method: 'POST',
       body: JSON.stringify({ deviceFingerprint, deviceName }),
+      keepalive: true, // sent right before the post-login page load
       headers: { Authorization: `Bearer ${token}`, 'X-User-Id': localStorage.getItem('user_id') || '' },
     }),
 

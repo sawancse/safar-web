@@ -267,7 +267,7 @@ export default function Navbar() {
             Become a partner
           </Link>
           {!isLoggedIn && (
-            <Link href="/host" className="text-sm font-medium text-white/80 hover:text-white transition">
+            <Link href="/host" prefetch={false} className="text-sm font-medium text-white/80 hover:text-white transition">
               List your property
             </Link>
           )}
@@ -583,7 +583,7 @@ export default function Navbar() {
               <Link href="/become-a-partner" className="flex items-center gap-3 py-2.5 text-gray-700 hover:text-orange-500" onClick={() => setMenuOpen(false)}>
                 <span className="w-5 text-center">{'\u{1F91D}'}</span> Become a partner
               </Link>
-              <Link href="/host" className="flex items-center gap-3 py-2.5 text-gray-700 hover:text-orange-500" onClick={() => setMenuOpen(false)}>
+              <Link href="/host" prefetch={false} className="flex items-center gap-3 py-2.5 text-gray-700 hover:text-orange-500" onClick={() => setMenuOpen(false)}>
                 <span className="w-5 text-center">{'\u{1F3E0}'}</span> List your property
               </Link>
               <Link href="/auth" className="flex items-center gap-3 py-2.5 text-orange-500 font-semibold" onClick={() => setMenuOpen(false)}>

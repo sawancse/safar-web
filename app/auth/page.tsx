@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useEffect, useRef, useCallback } from 'react';
-import { useRouter, useSearchParams } from 'next/navigation';
+import { useSearchParams } from 'next/navigation';
 import { api } from '@/lib/api';
 import { generateDeviceFingerprint, getDeviceName } from '@/lib/device-fingerprint';
 
@@ -84,7 +84,16 @@ function EyeIcon({ open }: { open: boolean }) {
   );
 }
 
-function saveAuthAndRedirect(auth: any, router: any, redirect: string) {
+/** Only allow redirects to a path on this site (the value comes from the URL). */
+function safeRedirect(target: string): string {
+  try {
+    const url = new URL(target, window.location.origin);
+    if (url.origin === window.location.origin) return url.href;
+  } catch { /* malformed */ }
+  return '/dashboard';
+}
+
+function saveAuthAndRedirect(auth: any, redirect: string) {
   localStorage.setItem('access_token', auth.accessToken);
   localStorage.setItem('refresh_token', auth.refreshToken);
   localStorage.setItem('user_id', auth.user.id);
@@ -100,13 +109,14 @@ function saveAuthAndRedirect(auth: any, router: any, redirect: string) {
     api.trustDevice(fp, dn, auth.accessToken).catch(() => {});
   } catch {}
 
-  router.push(redirect);
+  // Full page load, not router.push: while logged out the router prefetched protected links
+  // (e.g. /host) and cached their redirect to /auth, which would keep asking for login.
+  window.location.assign(safeRedirect(redirect));
 }
 
 export const dynamic = 'force-dynamic';
 
 export default function AuthPage() {
-  const router = useRouter();
   const searchParams = useSearchParams();
   const redirect = searchParams.get('redirect') ?? '/dashboard';
 
@@ -158,11 +168,11 @@ export default function AuthPage() {
         localStorage.setItem('user_name', userName || '');
         localStorage.setItem('impersonated', 'true');
         document.cookie = `access_token=${accessToken}; path=/; max-age=${30 * 24 * 60 * 60}; SameSite=Lax`;
-        router.push('/host');
+        window.location.replace('/host');
         return;
       }
     }
-  }, [searchParams, router]);
+  }, [searchParams]);
 
   // -- Check trusted device on mount --
   const [checkingDevice, setCheckingDevice] = useState(false);
@@ -200,13 +210,13 @@ export default function AuthPage() {
     setError('');
     try {
       const auth = await api.googleSignIn(response.credential);
-      saveAuthAndRedirect(auth, router, redirect);
+      saveAuthAndRedirect(auth, redirect);
     } catch (e: any) {
       setError(e.message || 'Google sign-in failed');
     } finally {
       setLoading(false);
     }
-  }, [redirect, router]);
+  }, [redirect]);
 
   useEffect(() => {
     const script = document.createElement('script');
@@ -321,7 +331,7 @@ export default function AuthPage() {
     setError('');
     try {
       const auth = await api.passwordSignIn(inputValue, password);
-      saveAuthAndRedirect(auth, router, redirect);
+      saveAuthAndRedirect(auth, redirect);
     } catch (e: any) {
       const msg = e.message || 'Invalid password';
       setFailedAttempts(prev => prev + 1);
@@ -388,7 +398,7 @@ export default function AuthPage() {
     setError('');
     try {
       const auth = await api.resetPassword(inputValue, otpCode, newPassword);
-      saveAuthAndRedirect(auth, router, redirect);
+      saveAuthAndRedirect(auth, redirect);
     } catch (e: any) {
       setError(e.message || 'Password reset failed');
     } finally {
@@ -462,7 +472,7 @@ export default function AuthPage() {
         return;
       }
 
-      saveAuthAndRedirect(auth, router, redirect);
+      saveAuthAndRedirect(auth, redirect);
     } catch (e: any) {
       const msg = e.message || 'Invalid code';
       const lower = msg.toLowerCase();
@@ -577,12 +587,12 @@ export default function AuthPage() {
     } catch {
       // Non-blocking: if set-password fails, still log in
     }
-    saveAuthAndRedirect(pendingAuth, router, redirect);
+    saveAuthAndRedirect(pendingAuth, redirect);
   }
 
   function handleSkipSetPassword() {
     if (step === 'set-pin') {
-      saveAuthAndRedirect(pendingAuth, router, redirect);
+      saveAuthAndRedirect(pendingAuth, redirect);
       return;
     }
     // After password skip, offer PIN setup
@@ -603,7 +613,7 @@ export default function AuthPage() {
     try {
       const phone = `${countryCode}${inputValue}`;
       const auth = await api.pinSignIn(pinStr, phone);
-      saveAuthAndRedirect(auth, router, redirect);
+      saveAuthAndRedirect(auth, redirect);
     } catch (e: any) {
       setPinError(e.message || 'Incorrect PIN');
       setPin(['', '', '', '', '', '']);
@@ -646,11 +656,11 @@ export default function AuthPage() {
       console.error('Failed to set PIN:', e?.message || e);
       // Still proceed — PIN is optional
     }
-    saveAuthAndRedirect(pendingAuth, router, redirect);
+    saveAuthAndRedirect(pendingAuth, redirect);
   }
 
   function handleSkipSetPin() {
-    saveAuthAndRedirect(pendingAuth, router, redirect);
+    saveAuthAndRedirect(pendingAuth, redirect);
   }
 
   // -- Resend OTP --
@@ -726,7 +736,7 @@ export default function AuthPage() {
     } else if (step === 'set-password') {
       // Skip set-password and proceed with login
       if (pendingAuth) {
-        saveAuthAndRedirect(pendingAuth, router, redirect);
+        saveAuthAndRedirect(pendingAuth, redirect);
       } else {
         setStep('input');
       }
@@ -737,7 +747,7 @@ export default function AuthPage() {
     } else if (step === 'set-pin') {
       // Skip PIN setup and proceed
       if (pendingAuth) {
-        saveAuthAndRedirect(pendingAuth, router, redirect);
+        saveAuthAndRedirect(pendingAuth, redirect);
       } else {
         setStep('input');
       }
@@ -1367,7 +1377,7 @@ export default function AuthPage() {
                             try {
                               const phone = `${countryCode}${inputValue}`;
                               const auth = await api.pinSignIn(full, phone);
-                              saveAuthAndRedirect(auth, router, redirect);
+                              saveAuthAndRedirect(auth, redirect);
                             } catch (err: any) {
                               setPinError(err.message || 'Incorrect PIN');
                               setPin(['', '', '', '', '', '']);
@@ -1491,7 +1501,7 @@ export default function AuthPage() {
                     try {
                       const phone = `${countryCode}${inputValue}`;
                       const auth = await api.forgotPin(phone, otpCode, newPin);
-                      saveAuthAndRedirect(auth, router, redirect);
+                      saveAuthAndRedirect(auth, redirect);
                     } catch (e: any) {
                       const msg = e.message || 'Failed to reset PIN';
                       if (msg.toLowerCase().includes('otp')) setError(msg);
