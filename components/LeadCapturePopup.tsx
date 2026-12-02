@@ -3,6 +3,8 @@
 import { useState, useEffect } from 'react';
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8080';
+/** Matches booking-service coupon WELCOME10 (V55): 10% off, max ₹1,000, first stay only. */
+const WELCOME_CODE = 'WELCOME10';
 
 export default function LeadCapturePopup() {
   const [show, setShow] = useState(false);
@@ -11,12 +13,13 @@ export default function LeadCapturePopup() {
   const [submitted, setSubmitted] = useState(false);
   const [loading, setLoading] = useState(false);
   const [dismissed, setDismissed] = useState(false);
+  const [copied, setCopied] = useState(false);
 
   useEffect(() => {
     // Don't show if: already dismissed, already submitted, or user is logged in
     const alreadyShown = sessionStorage.getItem('lead_popup_shown');
     const alreadySubmitted = localStorage.getItem('lead_submitted');
-    const token = localStorage.getItem('token');
+    const token = localStorage.getItem('access_token');
 
     if (alreadyShown || alreadySubmitted || token) return;
 
@@ -36,6 +39,7 @@ export default function LeadCapturePopup() {
     if (!email || !email.includes('@')) return;
     setLoading(true);
     try {
+      // Show the code even if the lead save fails: the promise was made on screen.
       await fetch(`${API_URL}/api/v1/leads`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -44,15 +48,21 @@ export default function LeadCapturePopup() {
           city: city || undefined,
           source: 'WEBSITE_POPUP',
         }),
-      });
+      }).catch(() => {});
+    } finally {
       setSubmitted(true);
       localStorage.setItem('lead_submitted', '1');
-      setTimeout(() => { setShow(false); setDismissed(true); }, 3000);
-    } catch {
-      // Silently fail — don't block user
-    } finally {
+      localStorage.setItem('welcome_coupon', WELCOME_CODE);
       setLoading(false);
     }
+  }
+
+  async function copyCode() {
+    try {
+      await navigator.clipboard.writeText(WELCOME_CODE);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    } catch { /* clipboard blocked: code is visible anyway */ }
   }
 
   return (
@@ -71,10 +81,25 @@ export default function LeadCapturePopup() {
         </div>
 
         {submitted ? (
-          <div className="px-6 py-8 text-center">
+          <div className="px-6 py-6 text-center">
             <p className="text-3xl mb-2">🎉</p>
-            <p className="text-lg font-bold text-gray-900">You're in!</p>
-            <p className="text-sm text-gray-500 mt-1">Watch your inbox for exclusive deals.</p>
+            <p className="text-lg font-bold text-gray-900">You're in! Here's your code</p>
+            <div className="mt-4 border-2 border-dashed border-[#FFB700] bg-amber-50 rounded-xl py-4">
+              <p className="text-xs uppercase tracking-wide text-gray-500">Use at checkout</p>
+              <p className="text-2xl font-extrabold tracking-[0.2em] text-[#003B95] mt-1">{WELCOME_CODE}</p>
+              <p className="text-xs text-gray-500 mt-1">10% off your first stay · up to ₹1,000</p>
+            </div>
+            <div className="mt-4 flex gap-2">
+              <button onClick={copyCode}
+                className="flex-1 bg-[#003B95] text-white font-semibold py-2.5 rounded-xl hover:bg-[#00296b] transition">
+                {copied ? 'Copied ✓' : 'Copy code'}
+              </button>
+              <button onClick={() => { setShow(false); setDismissed(true); }}
+                className="flex-1 border border-gray-200 text-gray-700 font-semibold py-2.5 rounded-xl hover:bg-gray-50 transition">
+                Start exploring
+              </button>
+            </div>
+            <p className="text-[11px] text-gray-400 mt-3">We've also emailed it to you. Log in to use it on your first booking.</p>
           </div>
         ) : (
           <form onSubmit={handleSubmit} className="px-6 py-5 space-y-3">

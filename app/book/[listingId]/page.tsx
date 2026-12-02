@@ -36,6 +36,11 @@ export default function BookPage() {
   const [appliedCoupon, setAppliedCoupon] = useState<{ code: string; discountPaise: number } | null>(null);
   const [couponMsg, setCouponMsg] = useState('');
   const [couponLoading, setCouponLoading] = useState(false);
+  // Pre-fill the welcome code a visitor got from the "10% off" popup (they still tap Apply).
+  useEffect(() => {
+    const saved = localStorage.getItem('welcome_coupon');
+    if (saved) setCouponInput(prev => prev || saved);
+  }, []);
   const existingBookingId = searchParams.get('bookingId');
   const preselectedRoomTypeId = searchParams.get('roomTypeId');
 
