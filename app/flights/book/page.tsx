@@ -19,6 +19,17 @@ interface PassengerForm {
   passportExpiry: string;
 }
 
+function loadRazorpay(): Promise<void> {
+  return new Promise((resolve, reject) => {
+    if ((window as any).Razorpay) return resolve();
+    const s = document.createElement('script');
+    s.src = 'https://checkout.razorpay.com/v1/checkout.js';
+    s.onload = () => resolve();
+    s.onerror = () => reject(new Error('Could not load the payment page. Check your connection and retry.'));
+    document.body.appendChild(s);
+  });
+}
+
 const EMPTY_PASSENGER: PassengerForm = {
   title: 'Mr',
   firstName: '',
@@ -125,21 +136,54 @@ export default function FlightBookPage() {
 
       const booking = await api.createFlightBooking(body, token);
       const bookingId = booking?.id || booking?.bookingId;
+      if (!bookingId) throw new Error('Booking failed. Please try again.');
 
-      // MVP: auto-confirm with dummy payment IDs
-      if (bookingId) {
-        try {
-          await api.confirmFlightPayment(
-            bookingId,
-            `order_safar_${Date.now()}`,
-            `pay_safar_${Date.now()}`,
-            token
-          );
-        } catch {
-          // Payment confirmation is best-effort for MVP
-        }
-        router.push(`/flights/${bookingId}`);
+      // Server creates the Razorpay order; amount comes from the booking, not the browser.
+      const order = await api.createFlightPaymentOrder(bookingId, token);
+
+      if (!order.razorpayEnabled) {
+        // Dev sandbox only (server refuses this unless FLIGHT_PAYMENT_SANDBOX_CONFIRM=true).
+        await api.confirmFlightPayment(bookingId, {}, token);
+        window.location.href = `/flights/${bookingId}`;
+        return;
       }
+
+      await loadRazorpay();
+      await new Promise<void>((resolve, reject) => {
+        const rzp = new (window as any).Razorpay({
+          key: order.razorpayKeyId,
+          amount: order.amountPaise,
+          currency: order.currency || 'INR',
+          name: 'BhramanKaro',
+          description: `Flight ${origin} → ${destination} · ${order.bookingRef}`,
+          order_id: order.razorpayOrderId,
+          prefill: { email: contactEmail, contact: contactPhone },
+          theme: { color: '#f97316' },
+          handler: async (response: any) => {
+            try {
+              await api.confirmFlightPayment(bookingId, {
+                razorpayOrderId: response.razorpay_order_id,
+                razorpayPaymentId: response.razorpay_payment_id,
+                razorpaySignature: response.razorpay_signature,
+              }, token);
+              resolve();
+            } catch {
+              reject(new Error(
+                `Payment received but confirmation failed. Please contact support with booking ${order.bookingRef}.`,
+              ));
+            }
+          },
+          modal: {
+            ondismiss: () => reject(new Error('Payment cancelled. Your booking is on hold — you can retry.')),
+          },
+        });
+        rzp.on('payment.failed', (r: any) => {
+          // Checkout stays open so the user can retry; just surface the reason.
+          setError(r?.error?.description || 'Payment failed. Please try another method.');
+        });
+        rzp.open();
+      });
+      window.location.href = `/flights/${bookingId}`;
     } catch (err: any) {
       setError(err?.response?.data?.detail || err?.message || 'Booking failed. Please try again.');
     } finally {
