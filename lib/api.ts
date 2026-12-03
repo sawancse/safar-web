@@ -2540,7 +2540,7 @@ export const api = {
   // ── Direct (vendor-managed) storefront bookings ──
   /** Customer books a vendor's storefront items; server prices from the vendor's items. */
   bookStorefront: (listingId: string, body: {
-    items: { itemId: string; qty: number }[];
+    items: { itemId: string; qty: number; choices?: Record<string, string> }[];
     startDate: string; endDate?: string; eventTime?: string;
     venueAddress: string; city?: string; pincode?: string;
     customerName: string; customerPhone: string; customerEmail?: string; notes?: string;
