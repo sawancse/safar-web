@@ -3053,6 +3053,20 @@ export const api = {
     apiFetch<any[]>('/api/v1/services/listings/me', {
       headers: { Authorization: `Bearer ${token}` },
     }),
+  /** Vendor payout bank account (masked number). undefined = not added yet. */
+  getMyBankAccount: (token: string) =>
+    apiFetch<any | undefined>('/api/v1/services/listings/me/bank-account', {
+      headers: { Authorization: `Bearer ${token}` },
+    }),
+  saveMyBankAccount: (body: {
+    accountHolderName: string; accountNumber: string; confirmAccountNumber: string;
+    ifsc: string; bankName?: string; branch?: string; proofUrl: string;
+  }, token: string) =>
+    apiFetch<any>('/api/v1/services/listings/me/bank-account', {
+      method: 'PUT',
+      headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+    }),
   uploadServiceListingKyc: (id: string, body: any, token: string) =>
     apiFetch<any>(`/api/v1/services/listings/${id}/kyc-documents`, {
       method: 'POST',

@@ -4,6 +4,7 @@ import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import type { WizardConfig, WizardField } from '@/lib/vendor-wizard-config';
 import { api } from '@/lib/api';
+import BankDetailsForm, { type BankAccountView } from '@/components/vendor/BankDetailsForm';
 
 type Props = { config: WizardConfig };
 
@@ -16,6 +17,7 @@ export default function OnboardingWizard({ config }: Props) {
   const [listingId, setListingId] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [bank, setBank] = useState<BankAccountView | null>(null);
 
   const step = config.steps[stepIdx];
   const isLast = stepIdx === config.steps.length - 1;
@@ -96,6 +98,11 @@ export default function OnboardingWizard({ config }: Props) {
       setError(`Upload required documents before submitting: ${missing.join(', ')}`);
       return;
     }
+    const savedBank: BankAccountView | null = bank ?? (await api.getMyBankAccount(token()).catch(() => null)) ?? null;
+    if (!savedBank || savedBank.status === 'REJECTED') {
+      setError('Add your bank account and a cancelled cheque / passbook photo before submitting');
+      return;
+    }
     setSaving(true);
     setError(null);
     try {
@@ -154,6 +161,13 @@ export default function OnboardingWizard({ config }: Props) {
             />
           ))}
         </div>
+
+        {/* Payout bank account — required before submit; admin verifies it */}
+        {step.key === 'kyc' && (
+          <div className="mt-6 pt-6 border-t border-gray-100">
+            <BankDetailsForm compact onSaved={setBank} />
+          </div>
+        )}
 
         {error && (
           <div className="mt-4 bg-red-50 border border-red-200 text-red-700 text-sm rounded-lg px-3 py-2">

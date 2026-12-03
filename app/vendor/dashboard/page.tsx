@@ -112,6 +112,8 @@ export default function VendorDashboardPage() {
   const [assignments, setAssignments] = useState<Record<string, Assignment>>({});
   const [respondingId, setRespondingId] = useState<string | null>(null);
   const [respondMsg, setRespondMsg] = useState<string | null>(null);
+  // Payout bank account: MISSING | PENDING | VERIFIED | REJECTED (null = still loading)
+  const [bankStatus, setBankStatus] = useState<string | null>(null);
 
   async function respond(b: Booking, action: 'accept' | 'decline') {
     const token = localStorage.getItem('access_token');
@@ -151,7 +153,9 @@ export default function VendorDashboardPage() {
       api.getMyVendorBookings(token).catch(() => []),
       api.getVendorOpenInquiries(token).catch(() => []),
       api.getVendorAssignments(token).catch(() => []),
-    ]).then(([l, b, i, a]: any) => {
+      api.getMyBankAccount(token).catch(() => undefined),
+    ]).then(([l, b, i, a, bk]: any) => {
+      setBankStatus(bk?.status ?? 'MISSING');
       setListings(l || []);
       setBookings(b || []);
       setInquiries(i || []);
@@ -269,7 +273,31 @@ export default function VendorDashboardPage() {
           <h1 className="text-2xl font-bold tracking-tight text-gray-900">Vendor Dashboard</h1>
           <p className="text-sm text-gray-500">Manage your service listings and submissions.</p>
         </div>
+        <Link href="/vendor/payout" className="shrink-0 text-sm font-semibold text-orange-600 hover:underline">🏦 Payout details</Link>
       </div>
+
+      {listings.length > 0 && (bankStatus === 'MISSING' || bankStatus === 'REJECTED') && (
+        <div className="mb-6 rounded-xl border border-red-200 bg-red-50 p-4 flex items-start justify-between gap-3 flex-wrap">
+          <div>
+            <p className="text-sm font-semibold text-red-800">
+              {bankStatus === 'MISSING' ? 'Add your bank account to receive payouts' : 'Your bank details were rejected'}
+            </p>
+            <p className="text-xs text-red-700 mt-1">
+              {bankStatus === 'MISSING'
+                ? 'We need your account details and a cancelled cheque / passbook photo before we can pay you.'
+                : 'Please correct them so we can verify the account and pay you.'}
+            </p>
+          </div>
+          <Link href="/vendor/payout" className="shrink-0 px-4 py-2 rounded-xl bg-red-600 hover:bg-red-700 text-white text-sm font-semibold">
+            {bankStatus === 'MISSING' ? 'Add bank details' : 'Fix bank details'}
+          </Link>
+        </div>
+      )}
+      {listings.length > 0 && bankStatus === 'PENDING' && (
+        <div className="mb-6 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">
+          ⏳ Your bank account is waiting for verification by BhramanKaro.
+        </div>
+      )}
 
       {justSubmitted && (
         <div className="mb-6 bg-green-50 border border-green-200 rounded-xl p-4">
