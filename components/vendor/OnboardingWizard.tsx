@@ -467,7 +467,7 @@ function ListField({ value, onChange, placeholder }: {
   );
 }
 
-function ImageField({ value, onChange, placeholder }: {
+export function ImageField({ value, onChange, placeholder }: {
   value?: string; onChange: (url: string) => void; placeholder?: string;
 }) {
   const [busy, setBusy] = useState(false);

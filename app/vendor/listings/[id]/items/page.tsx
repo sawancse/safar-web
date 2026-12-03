@@ -4,27 +4,47 @@ import { useEffect, useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { api } from '@/lib/api';
+import {
+  ARTIST_ROLE_SUGGESTIONS, LINK_META, LINK_TYPES, MAX_ITEM_ARTISTS, MAX_ITEM_INCLUDES, MAX_ITEM_LINKS, MAX_ITEM_PHOTOS,
+  detectLinkType, initials, itemPhotos, lineupSummary, readArtists, readIncludes, readLinks, safeUrl,
+  type Artist, type ItemLink, type LinkType,
+} from '@/lib/item-extras';
+
+type ArtistRow = { name: string; role: string; photoUrl: string; link: string };
 
 type Item = {
   id: string;
   title: string;
   heroPhotoUrl?: string;
+  photos?: string[];
+  descriptionMd?: string;
   basePricePaise: number;
+  options?: Record<string, any>;
   occasionTags?: string[];
   leadTimeHours?: number;
   status: 'ACTIVE' | 'PAUSED';
   displayOrder: number;
 };
 
+type LinkRow = { type: LinkType; url: string };
+
 type FormState = {
-  title: string; heroPhotoUrl: string; descriptionMd: string;
-  basePriceRupees: string; leadTimeHours: string;
-  occasionTags: string;  // comma-separated
+  title: string;
+  photos: string[];            // photos[0] = cover
+  descriptionMd: string;
+  basePriceRupees: string;
+  leadTimeHours: string;
+  occasionTags: string;        // comma-separated
+  includes: string;            // one per line
+  links: LinkRow[];
+  artists: ArtistRow[];
+  otherOptions: Record<string, any>; // option keys this page doesn't edit — preserved on save
 };
 
 const empty: FormState = {
-  title: '', heroPhotoUrl: '', descriptionMd: '',
+  title: '', photos: [], descriptionMd: '',
   basePriceRupees: '', leadTimeHours: '', occasionTags: '',
+  includes: '', links: [], artists: [], otherOptions: {},
 };
 
 export default function VendorItemsPage() {
@@ -37,6 +57,10 @@ export default function VendorItemsPage() {
   const [editing, setEditing] = useState<string | null>(null);
   const [form, setForm] = useState<FormState>(empty);
   const [saving, setSaving] = useState(false);
+  // Count of in-flight uploads (gallery + artist photos can upload at the same time).
+  const [uploadCount, setUploadCount] = useState(0);
+  const uploading = uploadCount > 0;
+  const setUploading = (busy: boolean) => setUploadCount(c => Math.max(0, c + (busy ? 1 : -1)));
 
   const token = () => (typeof window !== 'undefined' ? localStorage.getItem('access_token') : null) || '';
 
@@ -64,19 +88,43 @@ export default function VendorItemsPage() {
 
   async function save() {
     if (!form.title.trim()) { setError('Title required'); return; }
-    if (!form.basePriceRupees || Number.isNaN(Number(form.basePriceRupees))) {
+    if (!form.basePriceRupees || Number.isNaN(Number(form.basePriceRupees)) || Number(form.basePriceRupees) < 0) {
       setError('Price required'); return;
     }
+    if (uploading) { setError('Wait for the photos to finish uploading'); return; }
+
+    // Links: drop empty rows, reject bad ones (so the vendor sees why it wasn't saved).
+    const filled = form.links.filter(l => l.url.trim());
+    const bad = filled.filter(l => !safeUrl(l.url));
+    if (bad.length) { setError(`Not a valid web link: ${bad[0].url}`); return; }
+    const links: ItemLink[] = filled.map(l => ({ type: l.type, url: safeUrl(l.url)! }));
+    const includes = form.includes.split('\n').map(s => s.trim()).filter(Boolean).slice(0, MAX_ITEM_INCLUDES);
+
+    // Artists: rows with no name are ignored only if completely empty; a photo/link without a name is an error.
+    const artistRows = form.artists.filter(a => a.name.trim() || a.role.trim() || a.photoUrl || a.link.trim());
+    const nameless = artistRows.find(a => !a.name.trim());
+    if (nameless) { setError('Each artist needs a name'); return; }
+    const badArtistLink = artistRows.find(a => a.link.trim() && !safeUrl(a.link));
+    if (badArtistLink) { setError(`Not a valid web link for ${badArtistLink.name}: ${badArtistLink.link}`); return; }
+    const artists: Artist[] = artistRows.map(a => ({
+      name: a.name.trim(),
+      ...(a.role.trim() ? { role: a.role.trim() } : {}),
+      ...(a.photoUrl ? { photoUrl: a.photoUrl } : {}),
+      ...(a.link.trim() ? { link: safeUrl(a.link)! } : {}),
+    }));
+
     setSaving(true); setError(null);
     try {
       const body = {
         title: form.title.trim(),
         // '' (not null) so a PATCH clears the field — backend treats null as "unchanged"
-        heroPhotoUrl: form.heroPhotoUrl.trim(),
+        heroPhotoUrl: form.photos[0] ?? '',
+        photos: form.photos,
         descriptionMd: form.descriptionMd.trim(),
         basePricePaise: Math.round(Number(form.basePriceRupees) * 100),
         leadTimeHours: form.leadTimeHours ? Number(form.leadTimeHours) : null,
         occasionTags: form.occasionTags.split(',').map(t => t.trim()).filter(Boolean),
+        options: { ...form.otherOptions, links, includes, artists },
       };
       if (editing) {
         await api.updateServiceItem(editing, body, token());
@@ -105,17 +153,27 @@ export default function VendorItemsPage() {
   }
 
   function startEdit(item: Item) {
+    const { links: _l, includes: _i, artists: _a, ...otherOptions } = item.options ?? {};
     setEditing(item.id);
+    setError(null);
     setForm({
       title: item.title,
-      heroPhotoUrl: item.heroPhotoUrl ?? '',
-      descriptionMd: '',
+      photos: itemPhotos(item).slice(0, MAX_ITEM_PHOTOS),
+      descriptionMd: item.descriptionMd ?? '',
       basePriceRupees: String(item.basePricePaise / 100),
       leadTimeHours: item.leadTimeHours ? String(item.leadTimeHours) : '',
       occasionTags: (item.occasionTags ?? []).join(', '),
+      includes: readIncludes(item.options).join('\n'),
+      links: readLinks(item.options),
+      artists: readArtists(item.options).map(a => ({
+        name: a.name, role: a.role ?? '', photoUrl: a.photoUrl ?? '', link: a.link ?? '',
+      })),
+      otherOptions,
     });
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }
+
+  const set = <K extends keyof FormState>(k: K, v: FormState[K]) => setForm(s => ({ ...s, [k]: v }));
 
   return (
     <div className="max-w-3xl mx-auto px-4 py-8">
@@ -123,8 +181,8 @@ export default function VendorItemsPage() {
         <Link href="/vendor/dashboard" className="text-sm text-orange-500 hover:underline">← My listings</Link>
         <h1 className="text-2xl font-bold tracking-tight text-gray-900 mt-1">Service items</h1>
         <p className="text-sm text-gray-500">
-          Each item appears on your storefront with its own photo, price, and options. Customers
-          book a specific item and the booking page deep-links back here.
+          Each item appears on your storefront with its own photos, price, and details. Customers
+          tap an item to see the full gallery, what&apos;s included and your social links.
         </p>
       </div>
 
@@ -133,30 +191,62 @@ export default function VendorItemsPage() {
         <h2 className="text-base font-bold text-gray-900 mb-4">
           {editing ? 'Edit item' : 'Add a new item'}
         </h2>
-        <div className="space-y-3">
-          <Input label="Title" value={form.title} onChange={v => setForm(s => ({ ...s, title: v }))} placeholder='e.g. "3-tier Chocolate Truffle Birthday Cake"' />
+        <div className="space-y-4">
+          <Input label="Title" value={form.title} onChange={v => set('title', v)} placeholder='e.g. "3-tier Chocolate Truffle Birthday Cake"' />
+
           <div>
-            <label className="block text-sm font-medium text-gray-800 mb-1">Hero photo</label>
-            <HeroPhotoField
-              value={form.heroPhotoUrl}
-              onChange={url => setForm(s => ({ ...s, heroPhotoUrl: url }))}
-            />
+            <label className="block text-sm font-medium text-gray-800 mb-1">
+              Photos <span className="font-normal text-gray-500">({form.photos.length}/{MAX_ITEM_PHOTOS} · first photo is the cover)</span>
+            </label>
+            <PhotoGallery photos={form.photos} onChange={p => set('photos', p)} onBusy={setUploading}
+              onAppend={urls => setForm(s => ({ ...s, photos: [...s.photos, ...urls].slice(0, MAX_ITEM_PHOTOS) }))} />
           </div>
+
           <div>
             <label className="block text-sm font-medium text-gray-800 mb-1">Description</label>
             <textarea
               value={form.descriptionMd}
-              onChange={e => setForm(s => ({ ...s, descriptionMd: e.target.value }))}
+              onChange={e => set('descriptionMd', e.target.value)}
               rows={3}
               className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm"
               placeholder="What makes this item special?"
             />
           </div>
+
           <div className="grid grid-cols-2 gap-3">
-            <Input label="Price (₹)" value={form.basePriceRupees} onChange={v => setForm(s => ({ ...s, basePriceRupees: v }))} placeholder="2499" type="number" />
-            <Input label="Lead time (hours)" value={form.leadTimeHours} onChange={v => setForm(s => ({ ...s, leadTimeHours: v }))} placeholder="48" type="number" />
+            <Input label="Price (₹)" value={form.basePriceRupees} onChange={v => set('basePriceRupees', v)} placeholder="2499" type="number" />
+            <Input label="Lead time (hours)" value={form.leadTimeHours} onChange={v => set('leadTimeHours', v)} placeholder="48" type="number" />
           </div>
-          <Input label="Occasion tags (comma-separated)" value={form.occasionTags} onChange={v => setForm(s => ({ ...s, occasionTags: v }))} placeholder="BIRTHDAY, ANNIVERSARY, WEDDING" />
+
+          <div>
+            <label className="block text-sm font-medium text-gray-800 mb-1">
+              What&apos;s included <span className="font-normal text-gray-500">(one per line, optional)</span>
+            </label>
+            <textarea
+              value={form.includes}
+              onChange={e => set('includes', e.target.value)}
+              rows={3}
+              className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm"
+              placeholder={'Sound system & 2 mics\n3-hour performance\nTravel within city'}
+            />
+          </div>
+
+          <div>
+            <label className="block text-sm font-medium text-gray-800 mb-1">
+              Artists / line-up <span className="font-normal text-gray-500">(optional — singers, musicians, performers in this package)</span>
+            </label>
+            <ArtistsEditor artists={form.artists} onBusy={setUploading}
+              onChange={fn => setForm(s => ({ ...s, artists: fn(s.artists) }))} />
+          </div>
+
+          <Input label="Occasion tags (comma-separated)" value={form.occasionTags} onChange={v => set('occasionTags', v)} placeholder="BIRTHDAY, ANNIVERSARY, WEDDING" />
+
+          <div>
+            <label className="block text-sm font-medium text-gray-800 mb-1">
+              Social &amp; video links <span className="font-normal text-gray-500">(optional — show customers your past work)</span>
+            </label>
+            <LinksEditor links={form.links} onChange={l => set('links', l)} />
+          </div>
         </div>
 
         {error && <div className="mt-3 bg-red-50 border border-red-200 text-red-700 text-sm rounded-lg px-3 py-2">{error}</div>}
@@ -168,9 +258,9 @@ export default function VendorItemsPage() {
               Cancel
             </button>
           )}
-          <button onClick={save} disabled={saving}
+          <button onClick={save} disabled={saving || uploading}
             className="px-5 py-2 rounded-xl bg-orange-500 hover:bg-orange-600 text-white text-sm font-semibold disabled:opacity-50">
-            {saving ? 'Saving…' : editing ? 'Save changes' : 'Add item'}
+            {saving ? 'Saving…' : uploading ? 'Uploading photos…' : editing ? 'Save changes' : 'Add item'}
           </button>
         </div>
       </div>
@@ -184,88 +274,271 @@ export default function VendorItemsPage() {
         </div>
       )}
       <div className="space-y-2">
-        {items.map(item => (
-          <div key={item.id} className="bg-white border border-gray-200 rounded-xl p-4 flex items-start gap-3">
-            {item.heroPhotoUrl && (
-              <img src={item.heroPhotoUrl} alt={item.title} className="w-16 h-16 object-cover rounded-lg shrink-0" />
-            )}
-            <div className="flex-1 min-w-0">
-              <p className="font-semibold text-gray-900 truncate">{item.title}</p>
-              <p className="text-xs text-gray-500">
-                ₹{(item.basePricePaise / 100).toLocaleString('en-IN')}
-                {item.leadTimeHours && ` · ${item.leadTimeHours}h lead`}
-                {item.occasionTags && item.occasionTags.length > 0 && ` · ${item.occasionTags.slice(0,3).join(', ')}`}
-              </p>
-              {item.status === 'PAUSED' && <span className="text-[11px] text-yellow-700">⏸ Paused (not visible to customers)</span>}
+        {items.map(item => {
+          const photos = itemPhotos(item);
+          const links = readLinks(item.options);
+          const lineup = lineupSummary(readArtists(item.options), 3);
+          return (
+            <div key={item.id} className="bg-white border border-gray-200 rounded-xl p-4 flex items-start gap-3">
+              {photos[0] && (
+                <div className="relative shrink-0">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={photos[0]} alt={item.title} className="w-16 h-16 object-cover rounded-lg" />
+                  {photos.length > 1 && (
+                    <span className="absolute bottom-0.5 right-0.5 text-[10px] bg-black/60 text-white px-1 rounded">+{photos.length - 1}</span>
+                  )}
+                </div>
+              )}
+              <div className="flex-1 min-w-0">
+                <p className="font-semibold text-gray-900 truncate">{item.title}</p>
+                <p className="text-xs text-gray-500">
+                  ₹{(item.basePricePaise / 100).toLocaleString('en-IN')}
+                  {item.leadTimeHours && ` · ${item.leadTimeHours}h lead`}
+                  {item.occasionTags && item.occasionTags.length > 0 && ` · ${item.occasionTags.slice(0,3).join(', ')}`}
+                </p>
+                {lineup && <p className="text-xs text-gray-600 mt-0.5 truncate">🎤 {lineup}</p>}
+                {links.length > 0 && (
+                  <p className="text-xs text-gray-500 mt-0.5">{links.map(l => LINK_META[l.type].icon).join(' ')} {links.length} link{links.length > 1 ? 's' : ''}</p>
+                )}
+                {item.status === 'PAUSED' && <span className="text-[11px] text-yellow-700">⏸ Paused (not visible to customers)</span>}
+              </div>
+              <div className="flex flex-col gap-1 shrink-0">
+                <button onClick={() => startEdit(item)} className="text-xs text-orange-500 hover:underline">Edit</button>
+                <button onClick={() => togglePause(item)} className="text-xs text-gray-600 hover:underline">
+                  {item.status === 'ACTIVE' ? 'Pause' : 'Activate'}
+                </button>
+                <button onClick={() => deleteItem(item.id)} className="text-xs text-red-600 hover:underline">Delete</button>
+              </div>
             </div>
-            <div className="flex flex-col gap-1 shrink-0">
-              <button onClick={() => startEdit(item)} className="text-xs text-orange-500 hover:underline">Edit</button>
-              <button onClick={() => togglePause(item)} className="text-xs text-gray-600 hover:underline">
-                {item.status === 'ACTIVE' ? 'Pause' : 'Activate'}
-              </button>
-              <button onClick={() => deleteItem(item.id)} className="text-xs text-red-600 hover:underline">Delete</button>
-            </div>
-          </div>
-        ))}
+          );
+        })}
       </div>
     </div>
   );
 }
 
-function HeroPhotoField({ value, onChange }: { value: string; onChange: (url: string) => void }) {
-  const [busy, setBusy] = useState(false);
+/** Multi-photo picker: upload several at once, reorder, set cover, remove. */
+function PhotoGallery({ photos, onChange, onAppend, onBusy }: {
+  photos: string[]; onChange: (p: string[]) => void;
+  onAppend: (urls: string[]) => void; onBusy: (b: boolean) => void;
+}) {
+  const [pending, setPending] = useState(0);
   const [err, setErr] = useState<string | null>(null);
 
   async function pick(e: React.ChangeEvent<HTMLInputElement>) {
+    const files = Array.from(e.target.files ?? []);
+    e.target.value = '';
+    if (!files.length) return;
+
+    const room = MAX_ITEM_PHOTOS - photos.length;
+    const problems: string[] = [];
+    if (files.length > room) problems.push(`Only ${room} more photo${room === 1 ? '' : 's'} allowed — extra files skipped`);
+    const ok = files.slice(0, Math.max(0, room)).filter(f => {
+      if (!f.type.startsWith('image/')) { problems.push(`${f.name}: not an image`); return false; }
+      if (f.size > 10 * 1024 * 1024) { problems.push(`${f.name}: over 10 MB`); return false; }
+      return true;
+    });
+    if (!ok.length) { setErr(problems.join(' · ') || null); return; }
+
+    setErr(null); setPending(ok.length); onBusy(true);
+    const t = (typeof window !== 'undefined' ? localStorage.getItem('access_token') : '') || '';
+    // Upload in parallel; keep the vendor's selection order.
+    const results = await Promise.allSettled(ok.map(f => api.uploadGenericFile(f, 'service-items', t)));
+    const urls: string[] = [];
+    results.forEach((r, i) => {
+      if (r.status === 'fulfilled' && r.value) urls.push(r.value);
+      else problems.push(`${ok[i].name}: upload failed`);
+    });
+    // Append to the latest list (the vendor may have removed/reordered photos while these uploaded).
+    onAppend(urls);
+    setPending(0); onBusy(false);
+    setErr(problems.length ? problems.join(' · ') : null);
+  }
+
+  function move(i: number, to: number) {
+    if (to < 0 || to >= photos.length) return;
+    const next = [...photos];
+    const [p] = next.splice(i, 1);
+    next.splice(to, 0, p);
+    onChange(next);
+  }
+
+  const full = photos.length >= MAX_ITEM_PHOTOS;
+
+  return (
+    <div>
+      <div className="grid grid-cols-3 sm:grid-cols-5 gap-2">
+        {photos.map((url, i) => (
+          <div key={url} className={`relative group rounded-lg overflow-hidden border ${i === 0 ? 'border-orange-500 ring-2 ring-orange-200' : 'border-gray-200'}`}>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={url} alt={`Photo ${i + 1}`} className="w-full aspect-square object-cover" />
+            {i === 0 && <span className="absolute top-1 left-1 text-[10px] font-semibold bg-orange-500 text-white px-1.5 py-0.5 rounded">Cover</span>}
+            <div className="absolute inset-x-0 bottom-0 flex justify-between bg-black/55 text-white text-xs">
+              <button type="button" onClick={() => move(i, i - 1)} disabled={i === 0} className="px-2 py-1 disabled:opacity-30" aria-label="Move left">◀</button>
+              {i !== 0 && (
+                <button type="button" onClick={() => move(i, 0)} className="px-1 py-1 text-[10px]" aria-label="Make cover">★</button>
+              )}
+              <button type="button" onClick={() => onChange(photos.filter((_, j) => j !== i))} className="px-2 py-1 hover:text-red-300" aria-label="Remove photo">✕</button>
+              <button type="button" onClick={() => move(i, i + 1)} disabled={i === photos.length - 1} className="px-2 py-1 disabled:opacity-30" aria-label="Move right">▶</button>
+            </div>
+          </div>
+        ))}
+        {Array.from({ length: pending }).map((_, i) => (
+          <div key={`p${i}`} className="aspect-square rounded-lg border border-dashed border-orange-300 bg-orange-50 flex items-center justify-center text-[11px] text-orange-600 animate-pulse">
+            Uploading…
+          </div>
+        ))}
+        {!full && pending === 0 && (
+          <label className="aspect-square flex flex-col items-center justify-center cursor-pointer border-2 border-dashed border-gray-300 rounded-lg hover:border-orange-400 hover:bg-orange-50/40 transition text-center px-1">
+            <span className="text-xl">📷</span>
+            <span className="text-[11px] font-semibold text-gray-700">{photos.length ? 'Add more' : 'Add photos'}</span>
+            <span className="text-[10px] text-gray-500">select several</span>
+            <input type="file" accept="image/*" multiple className="hidden" onChange={pick} />
+          </label>
+        )}
+      </div>
+      <p className="text-[11px] text-gray-500 mt-1">JPG / PNG, under 10 MB each. ★ makes a photo the cover.</p>
+      {err && <p className="text-xs text-red-500 mt-1">{err}</p>}
+    </div>
+  );
+}
+
+/** Line-up editor: one card per artist with photo, name, role and an optional profile link. */
+function ArtistsEditor({ artists, onChange, onBusy }: {
+  artists: ArtistRow[];
+  onChange: (fn: (prev: ArtistRow[]) => ArtistRow[]) => void;
+  onBusy: (b: boolean) => void;
+}) {
+  const [uploadingIdx, setUploadingIdx] = useState<number | null>(null);
+  const [err, setErr] = useState<string | null>(null);
+
+  const update = (i: number, patch: Partial<ArtistRow>) =>
+    onChange(prev => prev.map((a, j) => (j === i ? { ...a, ...patch } : a)));
+  const move = (i: number, to: number) => onChange(prev => {
+    if (to < 0 || to >= prev.length) return prev;
+    const next = [...prev];
+    const [a] = next.splice(i, 1);
+    next.splice(to, 0, a);
+    return next;
+  });
+
+  async function pickPhoto(i: number, e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
+    e.target.value = '';
     if (!file) return;
-    if (!file.type.startsWith('image/')) { setErr('Please pick an image file'); e.target.value = ''; return; }
-    if (file.size > 10 * 1024 * 1024)    { setErr('Image must be under 10 MB');  e.target.value = ''; return; }
-    setErr(null); setBusy(true);
+    if (!file.type.startsWith('image/')) { setErr('Please pick an image file'); return; }
+    if (file.size > 10 * 1024 * 1024) { setErr('Image must be under 10 MB'); return; }
+    setErr(null); setUploadingIdx(i); onBusy(true);
     try {
       const t = (typeof window !== 'undefined' ? localStorage.getItem('access_token') : '') || '';
       const url = await api.uploadGenericFile(file, 'service-items', t);
-      onChange(url);
+      update(i, { photoUrl: url });
     } catch (ex: any) {
       setErr(ex?.message || 'Upload failed');
     } finally {
-      setBusy(false);
-      e.target.value = '';
+      setUploadingIdx(null); onBusy(false);
     }
   }
 
-  if (value) {
-    return (
-      <div className="flex items-center gap-3 bg-gray-50 border border-gray-200 rounded-lg p-3">
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src={value} alt="Item hero" className="w-20 h-20 object-cover rounded-md border shrink-0" />
-        <div className="flex-1 min-w-0">
-          <p className="text-xs text-gray-500 truncate">{value}</p>
-          <div className="mt-1 flex gap-3">
-            <label className="cursor-pointer text-xs font-semibold text-orange-600 hover:underline">
-              Replace
-              <input type="file" accept="image/*" className="hidden" onChange={pick} disabled={busy} />
-            </label>
-            <button type="button" onClick={() => onChange('')}
-              className="text-xs font-semibold text-gray-500 hover:text-red-600">
-              Remove
-            </button>
-          </div>
-        </div>
-      </div>
-    );
-  }
-
   return (
-    <>
-      <label className="flex flex-col items-center justify-center cursor-pointer border-2 border-dashed border-gray-300 rounded-xl px-4 py-6 hover:border-orange-400 hover:bg-orange-50/40 transition">
-        <span className="text-2xl mb-1">📷</span>
-        <span className="text-sm font-semibold text-gray-700">{busy ? 'Uploading…' : 'Browse a photo'}</span>
-        <span className="text-[11px] text-gray-500 mt-1">JPG / PNG, under 10 MB</span>
-        <input type="file" accept="image/*" className="hidden" onChange={pick} disabled={busy} />
-      </label>
-      {err && <p className="text-xs text-red-500 mt-1">{err}</p>}
-    </>
+    <div className="space-y-2">
+      <datalist id="artist-roles">
+        {ARTIST_ROLE_SUGGESTIONS.map(r => <option key={r} value={r} />)}
+      </datalist>
+
+      {artists.map((a, i) => {
+        const badLink = !!a.link.trim() && !safeUrl(a.link);
+        return (
+          <div key={i} className="flex gap-3 items-start border border-gray-200 rounded-xl p-3 bg-gray-50/60">
+            <label className={`relative shrink-0 w-16 h-16 rounded-full overflow-hidden border-2 border-white shadow cursor-pointer bg-gradient-to-br from-orange-100 to-amber-100 flex items-center justify-center ${uploadingIdx !== null ? 'pointer-events-none' : ''}`}
+              title="Upload artist photo">
+              {a.photoUrl
+                // eslint-disable-next-line @next/next/no-img-element
+                ? <img src={a.photoUrl} alt={a.name || 'Artist'} className="w-full h-full object-cover" />
+                : <span className="text-sm font-bold text-orange-700">{a.name.trim() ? initials(a.name) : '📷'}</span>}
+              {uploadingIdx === i && <span className="absolute inset-0 bg-white/70 flex items-center justify-center text-[10px] text-orange-600">…</span>}
+              <input type="file" accept="image/*" className="hidden" onChange={e => pickPhoto(i, e)} />
+            </label>
+
+            <div className="flex-1 min-w-0 grid grid-cols-1 sm:grid-cols-2 gap-2">
+              <input value={a.name} onChange={e => update(i, { name: e.target.value })} maxLength={80}
+                placeholder="Artist name *"
+                className="border border-gray-300 rounded-lg px-3 py-1.5 text-sm bg-white" />
+              <input value={a.role} onChange={e => update(i, { role: e.target.value })} maxLength={60}
+                list="artist-roles" placeholder="Role (e.g. Lead singer)"
+                className="border border-gray-300 rounded-lg px-3 py-1.5 text-sm bg-white" />
+              <div className="sm:col-span-2">
+                <input value={a.link} onChange={e => update(i, { link: e.target.value })}
+                  placeholder="Instagram / YouTube profile (optional)"
+                  className={`w-full border rounded-lg px-3 py-1.5 text-sm bg-white ${badLink ? 'border-red-400' : 'border-gray-300'}`} />
+                {badLink && <p className="text-[11px] text-red-500 mt-0.5">Enter a web link starting with https://</p>}
+              </div>
+              {a.photoUrl && (
+                <button type="button" onClick={() => update(i, { photoUrl: '' })}
+                  className="text-[11px] text-gray-500 hover:text-red-600 text-left sm:col-span-2">Remove photo</button>
+              )}
+            </div>
+
+            <div className="flex flex-col gap-1 shrink-0 text-gray-400 text-xs">
+              <button type="button" onClick={() => move(i, i - 1)} disabled={i === 0} className="hover:text-gray-700 disabled:opacity-30" aria-label="Move up">▲</button>
+              <button type="button" onClick={() => onChange(prev => prev.filter((_, j) => j !== i))} className="hover:text-red-600" aria-label="Remove artist">✕</button>
+              <button type="button" onClick={() => move(i, i + 1)} disabled={i === artists.length - 1} className="hover:text-gray-700 disabled:opacity-30" aria-label="Move down">▼</button>
+            </div>
+          </div>
+        );
+      })}
+
+      {artists.length < MAX_ITEM_ARTISTS && (
+        <button type="button" onClick={() => onChange(prev => [...prev, { name: '', role: '', photoUrl: '', link: '' }])}
+          className="text-sm font-semibold text-orange-600 hover:underline">
+          + Add an artist
+        </button>
+      )}
+      {err && <p className="text-xs text-red-500">{err}</p>}
+    </div>
+  );
+}
+
+function LinksEditor({ links, onChange }: { links: LinkRow[]; onChange: (l: LinkRow[]) => void }) {
+  function update(i: number, patch: Partial<LinkRow>) {
+    onChange(links.map((l, j) => (j === i ? { ...l, ...patch } : l)));
+  }
+  return (
+    <div className="space-y-2">
+      {links.map((l, i) => {
+        const invalid = !!l.url.trim() && !safeUrl(l.url);
+        return (
+          <div key={i} className="flex gap-2 items-start">
+            <select value={l.type} onChange={e => update(i, { type: e.target.value as LinkType })}
+              className="border border-gray-300 rounded-lg px-2 py-2 text-sm bg-white shrink-0">
+              {LINK_TYPES.map(t => <option key={t} value={t}>{LINK_META[t].icon} {LINK_META[t].label}</option>)}
+            </select>
+            <div className="flex-1 min-w-0">
+              <input
+                value={l.url}
+                onChange={e => {
+                  const url = e.target.value;
+                  // Auto-pick the platform when the vendor pastes a recognisable link.
+                  const guess = safeUrl(url) ? detectLinkType(url) : null;
+                  update(i, { url, ...(guess && guess !== 'WEBSITE' ? { type: guess } : {}) });
+                }}
+                placeholder={LINK_META[l.type].placeholder}
+                className={`w-full border rounded-lg px-3 py-2 text-sm outline-none focus:ring-2 ${invalid ? 'border-red-400 focus:ring-red-100' : 'border-gray-300 focus:ring-orange-200 focus:border-orange-500'}`}
+              />
+              {invalid && <p className="text-[11px] text-red-500 mt-0.5">Enter a web link starting with https://</p>}
+            </div>
+            <button type="button" onClick={() => onChange(links.filter((_, j) => j !== i))}
+              className="px-2 py-2 text-gray-400 hover:text-red-600 text-sm" aria-label="Remove link">✕</button>
+          </div>
+        );
+      })}
+      {links.length < MAX_ITEM_LINKS && (
+        <button type="button" onClick={() => onChange([...links, { type: 'INSTAGRAM', url: '' }])}
+          className="text-sm font-semibold text-orange-600 hover:underline">
+          + Add a link
+        </button>
+      )}
+    </div>
   );
 }
 

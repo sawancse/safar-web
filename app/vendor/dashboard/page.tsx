@@ -567,7 +567,11 @@ export default function VendorDashboardPage() {
                   </div>
                 )}
 
-                <div className="mt-2 flex items-center gap-3">
+                <div className="mt-2 flex flex-wrap items-center gap-3">
+                  <Link href={`/vendor/listings/${l.id}/profile`}
+                    className="text-xs text-orange-600 hover:underline font-medium">
+                    Storefront profile →
+                  </Link>
                   <Link href={`/vendor/listings/${l.id}/items`}
                     className="text-xs text-orange-600 hover:underline font-medium">
                     Manage items →

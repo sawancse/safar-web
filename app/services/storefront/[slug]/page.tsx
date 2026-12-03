@@ -5,6 +5,7 @@ import { useParams } from 'next/navigation';
 import Link from 'next/link';
 import { api } from '@/lib/api';
 import { readCart, writeCart, MAX_QTY, rupees, type StorefrontCart } from '@/lib/storefront-cart';
+import { LINK_META, initials, itemPhotos, lineupSummary, readArtists, readIncludes, readLinks } from '@/lib/item-extras';
 
 type Listing = {
   id: string;
@@ -110,6 +111,150 @@ type Item = {
   status: string;
 };
 
+/** Full item view: photo gallery, description, what's included, vendor links. */
+function ItemDetail({ item, isRental, onClose, footer }: {
+  item: Item; isRental: boolean; onClose: () => void; footer?: React.ReactNode;
+}) {
+  const photos = itemPhotos(item);
+  const links = readLinks(item.options);
+  const includes = readIncludes(item.options);
+  const artists = readArtists(item.options);
+  const [idx, setIdx] = useState(0);
+  const go = (d: number) => setIdx(i => (photos.length ? (i + d + photos.length) % photos.length : 0));
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+      if (e.key === 'ArrowLeft') go(-1);
+      if (e.key === 'ArrowRight') go(1);
+    };
+    window.addEventListener('keydown', onKey);
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => { window.removeEventListener('keydown', onKey); document.body.style.overflow = prev; };
+    /* eslint-disable-next-line */
+  }, []);
+
+  return (
+    <div className="fixed inset-0 z-50 bg-black/60 flex items-end sm:items-center justify-center p-0 sm:p-4" onClick={onClose}
+      role="dialog" aria-modal="true" aria-label={item.title}>
+      <div className="bg-white w-full sm:max-w-2xl max-h-[92vh] overflow-y-auto rounded-t-3xl sm:rounded-3xl" onClick={e => e.stopPropagation()}>
+        {photos.length > 0 && (
+          <div className="relative bg-black">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={photos[idx]} alt={`${item.title} — photo ${idx + 1}`} className="w-full max-h-[55vh] object-contain mx-auto" />
+            {photos.length > 1 && (
+              <>
+                <button onClick={() => go(-1)} aria-label="Previous photo"
+                  className="absolute left-2 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-white/85 hover:bg-white text-gray-800 font-bold">‹</button>
+                <button onClick={() => go(1)} aria-label="Next photo"
+                  className="absolute right-2 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-white/85 hover:bg-white text-gray-800 font-bold">›</button>
+                <span className="absolute bottom-2 right-3 text-xs bg-black/60 text-white px-2 py-0.5 rounded-full">{idx + 1}/{photos.length}</span>
+              </>
+            )}
+            <button onClick={onClose} aria-label="Close"
+              className="absolute top-2 right-2 w-9 h-9 rounded-full bg-white/85 hover:bg-white text-gray-800 text-lg">✕</button>
+          </div>
+        )}
+        {photos.length > 1 && (
+          <div className="flex gap-2 overflow-x-auto px-4 pt-3">
+            {photos.map((p, i) => (
+              <button key={p} onClick={() => setIdx(i)} aria-label={`Show photo ${i + 1}`}
+                className={`shrink-0 w-14 h-14 rounded-lg overflow-hidden border-2 ${i === idx ? 'border-orange-500' : 'border-transparent opacity-70 hover:opacity-100'}`}>
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={p} alt="" className="w-full h-full object-cover" />
+              </button>
+            ))}
+          </div>
+        )}
+
+        <div className="p-5">
+          <div className="flex items-start justify-between gap-3">
+            <h3 className="text-lg font-bold text-gray-900">{item.title}</h3>
+            {photos.length === 0 && (
+              <button onClick={onClose} aria-label="Close" className="text-gray-400 hover:text-gray-700 text-lg">✕</button>
+            )}
+          </div>
+          <p className="mt-1 text-lg font-bold text-gray-900">
+            ₹{(item.basePricePaise / 100).toLocaleString('en-IN')}
+            {isRental && <span className="text-sm font-normal text-gray-500">/day</span>}
+            {!!item.leadTimeHours && <span className="ml-2 text-xs font-normal text-gray-500">· {item.leadTimeHours}h notice</span>}
+          </p>
+
+          {item.descriptionMd && (
+            <p className="mt-3 text-sm text-gray-700 whitespace-pre-wrap leading-relaxed">{item.descriptionMd}</p>
+          )}
+
+          {artists.length > 0 && (
+            <div className="mt-5">
+              <p className="text-sm font-semibold text-gray-900 mb-3">Artists</p>
+              <div className="flex gap-4 overflow-x-auto pb-2 -mx-1 px-1">
+                {artists.map((a, i) => {
+                  const avatar = (
+                    <>
+                      <div className="w-20 h-20 mx-auto rounded-full overflow-hidden bg-gradient-to-br from-orange-100 to-amber-100 flex items-center justify-center ring-2 ring-white shadow">
+                        {a.photoUrl
+                          // eslint-disable-next-line @next/next/no-img-element
+                          ? <img src={a.photoUrl} alt={a.name} className="w-full h-full object-cover" />
+                          : <span className="text-lg font-bold text-orange-700">{initials(a.name)}</span>}
+                      </div>
+                      <p className="mt-2 text-xs font-semibold text-gray-900 line-clamp-2">{a.name}</p>
+                      {a.role && <p className="text-[11px] text-gray-500 line-clamp-1">{a.role}</p>}
+                    </>
+                  );
+                  return a.link ? (
+                    <a key={i} href={a.link} target="_blank" rel="noopener noreferrer nofollow ugc"
+                      className="shrink-0 w-24 text-center hover:opacity-80" title={`${a.name} — view profile`}>
+                      {avatar}
+                    </a>
+                  ) : (
+                    <div key={i} className="shrink-0 w-24 text-center">{avatar}</div>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+
+          {includes.length > 0 && (
+            <div className="mt-4">
+              <p className="text-sm font-semibold text-gray-900 mb-1">What&apos;s included</p>
+              <ul className="space-y-1">
+                {includes.map((s, i) => (
+                  <li key={i} className="text-sm text-gray-700 flex gap-2"><span className="text-green-600">✓</span>{s}</li>
+                ))}
+              </ul>
+            </div>
+          )}
+
+          {links.length > 0 && (
+            <div className="mt-4">
+              <p className="text-sm font-semibold text-gray-900 mb-2">See their work</p>
+              <div className="flex flex-wrap gap-2">
+                {links.map((l, i) => (
+                  <a key={i} href={l.url} target="_blank" rel="noopener noreferrer nofollow ugc"
+                    className="inline-flex items-center gap-1.5 text-sm px-3 py-1.5 rounded-full border border-gray-300 hover:border-orange-400 hover:bg-orange-50 text-gray-800">
+                    <span>{LINK_META[l.type].icon}</span>{LINK_META[l.type].label} ↗
+                  </a>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {item.occasionTags && item.occasionTags.length > 0 && (
+            <div className="mt-4 flex flex-wrap gap-1">
+              {item.occasionTags.map(t => (
+                <span key={t} className="text-[11px] bg-orange-50 text-orange-700 px-2 py-0.5 rounded-full">{t}</span>
+              ))}
+            </div>
+          )}
+
+          {footer && <div className="mt-5">{footer}</div>}
+        </div>
+      </div>
+    </div>
+  );
+}
+
 const TYPE_EMOJI: Record<string, string> = {
   CAKE_DESIGNER: '🎂', SINGER: '🎤', PANDIT: '🪔', DECORATOR: '🌸',
   STAFF_HIRE: '🧑‍🍳', COOK: '👨‍🍳', APPLIANCE_RENTAL: '🍳',
@@ -130,6 +275,7 @@ export default function StorefrontPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [cart, setCart] = useState<StorefrontCart>({});
+  const [openItemId, setOpenItemId] = useState<string | null>(null);
 
   // Restore this vendor's cart once the listing id is known.
   useEffect(() => { if (listing?.id) setCart(readCart(listing.id)); }, [listing?.id]);
@@ -184,6 +330,25 @@ export default function StorefrontPage() {
   const cartCount = cartLines.reduce((n, i) => n + cart[i.id], 0);
   const cartPaise = cartLines.reduce((n, i) => n + i.basePricePaise * cart[i.id], 0);
   const bookHref = `/services/storefront/${listing.vendorSlug}/book`;
+  const openItem = items.find(i => i.id === openItemId) ?? null;
+
+  const cartControl = (item: Item) => bookable && (
+    cart[item.id] > 0 ? (
+      <div className="mt-3 flex items-center justify-between rounded-xl border border-orange-300 bg-orange-50">
+        <button onClick={() => setQty(item.id, cart[item.id] - 1)} aria-label={`Remove one ${item.title}`}
+          className="px-3 py-1.5 text-orange-700 font-bold">−</button>
+        <span className="text-sm font-semibold text-orange-800">{cart[item.id]} added</span>
+        <button onClick={() => setQty(item.id, cart[item.id] + 1)} aria-label={`Add one more ${item.title}`}
+          disabled={cart[item.id] >= MAX_QTY}
+          className="px-3 py-1.5 text-orange-700 font-bold disabled:opacity-40">+</button>
+      </div>
+    ) : (
+      <button onClick={() => setQty(item.id, 1)}
+        className="mt-3 w-full rounded-xl border border-orange-500 text-orange-600 hover:bg-orange-50 py-1.5 text-sm font-semibold">
+        Add
+      </button>
+    )
+  );
 
   return (
     <div className={`max-w-5xl mx-auto px-4 py-8 ${cartCount > 0 ? 'pb-28' : ''}`}>
@@ -248,20 +413,57 @@ export default function StorefrontPage() {
           </div>
         ) : (
           <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
-            {items.map(item => (
+            {items.map(item => {
+              const photos = itemPhotos(item);
+              const links = readLinks(item.options);
+              const artists = readArtists(item.options);
+              return (
               <div key={item.id} id={`item-${item.id}`} className="bg-white border border-gray-200 rounded-2xl overflow-hidden hover:shadow-md transition">
-                {item.heroPhotoUrl && (
-                  <div className="aspect-square bg-gray-100">
-                    <img src={item.heroPhotoUrl} alt={item.title}
+                {photos[0] && (
+                  <button type="button" onClick={() => setOpenItemId(item.id)} aria-label={`View ${item.title}`}
+                    className="relative block w-full aspect-square bg-gray-100">
+                    <img src={photos[0]} alt={item.title}
                       className="w-full h-full object-cover"
                       onError={e => { (e.currentTarget as HTMLImageElement).style.display = 'none'; }}
                     />
-                  </div>
+                    {photos.length > 1 && (
+                      <span className="absolute bottom-2 right-2 text-[11px] font-semibold bg-black/60 text-white px-2 py-0.5 rounded-full">📷 {photos.length}</span>
+                    )}
+                  </button>
                 )}
                 <div className="p-4">
-                  <h3 className="font-semibold text-gray-900 text-sm line-clamp-2">{item.title}</h3>
+                  <button type="button" onClick={() => setOpenItemId(item.id)} className="text-left">
+                    <h3 className="font-semibold text-gray-900 text-sm line-clamp-2 hover:text-orange-600">{item.title}</h3>
+                  </button>
+                  {artists.length > 0 && (
+                    <button type="button" onClick={() => setOpenItemId(item.id)}
+                      className="mt-1.5 flex items-center gap-2 text-left w-full">
+                      <span className="flex -space-x-2 shrink-0">
+                        {artists.slice(0, 3).map((a, i) => (
+                          <span key={i} className="w-6 h-6 rounded-full ring-2 ring-white overflow-hidden bg-orange-100 flex items-center justify-center text-[9px] font-bold text-orange-700">
+                            {a.photoUrl
+                              // eslint-disable-next-line @next/next/no-img-element
+                              ? <img src={a.photoUrl} alt="" className="w-full h-full object-cover" />
+                              : initials(a.name)}
+                          </span>
+                        ))}
+                      </span>
+                      <span className="text-[11px] text-gray-600 truncate">ft. {lineupSummary(artists)}</span>
+                    </button>
+                  )}
                   {item.descriptionMd && (
                     <p className="text-xs text-gray-500 mt-1 line-clamp-2">{item.descriptionMd}</p>
+                  )}
+                  {links.length > 0 && (
+                    <div className="mt-1.5 flex flex-wrap gap-1.5">
+                      {links.slice(0, 4).map((l, i) => (
+                        <a key={i} href={l.url} target="_blank" rel="noopener noreferrer nofollow ugc"
+                          title={LINK_META[l.type].label} aria-label={`${LINK_META[l.type].label} (opens in new tab)`}
+                          className="text-sm leading-none px-1.5 py-1 rounded-md border border-gray-200 hover:border-orange-400 hover:bg-orange-50">
+                          {LINK_META[l.type].icon}
+                        </a>
+                      ))}
+                    </div>
                   )}
                   <div className="mt-3 flex items-center justify-between">
                     <span className="font-bold text-gray-900">
@@ -272,23 +474,7 @@ export default function StorefrontPage() {
                       <span className="text-[11px] text-gray-500">{item.leadTimeHours}h notice</span>
                     )}
                   </div>
-                  {bookable && (
-                    cart[item.id] > 0 ? (
-                      <div className="mt-3 flex items-center justify-between rounded-xl border border-orange-300 bg-orange-50">
-                        <button onClick={() => setQty(item.id, cart[item.id] - 1)} aria-label={`Remove one ${item.title}`}
-                          className="px-3 py-1.5 text-orange-700 font-bold">−</button>
-                        <span className="text-sm font-semibold text-orange-800">{cart[item.id]} added</span>
-                        <button onClick={() => setQty(item.id, cart[item.id] + 1)} aria-label={`Add one more ${item.title}`}
-                          disabled={cart[item.id] >= MAX_QTY}
-                          className="px-3 py-1.5 text-orange-700 font-bold disabled:opacity-40">+</button>
-                      </div>
-                    ) : (
-                      <button onClick={() => setQty(item.id, 1)}
-                        className="mt-3 w-full rounded-xl border border-orange-500 text-orange-600 hover:bg-orange-50 py-1.5 text-sm font-semibold">
-                        Add
-                      </button>
-                    )
-                  )}
+                  {cartControl(item)}
                   {item.occasionTags && item.occasionTags.length > 0 && (
                     <div className="mt-2 flex flex-wrap gap-1">
                       {item.occasionTags.slice(0, 3).map(t => (
@@ -298,10 +484,16 @@ export default function StorefrontPage() {
                   )}
                 </div>
               </div>
-            ))}
+              );
+            })}
           </div>
         )}
       </section>
+
+      {openItem && (
+        <ItemDetail item={openItem} isRental={isRental} onClose={() => setOpenItemId(null)}
+          footer={cartControl(openItem)} />
+      )}
 
       {/* Reviews */}
       {reviews.length > 0 && (
