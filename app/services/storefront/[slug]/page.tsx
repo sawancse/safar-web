@@ -5,7 +5,7 @@ import { useParams } from 'next/navigation';
 import Link from 'next/link';
 import { api } from '@/lib/api';
 import { readCart, writeCart, MAX_QTY, rupees, type StorefrontCart } from '@/lib/storefront-cart';
-import { LINK_META, initials, itemPhotos, lineupSummary, readArtists, readIncludes, readLinks } from '@/lib/item-extras';
+import { LINK_META, STANDARD_GENRES, bookingConfig, initials, itemPhotos, lineupSummary, readArtists, readIncludes, readLinks } from '@/lib/item-extras';
 
 type Listing = {
   id: string;
@@ -112,9 +112,11 @@ type Item = {
 };
 
 /** Full item view: photo gallery, description, what's included, vendor links. */
-function ItemDetail({ item, isRental, onClose, footer }: {
-  item: Item; isRental: boolean; onClose: () => void; footer?: React.ReactNode;
+function ItemDetail({ item, isRental, serviceType, onClose, footer }: {
+  item: Item; isRental: boolean; serviceType: string; onClose: () => void; footer?: React.ReactNode;
 }) {
+  const cfg = bookingConfig(item.options, serviceType);
+  const allGenres = cfg.genres === STANDARD_GENRES;
   const photos = itemPhotos(item);
   const links = readLinks(item.options);
   const includes = readIncludes(item.options);
@@ -212,6 +214,24 @@ function ItemDetail({ item, isRental, onClose, footer }: {
                   );
                 })}
               </div>
+            </div>
+          )}
+
+          {cfg.enabled && (
+            <div className="mt-4 rounded-xl bg-orange-50/60 border border-orange-100 px-4 py-3 space-y-1 text-sm text-gray-700">
+              {cfg.genres.length > 0 && (
+                <p>🎵 <span className="font-semibold">Genres:</span> {allGenres ? 'Any — you choose at booking' : cfg.genres.join(', ')}</p>
+              )}
+              {cfg.soundMode === 'CHOICE' && (
+                <p>🔊 <span className="font-semibold">Sound equipment:</span> optional{cfg.soundWithPricePaise > 0 ? ` (+₹${(cfg.soundWithPricePaise / 100).toLocaleString('en-IN')})` : ', no extra charge'}</p>
+              )}
+              {cfg.soundMode === 'INCLUDED' && <p>🔊 <span className="font-semibold">Sound equipment:</span> included</p>}
+              {cfg.soundMode === 'NONE' && <p>🔊 <span className="font-semibold">Sound equipment:</span> not provided — arrange at venue</p>}
+              {(cfg.arrivalTime || cfg.songRequests) && (
+                <p className="text-xs text-gray-500">
+                  At booking you {[cfg.arrivalTime && 'set the arrival time', cfg.songRequests && 'can send song requests'].filter(Boolean).join(' and ')}.
+                </p>
+              )}
             </div>
           )}
 
@@ -491,7 +511,7 @@ export default function StorefrontPage() {
       </section>
 
       {openItem && (
-        <ItemDetail item={openItem} isRental={isRental} onClose={() => setOpenItemId(null)}
+        <ItemDetail item={openItem} isRental={isRental} serviceType={listing.serviceType} onClose={() => setOpenItemId(null)}
           footer={cartControl(openItem)} />
       )}
 

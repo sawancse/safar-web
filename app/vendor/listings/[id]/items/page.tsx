@@ -6,9 +6,22 @@ import Link from 'next/link';
 import { api } from '@/lib/api';
 import {
   ARTIST_ROLE_SUGGESTIONS, LINK_META, LINK_TYPES, MAX_ITEM_ARTISTS, MAX_ITEM_INCLUDES, MAX_ITEM_LINKS, MAX_ITEM_PHOTOS,
-  detectLinkType, initials, itemPhotos, lineupSummary, readArtists, readIncludes, readLinks, safeUrl,
-  type Artist, type ItemLink, type LinkType,
+  STANDARD_GENRES, bookingConfig, detectLinkType, initials, itemPhotos, lineupSummary, readArtists, readIncludes,
+  readLinks, safeUrl,
+  type Artist, type ItemLink, type LinkType, type SoundMode,
 } from '@/lib/item-extras';
+
+/** Vendor-side setup of what the customer chooses at booking (singer items). */
+type ChoiceSetup = {
+  genres: string[];          // empty = offer every standard genre
+  soundMode: SoundMode;
+  soundPriceRupees: string;  // extra for "with sound" when soundMode = CHOICE
+  arrivalTime: boolean;
+  songRequests: boolean;
+};
+const defaultChoiceSetup: ChoiceSetup = {
+  genres: [], soundMode: 'CHOICE', soundPriceRupees: '', arrivalTime: true, songRequests: true,
+};
 
 type ArtistRow = { name: string; role: string; photoUrl: string; link: string };
 
@@ -38,13 +51,14 @@ type FormState = {
   includes: string;            // one per line
   links: LinkRow[];
   artists: ArtistRow[];
+  choices: ChoiceSetup;
   otherOptions: Record<string, any>; // option keys this page doesn't edit — preserved on save
 };
 
 const empty: FormState = {
   title: '', photos: [], descriptionMd: '',
   basePriceRupees: '', leadTimeHours: '', occasionTags: '',
-  includes: '', links: [], artists: [], otherOptions: {},
+  includes: '', links: [], artists: [], choices: defaultChoiceSetup, otherOptions: {},
 };
 
 export default function VendorItemsPage() {
@@ -57,6 +71,8 @@ export default function VendorItemsPage() {
   const [editing, setEditing] = useState<string | null>(null);
   const [form, setForm] = useState<FormState>(empty);
   const [saving, setSaving] = useState(false);
+  const [serviceType, setServiceType] = useState<string>('');
+  const isSinger = serviceType === 'SINGER';
   // Count of in-flight uploads (gallery + artist photos can upload at the same time).
   const [uploadCount, setUploadCount] = useState(0);
   const uploading = uploadCount > 0;
@@ -67,8 +83,13 @@ export default function VendorItemsPage() {
   async function load() {
     setLoading(true);
     try {
-      const data = await api.listMyServiceItems(listingId, token());
+      const [data, mine] = await Promise.all([
+        api.listMyServiceItems(listingId, token()),
+        api.getMyServiceListings(token()).catch(() => []),
+      ]);
       setItems(data || []);
+      const l = (mine || []).find((x: any) => x.id === listingId);
+      if (l?.serviceType) setServiceType(l.serviceType);
     } catch (e: any) {
       setError(e?.message || 'Failed to load items');
     } finally {
@@ -113,6 +134,22 @@ export default function VendorItemsPage() {
       ...(a.link.trim() ? { link: safeUrl(a.link)! } : {}),
     }));
 
+    // Booking choices (singer items): server reads options.booking — see ItemChoices.java.
+    let booking: Record<string, any> | undefined;
+    if (isSinger) {
+      const ch = form.choices;
+      const price = ch.soundPriceRupees.trim() ? Number(ch.soundPriceRupees) : 0;
+      if (ch.soundMode === 'CHOICE' && (Number.isNaN(price) || price < 0 || price > 100000)) {
+        setError('Sound equipment price must be between ₹0 and ₹1,00,000'); return;
+      }
+      booking = {
+        genres: ch.genres,
+        sound: { mode: ch.soundMode, withPricePaise: ch.soundMode === 'CHOICE' ? Math.round(price * 100) : 0 },
+        arrivalTime: ch.arrivalTime,
+        songRequests: ch.songRequests,
+      };
+    }
+
     setSaving(true); setError(null);
     try {
       const body = {
@@ -124,7 +161,7 @@ export default function VendorItemsPage() {
         basePricePaise: Math.round(Number(form.basePriceRupees) * 100),
         leadTimeHours: form.leadTimeHours ? Number(form.leadTimeHours) : null,
         occasionTags: form.occasionTags.split(',').map(t => t.trim()).filter(Boolean),
-        options: { ...form.otherOptions, links, includes, artists },
+        options: { ...form.otherOptions, links, includes, artists, ...(booking ? { booking } : {}) },
       };
       if (editing) {
         await api.updateServiceItem(editing, body, token());
@@ -154,6 +191,18 @@ export default function VendorItemsPage() {
 
   function startEdit(item: Item) {
     const { links: _l, includes: _i, artists: _a, ...otherOptions } = item.options ?? {};
+    // Keep options.booking in otherOptions for non-singer listings (not edited here); singer form owns it.
+    if (isSinger) delete (otherOptions as any).booking;
+    const raw = item.options?.booking;
+    const cfg = bookingConfig(item.options, 'SINGER');
+    const choices: ChoiceSetup = {
+      // Only genres the vendor actually picked — the STANDARD fallback shows as "all genres".
+      genres: Array.isArray(raw?.genres) ? cfg.genres : [],
+      soundMode: cfg.soundMode,
+      soundPriceRupees: cfg.soundWithPricePaise ? String(cfg.soundWithPricePaise / 100) : '',
+      arrivalTime: cfg.arrivalTime,
+      songRequests: cfg.songRequests,
+    };
     setEditing(item.id);
     setError(null);
     setForm({
@@ -168,6 +217,7 @@ export default function VendorItemsPage() {
       artists: readArtists(item.options).map(a => ({
         name: a.name, role: a.role ?? '', photoUrl: a.photoUrl ?? '', link: a.link ?? '',
       })),
+      choices,
       otherOptions,
     });
     window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -238,6 +288,10 @@ export default function VendorItemsPage() {
             <ArtistsEditor artists={form.artists} onBusy={setUploading}
               onChange={fn => setForm(s => ({ ...s, artists: fn(s.artists) }))} />
           </div>
+
+          {isSinger && (
+            <ChoiceSetupEditor value={form.choices} onChange={c => set('choices', c)} />
+          )}
 
           <Input label="Occasion tags (comma-separated)" value={form.occasionTags} onChange={v => set('occasionTags', v)} placeholder="BIRTHDAY, ANNIVERSARY, WEDDING" />
 
@@ -399,6 +453,88 @@ function PhotoGallery({ photos, onChange, onAppend, onBusy }: {
       </div>
       <p className="text-[11px] text-gray-500 mt-1">JPG / PNG, under 10 MB each. ★ makes a photo the cover.</p>
       {err && <p className="text-xs text-red-500 mt-1">{err}</p>}
+    </div>
+  );
+}
+
+/** What the customer picks when booking this item (genre, sound, arrival time, song requests). */
+function ChoiceSetupEditor({ value, onChange }: { value: ChoiceSetup; onChange: (v: ChoiceSetup) => void }) {
+  const [custom, setCustom] = useState('');
+  const set = <K extends keyof ChoiceSetup>(k: K, v: ChoiceSetup[K]) => onChange({ ...value, [k]: v });
+  const allGenres = Array.from(new Set([...STANDARD_GENRES, ...value.genres]));
+  const toggle = (g: string) =>
+    set('genres', value.genres.includes(g) ? value.genres.filter(x => x !== g) : [...value.genres, g]);
+  const addCustom = () => {
+    const g = custom.trim().slice(0, 40);
+    if (g && !value.genres.some(x => x.toLowerCase() === g.toLowerCase())) set('genres', [...value.genres, g]);
+    setCustom('');
+  };
+  const soundOpts: { mode: SoundMode; label: string; hint: string }[] = [
+    { mode: 'CHOICE', label: 'Customer chooses', hint: 'With or without your sound system' },
+    { mode: 'INCLUDED', label: 'Always included', hint: 'Sound system is part of the price' },
+    { mode: 'NONE', label: 'Not provided', hint: 'Customer arranges sound' },
+  ];
+
+  return (
+    <div className="border border-orange-200 bg-orange-50/40 rounded-xl p-4 space-y-4">
+      <div>
+        <p className="text-sm font-semibold text-gray-900">🎤 Booking choices</p>
+        <p className="text-xs text-gray-500">What the customer picks when they book this item.</p>
+      </div>
+
+      <div>
+        <p className="text-sm font-medium text-gray-800 mb-1">Genres you perform</p>
+        <div className="flex flex-wrap gap-1.5">
+          {allGenres.map(g => (
+            <button key={g} type="button" onClick={() => toggle(g)}
+              className={`text-xs px-2.5 py-1 rounded-full border transition ${value.genres.includes(g)
+                ? 'bg-orange-500 border-orange-500 text-white' : 'bg-white border-gray-300 text-gray-700 hover:border-orange-400'}`}>
+              {g}
+            </button>
+          ))}
+        </div>
+        <div className="mt-2 flex gap-2">
+          <input value={custom} onChange={e => setCustom(e.target.value)} maxLength={40}
+            onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); addCustom(); } }}
+            placeholder="Add another genre" className="flex-1 border border-gray-300 rounded-lg px-3 py-1.5 text-sm bg-white" />
+          <button type="button" onClick={addCustom} className="px-3 py-1.5 text-sm font-semibold text-orange-600">Add</button>
+        </div>
+        <p className="text-[11px] text-gray-500 mt-1">
+          {value.genres.length ? `Customers choose from your ${value.genres.length} genre(s).` : 'None selected = customers can choose any genre above.'}
+        </p>
+      </div>
+
+      <div>
+        <p className="text-sm font-medium text-gray-800 mb-1">Sound equipment</p>
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+          {soundOpts.map(o => (
+            <label key={o.mode} className={`cursor-pointer rounded-lg border px-3 py-2 ${value.soundMode === o.mode ? 'border-orange-500 bg-white ring-2 ring-orange-100' : 'border-gray-300 bg-white'}`}>
+              <input type="radio" name="soundMode" className="sr-only" checked={value.soundMode === o.mode} onChange={() => set('soundMode', o.mode)} />
+              <span className="block text-sm font-semibold text-gray-900">{o.label}</span>
+              <span className="block text-[11px] text-gray-500">{o.hint}</span>
+            </label>
+          ))}
+        </div>
+        {value.soundMode === 'CHOICE' && (
+          <label className="block mt-2 max-w-xs">
+            <span className="text-xs text-gray-700">Extra price for &quot;with sound equipment&quot; (₹)</span>
+            <input type="number" min={0} value={value.soundPriceRupees} onChange={e => set('soundPriceRupees', e.target.value)}
+              placeholder="0" className="mt-1 w-full border border-gray-300 rounded-lg px-3 py-1.5 text-sm bg-white" />
+            <span className="text-[11px] text-gray-500">Added to your item price when the customer picks it. Leave 0 if it&apos;s free.</span>
+          </label>
+        )}
+      </div>
+
+      <div className="flex flex-col gap-2">
+        <label className="flex items-center gap-2 text-sm text-gray-700">
+          <input type="checkbox" checked={value.arrivalTime} onChange={e => set('arrivalTime', e.target.checked)} className="h-4 w-4" />
+          Ask the customer for your arrival time
+        </label>
+        <label className="flex items-center gap-2 text-sm text-gray-700">
+          <input type="checkbox" checked={value.songRequests} onChange={e => set('songRequests', e.target.checked)} className="h-4 w-4" />
+          Let the customer send song requests
+        </label>
+      </div>
     </div>
   );
 }

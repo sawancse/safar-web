@@ -130,12 +130,28 @@ function MenuDescription({ raw }: { raw: string }) {
         <div>
           <p className="text-xs font-semibold text-gray-500 mb-1">Items</p>
           <ul className="text-sm text-gray-700 space-y-0.5">
-            {items.map((it: any, i: number) => (
-              <li key={i} className="flex justify-between border-b border-gray-100 last:border-0 py-1">
-                <span>{it.label || it.key}</span>
-                <span className="text-gray-500">× {it.qty}</span>
-              </li>
-            ))}
+            {items.map((it: any, i: number) => {
+              const ch = it.choices && typeof it.choices === 'object' ? it.choices : null;
+              const sound = ch?.sound === 'WITH' ? `With sound equipment${it.addonPaise ? ` (+₹${(it.addonPaise / 100).toLocaleString('en-IN')})` : ''}`
+                : ch?.sound === 'WITHOUT' ? 'Without sound equipment — customer arranges'
+                : ch?.sound === 'INCLUDED' ? 'Included' : null;
+              return (
+                <li key={i} className="border-b border-gray-100 last:border-0 py-1">
+                  <div className="flex justify-between">
+                    <span>{it.label || it.key}</span>
+                    <span className="text-gray-500">× {it.qty}</span>
+                  </div>
+                  {ch && (
+                    <dl className="mt-1 mb-1 ml-2 grid grid-cols-[auto_1fr] gap-x-3 gap-y-0.5 text-xs">
+                      {ch.genre && <><dt className="text-gray-500">Genre</dt><dd className="text-gray-800">{String(ch.genre)}</dd></>}
+                      {sound && <><dt className="text-gray-500">Sound</dt><dd className="text-gray-800">{sound}</dd></>}
+                      {ch.arrivalTime && <><dt className="text-gray-500">Arrive by</dt><dd className="text-gray-800 font-semibold">{String(ch.arrivalTime)}</dd></>}
+                      {ch.songRequests && <><dt className="text-gray-500">Song requests</dt><dd className="text-gray-800 whitespace-pre-wrap">{String(ch.songRequests)}</dd></>}
+                    </dl>
+                  )}
+                </li>
+              );
+            })}
           </ul>
         </div>
       )}

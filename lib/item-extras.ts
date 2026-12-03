@@ -131,6 +131,80 @@ export function initials(name: string): string {
   return name.split(/\s+/).filter(Boolean).slice(0, 2).map(w => w[0]!.toUpperCase()).join('') || '?';
 }
 
+/* ── Booking choices (mirrors services-service ItemChoices.java) ─────────
+ * options.booking = { genres[], sound: { mode: CHOICE|INCLUDED|NONE, withPricePaise },
+ *                     arrivalTime, songRequests }
+ * Every SINGER item gets choices even without setup. The server re-validates
+ * and prices "with sound" itself — this copy is for the form + price preview.
+ */
+
+export const STANDARD_GENRES = [
+  'Bollywood', 'Sufi', 'Ghazal', 'Classical', 'Semi-classical', 'Devotional / Bhajan',
+  'Folk', 'Punjabi', 'Retro / Old Hindi', 'Western / English', 'Rock', 'Pop',
+  'Jazz', 'Carnatic', 'Regional',
+];
+export const MAX_SONG_REQUESTS_CHARS = 1000;
+
+export type SoundMode = 'CHOICE' | 'INCLUDED' | 'NONE';
+
+export type BookingConfig = {
+  enabled: boolean;
+  genres: string[];
+  soundMode: SoundMode;
+  soundWithPricePaise: number;
+  arrivalTime: boolean;
+  songRequests: boolean;
+};
+
+export type BookingChoices = { genre?: string; sound?: 'WITH' | 'WITHOUT'; arrivalTime?: string; songRequests?: string };
+
+export function bookingConfig(options: Record<string, any> | null | undefined, serviceType?: string): BookingConfig {
+  const b = options?.booking;
+  const singer = (serviceType ?? '').toUpperCase() === 'SINGER';
+  const configured = !!b && typeof b === 'object' && !Array.isArray(b);
+  if (!singer && !configured) {
+    return { enabled: false, genres: [], soundMode: 'NONE', soundWithPricePaise: 0, arrivalTime: false, songRequests: false };
+  }
+  const genres: string[] = [];
+  if (configured && Array.isArray(b.genres)) {
+    for (const g of b.genres) {
+      const s = typeof g === 'string' ? g.trim() : '';
+      if (s && s.length <= 40 && !genres.some(x => x.toLowerCase() === s.toLowerCase())) genres.push(s);
+    }
+  }
+  let soundMode: SoundMode = singer ? 'CHOICE' : 'NONE';
+  let withPrice = 0;
+  if (configured && b.sound && typeof b.sound === 'object') {
+    const m = String(b.sound.mode ?? soundMode).toUpperCase();
+    if (m === 'CHOICE' || m === 'INCLUDED' || m === 'NONE') soundMode = m;
+    withPrice = Math.max(0, Math.min(10_000_000, Math.floor(Number(b.sound.withPricePaise) || 0)));
+  }
+  if (soundMode !== 'CHOICE') withPrice = 0;
+  return {
+    enabled: true,
+    genres: genres.length ? genres : (singer ? STANDARD_GENRES : []),
+    soundMode,
+    soundWithPricePaise: withPrice,
+    arrivalTime: configured && typeof b.arrivalTime === 'boolean' ? b.arrivalTime : singer,
+    songRequests: configured && typeof b.songRequests === 'boolean' ? b.songRequests : singer,
+  };
+}
+
+/** Customer-facing problem with the choices, or null if they're complete. */
+export function choicesProblem(cfg: BookingConfig, c: BookingChoices | undefined, title: string): string | null {
+  if (!cfg.enabled) return null;
+  if (cfg.genres.length && !c?.genre) return `Select a genre for "${title}"`;
+  if (cfg.soundMode === 'CHOICE' && !c?.sound) return `Choose with or without sound equipment for "${title}"`;
+  if (cfg.arrivalTime && !/^([01]\d|2[0-3]):[0-5]\d$/.test(c?.arrivalTime ?? '')) return `Enter the arrival time for "${title}"`;
+  if ((c?.songRequests ?? '').length > MAX_SONG_REQUESTS_CHARS) return `Song requests for "${title}" are too long`;
+  return null;
+}
+
+/** Extra charge per qty from the choices (preview only — server is authoritative). */
+export function choicesAddonPaise(cfg: BookingConfig, c: BookingChoices | undefined): number {
+  return cfg.soundMode === 'CHOICE' && c?.sound === 'WITH' ? cfg.soundWithPricePaise : 0;
+}
+
 /** All photos for an item, cover first, de-duplicated (handles items saved before galleries). */
 export function itemPhotos(item: { heroPhotoUrl?: string | null; photos?: string[] | null }): string[] {
   const all = [item.heroPhotoUrl, ...(item.photos ?? [])].filter((p): p is string => !!p && !!p.trim());

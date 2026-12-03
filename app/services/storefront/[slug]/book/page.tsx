@@ -6,18 +6,86 @@ import Link from 'next/link';
 import { api } from '@/lib/api';
 import { readCart, writeCart, clearCart, rentalDays, rupees, MAX_QTY, type StorefrontCart } from '@/lib/storefront-cart';
 import MapLocationPicker from '@/components/MapLocationPicker';
+import {
+  MAX_SONG_REQUESTS_CHARS, bookingConfig, choicesAddonPaise, choicesProblem,
+  type BookingChoices, type BookingConfig,
+} from '@/lib/item-extras';
 
 type Listing = {
   id: string; businessName: string; vendorSlug: string; serviceType: string; status: string;
   homeCity?: string; defaultLeadTimeHours?: number; cancellationPolicy?: string;
 };
-type Item = { id: string; title: string; heroPhotoUrl?: string; basePricePaise: number; leadTimeHours?: number; status: string };
+type Item = {
+  id: string; title: string; heroPhotoUrl?: string; basePricePaise: number; leadTimeHours?: number; status: string;
+  options?: Record<string, any>;
+};
 type Coverage = { status: 'SERVED' | 'ON_REQUEST' | 'NOT_SERVED' | 'NEED_LOCATION'; served: boolean; message: string };
 
 const LOC_KEY = 'bk_customer_location';
 
 function isoDate(d: Date) {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+
+/** Customer's choices for one item (singer: genre, sound, arrival time, song requests). */
+function ItemChoicesCard({ item, cfg, value, eventTime, onChange }: {
+  item: Item; cfg: BookingConfig; value: BookingChoices; eventTime: string;
+  onChange: (patch: Partial<BookingChoices>) => void;
+}) {
+  const input = 'mt-1 w-full rounded-xl border border-gray-300 px-3 py-2 text-sm';
+  return (
+    <section className="bg-white border border-orange-200 rounded-2xl p-5 space-y-4">
+      <h2 className="font-semibold text-gray-900">🎤 {item.title} — your choices</h2>
+
+      {cfg.genres.length > 0 && (
+        <label className="block">
+          <span className="text-sm font-medium text-gray-700">Select genre *</span>
+          <select value={value.genre ?? ''} onChange={e => onChange({ genre: e.target.value || undefined })} className={`${input} bg-white`}>
+            <option value="">Choose a genre…</option>
+            {cfg.genres.map(g => <option key={g} value={g}>{g}</option>)}
+          </select>
+        </label>
+      )}
+
+      {cfg.soundMode === 'CHOICE' && (
+        <div>
+          <span className="text-sm font-medium text-gray-700">Sound equipment *</span>
+          <div className="mt-1 grid grid-cols-1 sm:grid-cols-2 gap-2">
+            {([
+              { v: 'WITH', label: 'With sound equipment', sub: cfg.soundWithPricePaise > 0 ? `+ ${rupees(cfg.soundWithPricePaise)}` : 'No extra charge' },
+              { v: 'WITHOUT', label: 'Without sound equipment', sub: 'I will arrange the sound system' },
+            ] as const).map(o => (
+              <label key={o.v} className={`cursor-pointer rounded-xl border px-3 py-2.5 ${value.sound === o.v ? 'border-orange-500 bg-orange-50 ring-2 ring-orange-100' : 'border-gray-300 hover:border-orange-300'}`}>
+                <input type="radio" name={`sound-${item.id}`} className="sr-only" checked={value.sound === o.v} onChange={() => onChange({ sound: o.v })} />
+                <span className="block text-sm font-semibold text-gray-900">{o.label}</span>
+                <span className="block text-xs text-gray-500">{o.sub}</span>
+              </label>
+            ))}
+          </div>
+        </div>
+      )}
+      {cfg.soundMode === 'INCLUDED' && <p className="text-sm text-green-700">✓ Sound equipment is included</p>}
+      {cfg.soundMode === 'NONE' && <p className="text-sm text-gray-600">ℹ The artist doesn&apos;t bring a sound system — please arrange one at the venue.</p>}
+
+      {cfg.arrivalTime && (
+        <label className="block max-w-xs">
+          <span className="text-sm font-medium text-gray-700">Arrival time *</span>
+          <input type="time" value={value.arrivalTime ?? ''} onChange={e => onChange({ arrivalTime: e.target.value || undefined })} className={input} />
+          <span className="text-xs text-gray-500">When should the artist reach the venue? {eventTime && `Event starts at ${eventTime}.`}</span>
+        </label>
+      )}
+
+      {cfg.songRequests && (
+        <label className="block">
+          <span className="text-sm font-medium text-gray-700">Song requests</span>
+          <textarea rows={3} maxLength={MAX_SONG_REQUESTS_CHARS} value={value.songRequests ?? ''}
+            onChange={e => onChange({ songRequests: e.target.value })} className={input}
+            placeholder={'Kun Faya Kun\nTum Hi Ho\nFirst dance: Perfect (Ed Sheeran)'} />
+          <span className="text-xs text-gray-500">Optional — one per line. The artist will try to include them.</span>
+        </label>
+      )}
+    </section>
+  );
 }
 
 export default function StorefrontBookPage() {
@@ -43,6 +111,10 @@ export default function StorefrontBookPage() {
   const [email, setEmail] = useState('');
   const [notes, setNotes] = useState('');
   const [coverage, setCoverage] = useState<Coverage | null>(null);
+  // Per-item booking choices (singer: genre, sound, arrival time, song requests)
+  const [choices, setChoices] = useState<Record<string, BookingChoices>>({});
+  const setChoice = (itemId: string, patch: Partial<BookingChoices>) =>
+    setChoices(prev => ({ ...prev, [itemId]: { ...prev[itemId], ...patch } }));
   // Map pin (search / GPS / drag). Address text stays editable for flat no. etc.
   const [pin, setPin] = useState<{ lat: number; lng: number }>({ lat: 0, lng: 0 });
   const [addressFromMap, setAddressFromMap] = useState(false);
@@ -99,7 +171,10 @@ export default function StorefrontBookPage() {
     const d = new Date(); d.setDate(d.getDate() + Math.ceil(leadHours / 24)); return isoDate(d);
   }, [leadHours]);
   const days = isRental ? rentalDays(startDate, endDate || startDate) : 1;
-  const totalPaise = lines.reduce((n, i) => n + i.basePricePaise * cart[i.id] * days, 0);
+  const cfgOf = (i: Item) => bookingConfig(i.options, listing?.serviceType);
+  // Mirrors StorefrontPricing: (price × days + addon) × qty. Server re-prices.
+  const totalPaise = lines.reduce((n, i) =>
+    n + (i.basePricePaise * days + choicesAddonPaise(cfgOf(i), choices[i.id])) * cart[i.id], 0);
   const advancePaise = Math.round(totalPaise * 0.5);
 
   // Re-check coverage whenever the location settles (6-digit pincode or a city).
@@ -139,11 +214,25 @@ export default function StorefrontBookPage() {
     if (!/^[1-9][0-9]{5}$/.test(pincode.trim())) { setError('Enter a valid 6-digit pincode'); return; }
     if (!name.trim() || !phone.trim()) { setError('Enter your name and phone number'); return; }
     if (blocked) { setError(coverage?.message || 'This vendor does not serve your location'); return; }
+    for (const i of lines) {
+      const p = choicesProblem(cfgOf(i), choices[i.id], i.title);
+      if (p) { setError(p); return; }
+    }
 
     setProcessing(true);
     try {
       const created: any = await api.bookStorefront(listing.id, {
-        items: lines.map(i => ({ itemId: i.id, qty: cart[i.id] })),
+        items: lines.map(i => {
+          const cfg = cfgOf(i);
+          if (!cfg.enabled) return { itemId: i.id, qty: cart[i.id] };
+          const c = choices[i.id] ?? {};
+          const sent: Record<string, string> = {};
+          if (c.genre) sent.genre = c.genre;
+          if (cfg.soundMode === 'CHOICE' && c.sound) sent.sound = c.sound;
+          if (cfg.arrivalTime && c.arrivalTime) sent.arrivalTime = c.arrivalTime;
+          if (cfg.songRequests && c.songRequests?.trim()) sent.songRequests = c.songRequests.trim();
+          return { itemId: i.id, qty: cart[i.id], choices: sent };
+        }),
         startDate,
         endDate: isRental ? (endDate || startDate) : undefined,
         eventTime,
@@ -258,6 +347,11 @@ export default function StorefrontBookPage() {
             {leadHours > 0 && <p className="text-xs text-gray-500">Needs {leadHours}h notice, so the earliest date is {minDate}.</p>}
           </section>
 
+          {lines.filter(i => cfgOf(i).enabled).map(i => (
+            <ItemChoicesCard key={i.id} item={i} cfg={cfgOf(i)} value={choices[i.id] ?? {}} eventTime={eventTime}
+              onChange={patch => setChoice(i.id, patch)} />
+          ))}
+
           <section className="bg-white border border-gray-200 rounded-2xl p-5 space-y-4">
             <h2 className="font-semibold text-gray-900">{isRental ? 'Delivery address' : 'Venue'}</h2>
             <div>
@@ -327,6 +421,10 @@ export default function StorefrontBookPage() {
                     <div className="flex-1 min-w-0">
                       <p className="text-sm font-medium text-gray-900 truncate">{i.title}</p>
                       <p className="text-xs text-gray-500">{rupees(i.basePricePaise)}{isRental ? '/day' : ''}</p>
+                      {choicesAddonPaise(cfgOf(i), choices[i.id]) > 0 && (
+                        <p className="text-xs text-orange-700">+ {rupees(choicesAddonPaise(cfgOf(i), choices[i.id]))} sound equipment</p>
+                      )}
+                      {choices[i.id]?.genre && <p className="text-[11px] text-gray-500 truncate">🎵 {choices[i.id]!.genre}</p>}
                     </div>
                     <div className="flex items-center rounded-lg border border-gray-300">
                       <button onClick={() => setQty(i.id, cart[i.id] - 1)} className="px-2 py-0.5 text-gray-700" aria-label="Decrease">−</button>
