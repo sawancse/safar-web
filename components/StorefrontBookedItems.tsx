@@ -1,0 +1,79 @@
+/**
+ * Items of a direct storefront booking, with the customer's per-item choices
+ * (singer: genre, sound equipment, arrival time, song requests).
+ * Reads booking.menuDescription written by services-service
+ * StorefrontBookingService: { source: 'STOREFRONT', items: [{ label, qty, unitPaise,
+ * addonPaise?, linePaise, choices? }] }.
+ */
+
+export type StorefrontLine = {
+  itemId?: string;
+  label?: string;
+  qty?: number;
+  unitPaise?: number;
+  units?: number;
+  addonPaise?: number;
+  linePaise?: number;
+  choices?: { genre?: string; sound?: string; soundPricePaise?: number; arrivalTime?: string; songRequests?: string };
+};
+
+export function storefrontLines(md: any): StorefrontLine[] {
+  return md?.source === 'STOREFRONT' && Array.isArray(md.items) ? md.items : [];
+}
+
+const rupees = (p?: number) => `₹${((p ?? 0) / 100).toLocaleString('en-IN')}`;
+
+export function soundLabel(c: StorefrontLine['choices'], addonPaise?: number): string | null {
+  switch (c?.sound) {
+    case 'WITH': return `With sound equipment${addonPaise ? ` (+${rupees(addonPaise)})` : ''}`;
+    case 'WITHOUT': return 'Without sound equipment — you arrange it';
+    case 'INCLUDED': return 'Sound equipment included';
+    default: return null;
+  }
+}
+
+/** Short chips for booking cards: "🎵 Sufi", "🔊 With sound", "⏰ Arrive 18:30". */
+export function storefrontChoiceTags(md: any): string[] {
+  const tags: string[] = [];
+  for (const l of storefrontLines(md)) {
+    const c = l.choices;
+    if (!c) continue;
+    if (c.genre) tags.push(`🎵 ${c.genre}`);
+    if (c.sound === 'WITH' || c.sound === 'INCLUDED') tags.push('🔊 With sound');
+    if (c.sound === 'WITHOUT') tags.push('🔇 No sound equipment');
+    if (c.arrivalTime) tags.push(`⏰ Arrive ${c.arrivalTime}`);
+    if (c.songRequests) tags.push('🎶 Song requests');
+  }
+  return Array.from(new Set(tags));
+}
+
+export default function StorefrontBookedItems({ md, compact = false }: { md: any; compact?: boolean }) {
+  const lines = storefrontLines(md);
+  if (!lines.length) return null;
+  return (
+    <ul className={compact ? 'space-y-2' : 'space-y-3'}>
+      {lines.map((l, i) => {
+        const c = l.choices;
+        const sound = soundLabel(c, l.addonPaise);
+        return (
+          <li key={l.itemId ?? i} className={compact ? 'text-xs' : 'bg-white border rounded-xl p-4'}>
+            <div className="flex justify-between gap-3">
+              <span className={`font-semibold text-gray-900 ${compact ? '' : 'text-sm'}`}>
+                {l.label || 'Item'}{(l.qty ?? 1) > 1 && <span className="text-gray-500 font-normal"> × {l.qty}</span>}
+              </span>
+              {l.linePaise != null && <span className={`font-medium text-gray-800 ${compact ? '' : 'text-sm'}`}>{rupees(l.linePaise)}</span>}
+            </div>
+            {c && (
+              <dl className={`mt-2 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 ${compact ? '' : 'text-sm'}`}>
+                {c.genre && <><dt className="text-gray-500">Genre</dt><dd className="text-gray-900">{c.genre}</dd></>}
+                {sound && <><dt className="text-gray-500">Sound</dt><dd className="text-gray-900">{sound}</dd></>}
+                {c.arrivalTime && <><dt className="text-gray-500">Artist arrives</dt><dd className="text-gray-900 font-semibold">{c.arrivalTime}</dd></>}
+                {c.songRequests && <><dt className="text-gray-500">Song requests</dt><dd className="text-gray-900 whitespace-pre-wrap">{c.songRequests}</dd></>}
+              </dl>
+            )}
+          </li>
+        );
+      })}
+    </ul>
+  );
+}

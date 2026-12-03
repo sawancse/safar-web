@@ -10,6 +10,7 @@ import LocalityAutocomplete from '@/components/LocalityAutocomplete';
 import DateField from '@/components/DateField';
 import PeopleAlsoBooked from '@/components/PeopleAlsoBooked';
 import { GENRES as SINGER_GENRES } from '@/app/services/live-music/catalog';
+import StorefrontBookedItems, { storefrontChoiceTags, storefrontLines } from '@/components/StorefrontBookedItems';
 
 const STATUS_COLORS: Record<string, string> = {
   PENDING_PAYMENT: 'bg-amber-100 text-amber-700',
@@ -639,6 +640,7 @@ export default function MyChefBookingsPage() {
                           if (md.liveCounters?.length) tags.push(`${md.liveCounters.length} counter${md.liveCounters.length > 1 ? 's' : ''}`);
                           if (md.extraStaff) tags.push(`${md.staffCount || 2} staff`);
                           if (md.selectedDishIds?.length) tags.push(`${md.selectedDishIds.length} dishes`);
+                          tags.push(...storefrontChoiceTags(md)); // singer storefront: genre, sound, arrival, songs
                           return tags.length > 0 ? (
                             <div className="flex flex-wrap gap-1 mt-1">
                               {tags.map(t => <span key={t} className="text-[10px] bg-orange-50 text-orange-600 px-2 py-0.5 rounded-full">{t}</span>)}
@@ -1477,6 +1479,21 @@ function MenuDescriptionEditor({ value, onChange }: { value: string; onChange: (
   // Local patch helper — defined before the SERVICE_TYPES early return because
   // the regular `update` further down isn't in scope yet.
   const patchMenu = (patch: Record<string, any>) => onChange(JSON.stringify({ ...parsed, ...patch }));
+  // Direct storefront bookings: choices were validated + priced at booking time — show them read-only.
+  if (storefrontLines(parsed).length > 0) {
+    return (
+      <div className="bg-amber-50 border border-amber-200 rounded-lg p-3 space-y-2">
+        <p className="text-xs font-semibold text-amber-700 uppercase tracking-wider">
+          Booked with {parsed.businessName || 'the vendor'}
+        </p>
+        <StorefrontBookedItems md={parsed} compact />
+        <p className="text-[11px] text-amber-600/80 pt-1">
+          Choices are locked once booked. To change the genre, sound or arrival time, message the vendor or contact support.
+        </p>
+      </div>
+    );
+  }
+
   if (parsed.type && SERVICE_TYPES.includes(parsed.type)) {
     type Row = { label: string; render: () => any };
     const rows: Row[] = [];

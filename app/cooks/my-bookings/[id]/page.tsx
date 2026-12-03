@@ -6,6 +6,7 @@ import Link from 'next/link';
 import { api } from '@/lib/api';
 import { formatPaise } from '@/lib/utils';
 import PeopleAlsoBooked from '@/components/PeopleAlsoBooked';
+import StorefrontBookedItems, { storefrontLines } from '@/components/StorefrontBookedItems';
 import type { ChatMessage } from '@/types';
 
 type TabKey = 'ingredients' | 'provider' | 'team' | 'otp' | 'pay' | 'rating';
@@ -247,7 +248,16 @@ export default function ChefBookingDetailPage() {
             and keep OTP visible only as a 🔒 placeholder (handled inside OtpTab). */}
         {(() => {
           const isCustomerViewer = !!userId && booking.customerId && userId === booking.customerId;
-          const visibleTabs = TABS.filter(t => isCustomerViewer || (t.key !== 'pay' && t.key !== 'rating'));
+          // Service bookings (singer, decor, cake, …) show booking details, not ingredients, in the first tab.
+          const isServiceBooking = (() => {
+            try {
+              const t = booking.menuDescription ? JSON.parse(booking.menuDescription)?.type : null;
+              return ['LIVE_MUSIC', 'EVENT_DECOR', 'DESIGNER_CAKE', 'CAKE_DESIGNER', 'PANDIT_PUJA', 'STAFF_HIRE', 'APPLIANCE_RENTAL'].includes(t);
+            } catch { return false; }
+          })();
+          const visibleTabs = TABS
+            .filter(t => isCustomerViewer || (t.key !== 'pay' && t.key !== 'rating'))
+            .map(t => (t.key === 'ingredients' && isServiceBooking ? { ...t, label: 'Details', icon: '📋' } : t));
           // If user landed on a hidden tab via deep-link, snap back to ingredients
           if (!visibleTabs.find(t => t.key === tab)) {
             // Defer to next tick to avoid setState during render
@@ -449,6 +459,37 @@ function ServiceBookingDetails({ md }: { md: any }) {
   }
 
   const breakdown = md.breakdown || {};
+
+  // Direct storefront bookings: show what was booked + the customer's choices per item.
+  if (storefrontLines(md).length > 0) {
+    return (
+      <div>
+        <Section title={md.businessName ? `Booked with ${md.businessName}` : 'Your booking'} icon={icon}>
+          <StorefrontBookedItems md={md} />
+        </Section>
+        {breakdown.total != null && (
+          <Section title="Pricing breakdown" icon="₹">
+            <div className="bg-white border rounded-xl p-4 text-sm space-y-1.5">
+              <div className="flex justify-between font-bold">
+                <span>Total</span><span>₹{(breakdown.total / 100).toLocaleString('en-IN')}</span>
+              </div>
+              {breakdown.advance > 0 && (
+                <div className="flex justify-between text-xs text-gray-500">
+                  <span>Advance</span><span>₹{(breakdown.advance / 100).toLocaleString('en-IN')}</span>
+                </div>
+              )}
+              {breakdown.balance > 0 && (
+                <div className="flex justify-between text-xs text-gray-500">
+                  <span>Balance to the vendor</span><span>₹{(breakdown.balance / 100).toLocaleString('en-IN')}</span>
+                </div>
+              )}
+            </div>
+          </Section>
+        )}
+      </div>
+    );
+  }
+
   return (
     <div>
       {photoUrl && (
