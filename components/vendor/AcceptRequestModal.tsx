@@ -9,7 +9,7 @@ const rupees = (p: number) => `₹${(p / 100).toLocaleString('en-IN')}`;
 
 /**
  * Vendor reviews a booking request (REQUEST_FIRST storefront): keep the listed price or
- * revise it, add a note, accept. The customer then gets a link to pay the 50% advance.
+ * revise it, add a note, accept. The customer then gets a link to pay the 10% advance.
  */
 export default function AcceptRequestModal({ booking, onClose, onAccepted }: {
   booking: { id: string; bookingRef?: string; totalAmountPaise?: number; customerName?: string; eventDate?: string };
@@ -24,7 +24,7 @@ export default function AcceptRequestModal({ booking, onClose, onAccepted }: {
 
   const totalPaise = Math.round((Number(rupeesInput) || 0) * 100);
   const changed = totalPaise !== listed;
-  const advance = Math.round(totalPaise * 0.5);
+  const advance = Math.round(totalPaise * 0.1);   // 10%, mirrors StorefrontPricing.ADVANCE_PCT
 
   async function accept() {
     setError(null);
@@ -78,7 +78,7 @@ export default function AcceptRequestModal({ booking, onClose, onAccepted }: {
         </label>
 
         <div className="mt-3 text-xs text-gray-600 space-y-0.5">
-          <p>Customer pays now (50% advance): <strong>{rupees(advance)}</strong></p>
+          <p>Customer pays now (10% advance): <strong>{rupees(advance)}</strong></p>
           <p>Balance later: {rupees(Math.max(0, totalPaise - advance))}</p>
           <p className="text-gray-500">The customer gets a payment link by email, SMS and in the app. The booking is confirmed once they pay.</p>
         </div>

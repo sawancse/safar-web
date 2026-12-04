@@ -380,7 +380,7 @@ export default function VendorBookingDetailPage() {
             <h2 className="text-sm font-bold text-amber-900">📬 Booking request. Nothing paid yet</h2>
             <p className="text-xs text-amber-800 mt-1">
               Check the details below. Accept at your listed price of <strong>{formatPaise(booking.totalAmountPaise || 0)}</strong> or
-              change it. The customer then gets a link to pay the 50% advance.
+              change it. The customer then gets a link to pay the 10% advance.
             </p>
             <div className="flex gap-2 mt-3">
               <button onClick={declineRequest} disabled={declining}

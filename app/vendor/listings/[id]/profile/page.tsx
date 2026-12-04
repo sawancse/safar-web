@@ -21,10 +21,10 @@ type Listing = {
 type BookingMode = 'PAY_ADVANCE' | 'REQUEST_FIRST';
 
 const BOOKING_MODES: { value: BookingMode; title: string; desc: string }[] = [
-  { value: 'PAY_ADVANCE', title: 'Instant booking: customer pays 50% upfront',
+  { value: 'PAY_ADVANCE', title: 'Instant booking: customer pays 10% upfront',
     desc: 'Customers pay the advance at checkout. You accept within 12 hours of payment.' },
   { value: 'REQUEST_FIRST', title: 'Booking request: you accept first, then they pay',
-    desc: 'Customers send a request at your listed prices. You review it, keep or change the price, and accept. They then get a payment link for the 50% advance. Requests you don\'t answer within 12 hours are closed.' },
+    desc: 'Customers send a request at your listed prices. You review it, keep or change the price, and accept. They then get a payment link for the 10% advance. Requests you don\'t answer within 12 hours are closed.' },
 ];
 
 const THIS_YEAR = new Date().getFullYear();

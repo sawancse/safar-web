@@ -176,7 +176,7 @@ export default function StorefrontBookPage() {
   // Mirrors StorefrontPricing: (price × days + addon) × qty. Server re-prices.
   const totalPaise = lines.reduce((n, i) =>
     n + (i.basePricePaise * days + choicesAddonPaise(cfgOf(i), choices[i.id])) * cart[i.id], 0);
-  const advancePaise = Math.round(totalPaise * 0.5);
+  const advancePaise = Math.round(totalPaise * 0.1);   // 10% advance, keep in step with StorefrontPricing.ADVANCE_PCT
   // REQUEST_FIRST vendors review the request (and may revise the price) before anyone pays.
   const requestFirst = listing?.bookingMode === 'REQUEST_FIRST';
 
@@ -274,7 +274,7 @@ export default function StorefrontBookPage() {
         amount: order.amountPaise,
         currency: 'INR',
         name: listing.businessName,
-        description: `Booking ${created.bookingRef} · 50% advance`,
+        description: `Booking ${created.bookingRef} · 10% advance`,
         order_id: order.razorpayOrderId,
         handler: async (resp: any) => {
           try {
@@ -452,12 +452,12 @@ export default function StorefrontBookPage() {
                 <>
                   <div className="flex justify-between font-semibold text-gray-900"><span>Estimated total</span><span>{rupees(totalPaise)}</span></div>
                   <div className="flex justify-between text-green-700"><span>Pay now</span><span>₹0</span></div>
-                  <div className="flex justify-between text-gray-500 text-xs"><span>50% advance after the vendor accepts</span><span>~{rupees(advancePaise)}</span></div>
+                  <div className="flex justify-between text-gray-500 text-xs"><span>10% advance after the vendor accepts</span><span>~{rupees(advancePaise)}</span></div>
                 </>
               ) : (
                 <>
                   <div className="flex justify-between font-semibold text-gray-900"><span>Total</span><span>{rupees(totalPaise)}</span></div>
-                  <div className="flex justify-between text-orange-700"><span>Pay now (50% advance)</span><span>{rupees(advancePaise)}</span></div>
+                  <div className="flex justify-between text-orange-700"><span>Pay now (10% advance)</span><span>{rupees(advancePaise)}</span></div>
                   <div className="flex justify-between text-gray-500 text-xs"><span>Balance to the vendor later</span><span>{rupees(totalPaise - advancePaise)}</span></div>
                 </>
               )}
