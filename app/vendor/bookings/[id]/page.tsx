@@ -5,6 +5,8 @@ import { useParams, useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { api } from '@/lib/api';
 import { formatPaise } from '@/lib/utils';
+import AcceptRequestModal from '@/components/vendor/AcceptRequestModal';
+import { storefrontRequestInfo } from '@/components/StorefrontBookedItems';
 
 const STATUS_BADGE: Record<string, { label: string; color: string }> = {
   INQUIRY:         { label: 'Inquiry',         color: 'bg-gray-100 text-gray-700' },
@@ -77,6 +79,7 @@ const MD_SKIP_KEYS = new Set([
   'decorKey', 'pujaKey', 'cakeKey', 'weightKey', 'genre', 'role',
   'occasion', 'occasionLabel',  // already shown as "Occasion" above
   'withSoundEquipment',         // implied by `preference`
+  'bookingMode',                // shown as the request / quote panel
 ]);
 
 function MenuDescription({ raw }: { raw: string }) {
@@ -177,6 +180,9 @@ export default function VendorBookingDetailPage() {
   const [completing, setCompleting] = useState(false);
   const [actionMsg, setActionMsg]   = useState<string | null>(null);
 
+  const [quoteOpen, setQuoteOpen] = useState(false);
+  const [declining, setDeclining] = useState(false);
+
   const watchIdRef = useRef<number | null>(null);
   const [sharingLocation, setSharingLocation] = useState(false);
 
@@ -264,6 +270,21 @@ export default function VendorBookingDetailPage() {
     }
   }
 
+  async function declineRequest() {
+    const r = window.prompt('Decline this booking request? The customer will be told you can\'t take it. Nothing has been paid.\nReason (optional):');
+    if (r === null) return;
+    setDeclining(true);
+    try {
+      await api.declineVendorBooking(bookingId, token(), r.trim() || undefined);
+      setBooking((prev: any) => ({ ...prev, status: 'CANCELLED' }));
+      setActionMsg('Declined. The customer has been told.');
+    } catch (e: any) {
+      setActionMsg(`✗ ${e?.message || 'Could not decline'}`);
+    } finally {
+      setDeclining(false);
+    }
+  }
+
   async function markComplete() {
     if (!confirm('Mark this booking as complete? Customer will be asked to rate you.')) return;
     setCompleting(true);
@@ -308,6 +329,7 @@ export default function VendorBookingDetailPage() {
   const advancePct = booking.totalAmountPaise > 0
     ? Math.round((booking.advanceAmountPaise / booking.totalAmountPaise) * 100)
     : 0;
+  const request = storefrontRequestInfo(booking);   // REQUEST_FIRST storefront booking
 
   return (
     <div className="min-h-screen bg-gray-50">
@@ -334,6 +356,35 @@ export default function VendorBookingDetailPage() {
             actionMsg.startsWith('✗') ? 'bg-red-50 border border-red-200 text-red-700'
                                        : 'bg-blue-50 border border-blue-200 text-blue-700'
           }`}>{actionMsg}</div>
+        )}
+
+        {/* Booking request: review the price, accept → customer gets a payment link */}
+        {request && booking.status === 'INQUIRY' && (
+          <div className="bg-amber-50 border border-amber-300 rounded-xl p-5 mb-4">
+            <h2 className="text-sm font-bold text-amber-900">📬 Booking request. Nothing paid yet</h2>
+            <p className="text-xs text-amber-800 mt-1">
+              Check the details below. Accept at your listed price of <strong>{formatPaise(booking.totalAmountPaise || 0)}</strong> or
+              change it. The customer then gets a link to pay the 50% advance.
+            </p>
+            <div className="flex gap-2 mt-3">
+              <button onClick={declineRequest} disabled={declining}
+                className="text-sm font-semibold px-4 py-2 rounded-lg border border-gray-300 bg-white text-gray-700 hover:bg-gray-50 disabled:opacity-50">
+                Decline
+              </button>
+              <button onClick={() => setQuoteOpen(true)}
+                className="text-sm font-semibold px-4 py-2 rounded-lg bg-green-600 text-white hover:bg-green-700">
+                ✓ Review &amp; accept
+              </button>
+            </div>
+          </div>
+        )}
+        {request?.quote && booking.status === 'CONFIRMED' && (
+          <div className="bg-blue-50 border border-blue-200 rounded-xl px-4 py-3 mb-4 text-sm text-blue-800">
+            ✓ You accepted at <strong>{formatPaise(request.quote.quotedPaise)}</strong>
+            {request.quote.quotedPaise !== request.quote.listedPaise && <> (listed {formatPaise(request.quote.listedPaise)})</>}.
+            Waiting for the customer to pay the advance.
+            {request.quote.note && <p className="text-xs text-blue-700 mt-1">Your note: “{request.quote.note}”</p>}
+          </div>
         )}
 
         {/* Action panel — pinned visible during active stages */}
@@ -449,6 +500,14 @@ export default function VendorBookingDetailPage() {
           </div>
         )}
       </div>
+
+      {quoteOpen && (
+        <AcceptRequestModal
+          booking={booking}
+          onClose={() => setQuoteOpen(false)}
+          onAccepted={() => { setQuoteOpen(false); setActionMsg('✓ Accepted. The customer has been sent a link to pay the advance.'); load(); }}
+        />
+      )}
 
       {/* OTP Modal */}
       {otpModal && (

@@ -5,6 +5,7 @@ import { useSearchParams, useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { api } from '@/lib/api';
 import { WIZARD_CONFIGS } from '@/lib/vendor-wizard-config';
+import AcceptRequestModal from '@/components/vendor/AcceptRequestModal';
 
 type Listing = {
   id: string;
@@ -112,15 +113,22 @@ export default function VendorDashboardPage() {
   const [assignments, setAssignments] = useState<Record<string, Assignment>>({});
   const [respondingId, setRespondingId] = useState<string | null>(null);
   const [respondMsg, setRespondMsg] = useState<string | null>(null);
+  // Booking request being accepted (REQUEST_FIRST storefront) — opens the quote dialog
+  const [quoteFor, setQuoteFor] = useState<Booking | null>(null);
   // Payout bank account: MISSING | PENDING | VERIFIED | REJECTED (null = still loading)
   const [bankStatus, setBankStatus] = useState<string | null>(null);
 
   async function respond(b: Booking, action: 'accept' | 'decline') {
     const token = localStorage.getItem('access_token');
     if (!token) return;
+    const isRequest = b.status === 'INQUIRY';
+    // Booking request: review / revise the price in the accept dialog.
+    if (action === 'accept' && isRequest) { setQuoteFor(b); return; }
     let reason: string | undefined;
     if (action === 'decline') {
-      const r = window.prompt('Decline this booking? BhramanKaro will find the customer another partner.\nReason (optional):');
+      const r = window.prompt(isRequest
+        ? 'Decline this booking request? The customer will be told you can\'t take it. Nothing has been paid.\nReason (optional):'
+        : 'Decline this booking? BhramanKaro will find the customer another partner.\nReason (optional):');
       if (r === null) return;
       reason = r.trim() || undefined;
     }
@@ -133,7 +141,9 @@ export default function VendorDashboardPage() {
       } else {
         await api.declineVendorBooking(b.id, token, reason);
         setBookings(prev => prev.filter(x => x.id !== b.id));
-        setRespondMsg(`Declined ${b.bookingRef}. It has been handed back to BhramanKaro.`);
+        setRespondMsg(isRequest
+          ? `Declined request ${b.bookingRef}. The customer has been told.`
+          : `Declined ${b.bookingRef}. It has been handed back to BhramanKaro.`);
       }
     } catch (e: any) {
       setRespondMsg(`✗ ${e?.message || 'Could not update the booking'}`);
@@ -400,6 +410,8 @@ export default function VendorDashboardPage() {
             const isDirect = asg?.source === 'STOREFRONT';
             const awaitingMe = isDirect && asg?.status === 'ASSIGNED' && b.status !== 'CANCELLED';
             const unpaid = b.status === 'CONFIRMED';
+            const isRequest = b.status === 'INQUIRY';             // REQUEST_FIRST: vendor quotes before payment
+            const acceptedAwaitingPay = isDirect && asg?.status === 'CONFIRMED' && b.status === 'CONFIRMED';
             // A direct booking must be accepted before the vendor can start it.
             const canStart = canStartRaw && !awaitingMe;
             return (
@@ -409,7 +421,7 @@ export default function VendorDashboardPage() {
                     <p className="text-xs font-semibold text-orange-700">
                       {unpaid
                         ? '🛒 Direct booking from your storefront. Waiting for the customer to pay the advance.'
-                        : `🔔 New direct booking. Please respond${asg?.respondBy ? ` by ${new Date(asg.respondBy).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}` : ''}`}
+                        : `${isRequest ? '📬 Booking request. Review the price and accept' : '🔔 New direct booking. Please respond'}${asg?.respondBy ? ` by ${new Date(asg.respondBy).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}` : ''}`}
                     </p>
                     {asg?.payoutPaise ? <p className="text-[11px] text-gray-500">You earn {formatPaise(asg.payoutPaise)}</p> : null}
                   </div>
@@ -447,9 +459,14 @@ export default function VendorDashboardPage() {
                     </button>
                     <button onClick={() => respond(b, 'accept')} disabled={respondingId === b.id}
                       className="text-xs font-semibold px-3 py-1.5 rounded-lg bg-green-600 text-white hover:bg-green-700 disabled:opacity-50">
-                      {respondingId === b.id ? 'Saving…' : '✓ Accept booking'}
+                      {respondingId === b.id ? 'Saving…' : isRequest ? '✓ Review & accept' : '✓ Accept booking'}
                     </button>
                   </div>
+                )}
+                {acceptedAwaitingPay && (
+                  <p className="mt-3 pt-3 border-t border-gray-100 text-[11px] text-gray-600">
+                    ✓ You accepted. Payment link sent. Waiting for the customer to pay the {formatPaise(Math.round((b.totalAmountPaise ?? 0) / 2))} advance.
+                  </p>
                 )}
                 {!awaitingMe && (canShare || canStart) && (
                   <div className="mt-3 pt-3 border-t border-gray-100 flex items-center justify-between gap-2 flex-wrap">
@@ -621,6 +638,20 @@ export default function VendorDashboardPage() {
       )}
 
       {/* OTP entry modal */}
+      {quoteFor && (
+        <AcceptRequestModal
+          booking={quoteFor}
+          onClose={() => setQuoteFor(null)}
+          onAccepted={(totalPaise) => {
+            const b = quoteFor;
+            setQuoteFor(null);
+            setBookings(prev => prev.map(x => x.id === b.id ? { ...x, status: 'CONFIRMED', totalAmountPaise: totalPaise } : x));
+            setAssignments(prev => ({ ...prev, [b.id]: { ...prev[b.id], status: 'CONFIRMED', respondBy: null } }));
+            setRespondMsg(`✓ Accepted ${b.bookingRef}. The customer has been sent a link to pay the advance.`);
+          }}
+        />
+      )}
+
       {otpModal && (
         <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4"
              onClick={() => !otpSubmitting && setOtpModal(null)}>

@@ -6,7 +6,7 @@ import Link from 'next/link';
 import { api } from '@/lib/api';
 import { formatPaise } from '@/lib/utils';
 import PeopleAlsoBooked from '@/components/PeopleAlsoBooked';
-import StorefrontBookedItems, { storefrontLines } from '@/components/StorefrontBookedItems';
+import StorefrontBookedItems, { storefrontLines, storefrontRequestInfo } from '@/components/StorefrontBookedItems';
 import type { ChatMessage } from '@/types';
 
 type TabKey = 'ingredients' | 'provider' | 'team' | 'otp' | 'pay' | 'rating';
@@ -227,6 +227,38 @@ export default function ChefBookingDetailPage() {
           </div>
           <span className={`text-xs font-medium px-3 py-1 rounded-full ${status.color}`}>{status.label}</span>
         </div>
+
+        {/* Request-first storefront booking: waiting for the vendor / payment link */}
+        {(() => {
+          const sq = storefrontRequestInfo(booking);
+          if (!sq) return null;
+          if (booking.status === 'INQUIRY') {
+            return (
+              <div className="mb-4 rounded-xl border border-yellow-200 bg-yellow-50 px-4 py-3 text-sm text-yellow-800">
+                <p className="font-semibold">Request sent to {sq.vendor}</p>
+                <p className="text-xs mt-0.5">They&apos;ll review it and confirm the price. You&apos;ll get a link by email, SMS and here to pay the advance. Nothing to pay yet.</p>
+              </div>
+            );
+          }
+          if (booking.status === 'CONFIRMED' && sq.quote) {
+            const changed = sq.quote.quotedPaise !== sq.quote.listedPaise;
+            return (
+              <div className="mb-4 rounded-xl border border-green-200 bg-green-50 px-4 py-3 text-sm text-green-900 flex items-center justify-between gap-3 flex-wrap">
+                <div className="min-w-0">
+                  <p className="font-semibold">
+                    {sq.vendor} accepted your request{changed ? <> at {formatPaise(sq.quote.quotedPaise)} <span className="line-through text-gray-400 font-normal">{formatPaise(sq.quote.listedPaise)}</span></> : null}
+                  </p>
+                  {sq.quote.note && <p className="text-xs text-gray-700 mt-0.5">Vendor&apos;s note: “{sq.quote.note}”</p>}
+                </div>
+                <Link href={`/cooks/my-bookings?pay=${booking.id}`}
+                  className="shrink-0 text-sm font-semibold bg-green-600 hover:bg-green-700 text-white px-4 py-2 rounded-lg">
+                  Pay {formatPaise(advancePaise)} advance
+                </Link>
+              </div>
+            );
+          }
+          return null;
+        })()}
 
         {/* Swiggy-style tracking — visible while the booking is active */}
         {['CONFIRMED', 'ADVANCE_PAID', 'IN_PROGRESS', 'COMPLETED'].includes(booking.status) && (

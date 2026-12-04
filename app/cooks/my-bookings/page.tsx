@@ -10,7 +10,7 @@ import LocalityAutocomplete from '@/components/LocalityAutocomplete';
 import DateField from '@/components/DateField';
 import PeopleAlsoBooked from '@/components/PeopleAlsoBooked';
 import { GENRES as SINGER_GENRES } from '@/app/services/live-music/catalog';
-import StorefrontBookedItems, { storefrontChoiceTags, storefrontLines } from '@/components/StorefrontBookedItems';
+import StorefrontBookedItems, { storefrontChoiceTags, storefrontLines, storefrontRequestInfo } from '@/components/StorefrontBookedItems';
 
 const STATUS_COLORS: Record<string, string> = {
   PENDING_PAYMENT: 'bg-amber-100 text-amber-700',
@@ -250,7 +250,13 @@ export default function MyChefBookingsPage() {
         const params = new URLSearchParams(window.location.search);
         const rateEvent = params.get('rateEvent');
         const rateBooking = params.get('rateBooking');
-        if (rateEvent && (e || []).some((ev: any) => ev.id === rateEvent)) {
+        // Payment link from the "vendor accepted your request" email / SMS: ?pay=<eventId>
+        const payEvent = params.get('pay');
+        const payTarget = payEvent ? (e || []).find((ev: any) => ev.id === payEvent) : null;
+        if (payTarget && payTarget.status === 'CONFIRMED' && payTarget.advanceAmountPaise > 0) {
+          setActiveTab('events');
+          setPayAdvanceEvent(payTarget);
+        } else if (rateEvent && (e || []).some((ev: any) => ev.id === rateEvent)) {
           setActiveTab('events');
           setRatingModal({ id: rateEvent, type: 'event' });
         } else if (rateBooking && (b || []).some((bk: any) => bk.id === rateBooking)) {
@@ -751,23 +757,43 @@ export default function MyChefBookingsPage() {
                     </div>
                   )}
                   {/* Status info banners */}
-                  {e.status === 'INQUIRY' && !eventVendors[e.id] && (
+                  {(() => {
+                    const sq = storefrontRequestInfo(e);
+                    if (sq && e.status === 'INQUIRY') {
+                      return (
+                        <div className="mt-2 bg-yellow-50 border border-yellow-200 rounded-lg px-3 py-2 text-xs text-yellow-800">
+                          Request sent to <strong>{sq.vendor}</strong>. They'll review it and confirm the price, then you'll get a link to pay the advance. <strong>Nothing to pay yet.</strong>
+                        </div>
+                      );
+                    }
+                    if (sq?.quote && e.status === 'CONFIRMED') {
+                      const changed = sq.quote.quotedPaise !== sq.quote.listedPaise;
+                      return (
+                        <div className="mt-2 bg-green-50 border border-green-200 rounded-lg px-3 py-2 text-xs text-green-800 space-y-1">
+                          <p><strong>{sq.vendor}</strong> accepted your request{changed ? <> at a revised total of <strong>{formatPaise(sq.quote.quotedPaise)}</strong> <span className="line-through text-gray-400">{formatPaise(sq.quote.listedPaise)}</span></> : null}. Pay the advance to confirm.</p>
+                          {sq.quote.note && <p className="text-gray-700">Vendor's note: “{sq.quote.note}”</p>}
+                        </div>
+                      );
+                    }
+                    return null;
+                  })()}
+                  {e.status === 'INQUIRY' && !storefrontRequestInfo(e) && !eventVendors[e.id] && (
                     <div className="mt-2 bg-yellow-50 border border-yellow-200 rounded-lg px-3 py-2 text-xs text-yellow-700">
                       Waiting for {eventActor(e)} to review your inquiry and send a quote.
                     </div>
                   )}
-                  {e.status === 'INQUIRY' && eventVendors[e.id] && (
+                  {e.status === 'INQUIRY' && !storefrontRequestInfo(e) && eventVendors[e.id] && (
                     <div className="mt-2 bg-yellow-50 border border-yellow-200 rounded-lg px-3 py-2 text-xs text-yellow-700">
                       <strong>{eventVendors[e.id].vendorBusinessName}</strong> is preparing your quote — you'll see the price here as soon as it's ready.
                     </div>
                   )}
-                  {e.status === 'CONFIRMED' && (
+                  {e.status === 'CONFIRMED' && !storefrontRequestInfo(e)?.quote && (
                     <div className="mt-2 bg-green-50 border border-green-200 rounded-lg px-3 py-2 text-xs text-green-700">
                       Event confirmed! Tap below to view the itemised bill and pay the 50% advance to lock in the booking.
                     </div>
                   )}
                   <div className="flex gap-2 mt-3">
-                    {MODIFIABLE_EVENT.includes(e.status) && (
+                    {MODIFIABLE_EVENT.includes(e.status) && !storefrontRequestInfo(e) && (
                       <button onClick={() => openEdit(e, 'event')}
                         className="text-xs text-blue-600 border border-blue-200 px-3 py-1 rounded-lg hover:bg-blue-50">Modify</button>
                     )}

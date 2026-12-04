@@ -15,7 +15,17 @@ type Listing = {
   tagline?: string;
   aboutMd?: string;
   foundedYear?: number;
+  bookingMode?: BookingMode;
 };
+
+type BookingMode = 'PAY_ADVANCE' | 'REQUEST_FIRST';
+
+const BOOKING_MODES: { value: BookingMode; title: string; desc: string }[] = [
+  { value: 'PAY_ADVANCE', title: 'Instant booking: customer pays 50% upfront',
+    desc: 'Customers pay the advance at checkout. You accept within 12 hours of payment.' },
+  { value: 'REQUEST_FIRST', title: 'Booking request: you accept first, then they pay',
+    desc: 'Customers send a request at your listed prices. You review it, keep or change the price, and accept. They then get a payment link for the 50% advance. Requests you don\'t answer within 12 hours are closed.' },
+];
 
 const THIS_YEAR = new Date().getFullYear();
 
@@ -39,6 +49,7 @@ export default function VendorStorefrontProfilePage() {
   const [tagline, setTagline] = useState('');
   const [about, setAbout] = useState('');
   const [founded, setFounded] = useState('');
+  const [bookingMode, setBookingMode] = useState<BookingMode>('PAY_ADVANCE');
 
   const token = () => (typeof window !== 'undefined' ? localStorage.getItem('access_token') : null) || '';
 
@@ -48,6 +59,7 @@ export default function VendorStorefrontProfilePage() {
     setTagline(l.tagline ?? '');
     setAbout(l.aboutMd ?? '');
     setFounded(l.foundedYear != null ? String(l.foundedYear) : '');
+    setBookingMode(l.bookingMode ?? 'PAY_ADVANCE');
   }
 
   async function load() {
@@ -92,6 +104,7 @@ export default function VendorStorefrontProfilePage() {
     if (tagline.trim() !== (listing.tagline ?? '')) body.tagline = tagline.trim();
     if (about.trim() !== (listing.aboutMd ?? '')) body.aboutMd = about.trim();
     if (yr && Number(yr) !== listing.foundedYear) body.foundedYear = Number(yr);
+    if (bookingMode !== (listing.bookingMode ?? 'PAY_ADVANCE')) body.bookingMode = bookingMode;
     if (Object.keys(body).length === 0) { setNotice('Nothing to save — no changes.'); return; }
 
     setSaving(true); setError(null); setNotice(null);
@@ -166,6 +179,24 @@ export default function VendorStorefrontProfilePage() {
               <input value={founded} onChange={e => setFounded(e.target.value)} inputMode="numeric" maxLength={4}
                 className="mt-1 w-full rounded-xl border border-gray-300 px-3 py-2 text-sm" placeholder="2015" />
             </label>
+          </section>
+
+          <section className="bg-white border border-gray-200 rounded-2xl p-5 space-y-3">
+            <h2 className="font-semibold text-gray-900">How customers book you</h2>
+            <div className="space-y-2">
+              {BOOKING_MODES.map(m => (
+                <label key={m.value}
+                  className={`flex gap-3 rounded-xl border p-3 cursor-pointer ${bookingMode === m.value ? 'border-orange-400 bg-orange-50' : 'border-gray-200 hover:bg-gray-50'}`}>
+                  <input type="radio" name="bookingMode" value={m.value} checked={bookingMode === m.value}
+                    onChange={() => setBookingMode(m.value)} className="mt-1 accent-orange-500" />
+                  <span>
+                    <span className="block text-sm font-medium text-gray-900">{m.title}</span>
+                    <span className="block text-xs text-gray-500 mt-0.5">{m.desc}</span>
+                  </span>
+                </label>
+              ))}
+            </div>
+            <p className="text-[11px] text-gray-500">Applies to new bookings only. Bookings already placed keep their flow.</p>
           </section>
 
           <div className="flex gap-3">

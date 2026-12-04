@@ -23,6 +23,23 @@ export function storefrontLines(md: any): StorefrontLine[] {
 
 const rupees = (p?: number) => `₹${((p ?? 0) / 100).toLocaleString('en-IN')}`;
 
+export type StorefrontQuote = { listedPaise: number; quotedPaise: number; note?: string; at?: string };
+
+/**
+ * Request-first storefront booking info (vendor reviews + accepts before the customer pays).
+ * Returns null for anything that isn't a REQUEST_FIRST storefront booking.
+ */
+export function storefrontRequestInfo(booking: any): { vendor: string; quote: StorefrontQuote | null } | null {
+  let md: any;
+  try { md = typeof booking?.menuDescription === 'string' ? JSON.parse(booking.menuDescription) : null; } catch { return null; }
+  if (md?.source !== 'STOREFRONT' || md?.bookingMode !== 'REQUEST_FIRST') return null;
+  const q = md.quote && typeof md.quote === 'object' ? md.quote : null;
+  return {
+    vendor: md.businessName || booking?.chefName || 'The vendor',
+    quote: q ? { listedPaise: Number(q.listedPaise) || 0, quotedPaise: Number(q.quotedPaise) || 0, note: q.note || undefined, at: q.at } : null,
+  };
+}
+
 export function soundLabel(c: StorefrontLine['choices'], addonPaise?: number): string | null {
   switch (c?.sound) {
     case 'WITH': return `With sound equipment${addonPaise ? ` (+${rupees(addonPaise)})` : ''}`;

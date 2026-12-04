@@ -1,0 +1,101 @@
+'use client';
+
+import { useState } from 'react';
+import { api } from '@/lib/api';
+
+const MAX_MULTIPLE = 5; // mirrors StorefrontBookingService.MAX_QUOTE_MULTIPLE
+
+const rupees = (p: number) => `₹${(p / 100).toLocaleString('en-IN')}`;
+
+/**
+ * Vendor reviews a booking request (REQUEST_FIRST storefront): keep the listed price or
+ * revise it, add a note, accept. The customer then gets a link to pay the 50% advance.
+ */
+export default function AcceptRequestModal({ booking, onClose, onAccepted }: {
+  booking: { id: string; bookingRef?: string; totalAmountPaise?: number; customerName?: string; eventDate?: string };
+  onClose: () => void;
+  onAccepted: (totalPaise: number) => void;
+}) {
+  const listed = booking.totalAmountPaise ?? 0;
+  const [rupeesInput, setRupeesInput] = useState(String(Math.round(listed / 100)));
+  const [note, setNote] = useState('');
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const totalPaise = Math.round((Number(rupeesInput) || 0) * 100);
+  const changed = totalPaise !== listed;
+  const advance = Math.round(totalPaise * 0.5);
+
+  async function accept() {
+    setError(null);
+    if (!(totalPaise >= 100)) { setError('Enter a total of at least ₹1'); return; }
+    if (listed > 0 && totalPaise > listed * MAX_MULTIPLE) {
+      setError(`The quote can be at most ${MAX_MULTIPLE}× the listed price`); return;
+    }
+    if (changed && !note.trim()) { setError('Tell the customer why the price changed'); return; }
+    const token = localStorage.getItem('access_token');
+    if (!token) return;
+    setSaving(true);
+    try {
+      await api.acceptVendorBooking(booking.id, token, {
+        totalPaise: changed ? totalPaise : undefined,
+        note: note.trim() || undefined,
+      });
+      onAccepted(totalPaise);
+    } catch (e: any) {
+      setError(e?.message || 'Could not accept the request');
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  return (
+    <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4" onClick={() => !saving && onClose()}>
+      <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl" onClick={e => e.stopPropagation()}>
+        <h3 className="text-lg font-bold text-gray-900">Accept booking request</h3>
+        <p className="text-xs text-gray-500 mt-0.5">
+          {booking.bookingRef}{booking.customerName ? ` · ${booking.customerName}` : ''}{booking.eventDate ? ` · ${booking.eventDate}` : ''}
+        </p>
+
+        <div className="mt-4 rounded-xl bg-gray-50 border border-gray-200 px-3 py-2 text-sm flex justify-between">
+          <span className="text-gray-600">At your listed prices</span>
+          <span className="font-semibold">{rupees(listed)}</span>
+        </div>
+
+        <label className="block mt-4">
+          <span className="text-sm font-medium text-gray-700">Your quote (total, ₹)</span>
+          <input inputMode="numeric" value={rupeesInput}
+            onChange={e => setRupeesInput(e.target.value.replace(/[^\d]/g, '').slice(0, 9))}
+            className="mt-1 w-full rounded-xl border border-gray-300 px-3 py-2 text-lg font-semibold" />
+          <span className="text-[11px] text-gray-500">Keep it as is, or change it for travel, extra hours, a bigger setup, etc.</span>
+        </label>
+
+        <label className="block mt-3">
+          <span className="text-sm font-medium text-gray-700">Note to the customer {changed ? '*' : '(optional)'}</span>
+          <textarea rows={2} maxLength={500} value={note} onChange={e => setNote(e.target.value)}
+            placeholder={changed ? 'e.g. Includes travel to Lonavala and 2 extra hours' : 'e.g. Looking forward to it! We arrive 1 hour early to set up.'}
+            className="mt-1 w-full rounded-xl border border-gray-300 px-3 py-2 text-sm" />
+        </label>
+
+        <div className="mt-3 text-xs text-gray-600 space-y-0.5">
+          <p>Customer pays now (50% advance): <strong>{rupees(advance)}</strong></p>
+          <p>Balance later: {rupees(Math.max(0, totalPaise - advance))}</p>
+          <p className="text-gray-500">The customer gets a payment link by email, SMS and in the app. The booking is confirmed once they pay.</p>
+        </div>
+
+        {error && <p className="mt-3 text-xs text-red-600">{error}</p>}
+
+        <div className="flex gap-2 mt-5">
+          <button onClick={onClose} disabled={saving}
+            className="flex-1 px-4 py-2.5 rounded-xl border border-gray-200 text-sm font-medium text-gray-700 hover:bg-gray-50 disabled:opacity-50">
+            Cancel
+          </button>
+          <button onClick={accept} disabled={saving}
+            className="flex-1 px-4 py-2.5 rounded-xl bg-green-600 hover:bg-green-700 text-white text-sm font-semibold disabled:opacity-50">
+            {saving ? 'Sending…' : changed ? `Accept at ${rupees(totalPaise)}` : 'Accept & send payment link'}
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}

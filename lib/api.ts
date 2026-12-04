@@ -2557,10 +2557,12 @@ export const api = {
       headers: { Authorization: `Bearer ${token}` },
     }),
 
-  acceptVendorBooking: (eventId: string, token: string) =>
+  /** Vendor accepts a direct booking. For a booking request, optionally revise the total + add a note. */
+  acceptVendorBooking: (eventId: string, token: string, quote?: { totalPaise?: number; note?: string }) =>
     apiFetch<any>(`/api/v1/chef-events/${eventId}/vendor-accept`, {
       method: 'POST',
-      headers: { Authorization: `Bearer ${token}` },
+      headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify(quote ?? {}),
     }),
 
   declineVendorBooking: (eventId: string, token: string, reason?: string) =>

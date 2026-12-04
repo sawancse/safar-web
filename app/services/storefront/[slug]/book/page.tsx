@@ -14,6 +14,7 @@ import {
 type Listing = {
   id: string; businessName: string; vendorSlug: string; serviceType: string; status: string;
   homeCity?: string; defaultLeadTimeHours?: number; cancellationPolicy?: string;
+  bookingMode?: 'PAY_ADVANCE' | 'REQUEST_FIRST';
 };
 type Item = {
   id: string; title: string; heroPhotoUrl?: string; basePricePaise: number; leadTimeHours?: number; status: string;
@@ -176,6 +177,8 @@ export default function StorefrontBookPage() {
   const totalPaise = lines.reduce((n, i) =>
     n + (i.basePricePaise * days + choicesAddonPaise(cfgOf(i), choices[i.id])) * cart[i.id], 0);
   const advancePaise = Math.round(totalPaise * 0.5);
+  // REQUEST_FIRST vendors review the request (and may revise the price) before anyone pays.
+  const requestFirst = listing?.bookingMode === 'REQUEST_FIRST';
 
   // Re-check coverage whenever the location settles (6-digit pincode or a city).
   useEffect(() => {
@@ -246,6 +249,13 @@ export default function StorefrontBookPage() {
         notes: [notes.trim(), pin.lat ? `Map pin: https://maps.google.com/?q=${pin.lat.toFixed(6)},${pin.lng.toFixed(6)}` : '']
           .filter(Boolean).join('\n') || undefined,
       }, token());
+
+      if (requestFirst || created.status === 'INQUIRY') {
+        // No payment yet — the vendor accepts first, then the customer gets a payment link.
+        clearCart(listing.id);
+        router.push(`/cooks/my-bookings/${created.id}`);
+        return;
+      }
 
       // Server-priced advance is authoritative.
       const advance = created.advanceAmountPaise;
@@ -438,21 +448,38 @@ export default function StorefrontBookPage() {
 
             <div className="border-t border-gray-100 pt-3 space-y-1 text-sm">
               {isRental && <div className="flex justify-between text-gray-600"><span>Rental days</span><span>{days}</span></div>}
-              <div className="flex justify-between font-semibold text-gray-900"><span>Total</span><span>{rupees(totalPaise)}</span></div>
-              <div className="flex justify-between text-orange-700"><span>Pay now (50% advance)</span><span>{rupees(advancePaise)}</span></div>
-              <div className="flex justify-between text-gray-500 text-xs"><span>Balance to the vendor later</span><span>{rupees(totalPaise - advancePaise)}</span></div>
+              {requestFirst ? (
+                <>
+                  <div className="flex justify-between font-semibold text-gray-900"><span>Estimated total</span><span>{rupees(totalPaise)}</span></div>
+                  <div className="flex justify-between text-green-700"><span>Pay now</span><span>₹0</span></div>
+                  <div className="flex justify-between text-gray-500 text-xs"><span>50% advance after the vendor accepts</span><span>~{rupees(advancePaise)}</span></div>
+                </>
+              ) : (
+                <>
+                  <div className="flex justify-between font-semibold text-gray-900"><span>Total</span><span>{rupees(totalPaise)}</span></div>
+                  <div className="flex justify-between text-orange-700"><span>Pay now (50% advance)</span><span>{rupees(advancePaise)}</span></div>
+                  <div className="flex justify-between text-gray-500 text-xs"><span>Balance to the vendor later</span><span>{rupees(totalPaise - advancePaise)}</span></div>
+                </>
+              )}
             </div>
 
             {error && <div className="rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">{error}</div>}
 
             <button onClick={submit} disabled={processing || lines.length === 0 || listing.status !== 'VERIFIED' || blocked}
               className="w-full py-3 rounded-xl bg-orange-500 hover:bg-orange-600 disabled:opacity-50 text-white font-semibold">
-              {processing ? 'Processing…' : `Pay ${rupees(advancePaise)} & book`}
+              {processing ? 'Processing…' : requestFirst ? 'Send booking request' : `Pay ${rupees(advancePaise)} & book`}
             </button>
-            <p className="text-[11px] text-gray-500 leading-relaxed">
-              {listing.businessName} confirms your booking after payment. If they can&apos;t take it,
-              BhramanKaro finds you another partner or refunds your advance.
-            </p>
+            {requestFirst ? (
+              <p className="text-[11px] text-gray-500 leading-relaxed">
+                {listing.businessName} reviews your request and confirms the final price. You&apos;ll get a link
+                (email, SMS and My bookings) to pay the advance once they accept. Nothing is charged now.
+              </p>
+            ) : (
+              <p className="text-[11px] text-gray-500 leading-relaxed">
+                {listing.businessName} confirms your booking after payment. If they can&apos;t take it,
+                BhramanKaro finds you another partner or refunds your advance.
+              </p>
+            )}
           </div>
         </aside>
       </div>
