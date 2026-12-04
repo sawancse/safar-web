@@ -22,6 +22,7 @@ export default function VendorOnboardPage() {
     decor: 'DECORATOR',
     'staff-hire': 'STAFF_HIRE',
     'appliance-rental': 'APPLIANCE_RENTAL',
+    'driver-hire': 'DRIVER_HIRE',
   };
 
   const slug = String(params?.type ?? '').toLowerCase();

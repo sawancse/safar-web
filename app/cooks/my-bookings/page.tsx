@@ -11,6 +11,7 @@ import DateField from '@/components/DateField';
 import PeopleAlsoBooked from '@/components/PeopleAlsoBooked';
 import { GENRES as SINGER_GENRES } from '@/app/services/live-music/catalog';
 import StorefrontBookedItems, { storefrontChoiceTags, storefrontLines, storefrontRequestInfo } from '@/components/StorefrontBookedItems';
+import { driverHeading, driverRows } from '@/lib/driver-hire';
 
 const STATUS_COLORS: Record<string, string> = {
   PENDING_PAYMENT: 'bg-amber-100 text-amber-700',
@@ -135,6 +136,7 @@ export default function MyChefBookingsPage() {
           case 'PANDIT_PUJA':      return 'the pandit';
           case 'STAFF_HIRE':       return 'our team';
           case 'APPLIANCE_RENTAL': return 'our team';
+          case 'DRIVER_HIRE':      return 'the driver';
         }
       } catch { /* fall through */ }
     }
@@ -189,6 +191,7 @@ export default function MyChefBookingsPage() {
             return `${n} × ${role}${n > 1 ? 's' : ''}`;
           }
           case 'APPLIANCE_RENTAL': return 'Appliance Rental';
+          case 'DRIVER_HIRE':      return driverHeading(md);
         }
       } catch { /* fall through to default */ }
     }
@@ -1501,7 +1504,7 @@ function MenuDescriptionEditor({ value, onChange }: { value: string; onChange: (
   // Service-only bookings (singer, decor, cake, pandit, staff, appliances)
   // don't have a cooking menu — render their selection as a read-only summary.
   // Customers can still edit date/time/venue/special-requests above.
-  const SERVICE_TYPES = ['LIVE_MUSIC', 'EVENT_DECOR', 'DESIGNER_CAKE', 'PANDIT_PUJA', 'STAFF_HIRE', 'APPLIANCE_RENTAL'];
+  const SERVICE_TYPES = ['LIVE_MUSIC', 'EVENT_DECOR', 'DESIGNER_CAKE', 'PANDIT_PUJA', 'STAFF_HIRE', 'APPLIANCE_RENTAL', 'DRIVER_HIRE'];
   // Local patch helper — defined before the SERVICE_TYPES early return because
   // the regular `update` further down isn't in scope yet.
   const patchMenu = (patch: Record<string, any>) => onChange(JSON.stringify({ ...parsed, ...patch }));
@@ -1580,6 +1583,10 @@ function MenuDescriptionEditor({ value, onChange }: { value: string; onChange: (
         rows.push({ label: 'Service', render: () => 'Appliance Rental' });
         if (parsed.rentalDays)            rows.push({ label: 'Rental days', render: () => String(parsed.rentalDays) });
         if (Array.isArray(parsed.items))  rows.push({ label: 'Items',       render: () => parsed.items.map((i: any) => `${i.qty}× ${i.label}`).join(', ') });
+        break;
+      case 'DRIVER_HIRE':
+        rows.push({ label: 'Service', render: () => 'Driver hire' });
+        for (const [label, value] of driverRows(parsed)) rows.push({ label, render: () => value });
         break;
     }
     return (

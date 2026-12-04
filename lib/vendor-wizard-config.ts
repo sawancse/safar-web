@@ -387,6 +387,82 @@ export const WIZARD_CONFIGS: Record<string, WizardConfig> = {
     ],
   },
 
+  // ────────────────── DRIVER_HIRE ─────────────────────────
+  DRIVER_HIRE: {
+    serviceType: 'DRIVER_HIRE',
+    displayName: 'Driver Partner',
+    hero: { emoji: '🚗', tagline: 'Drive customers\' own cars: in-city by the hour, outstation by the day' },
+    pricingPattern: 'PER_TIME_BLOCK',
+    calendarMode: 'SLOT_GRAIN',
+    defaultLeadTimeHours: 12,
+    requiredKyc: ['AADHAAR', 'PAN', 'DRIVING_LICENSE', 'POLICE_VERIFICATION'],
+    steps: [
+      { key: 'business', title: 'About you', fields: COMMON_BUSINESS_FIELDS },
+      {
+        key: 'drivers',
+        title: 'Drivers & trips',
+        fields: [
+          {
+            key: 'agencyType', label: 'You are', type: 'select', target: 'typeAttributes', required: true,
+            options: [
+              { value: 'INDIVIDUAL_DRIVER', label: 'An individual driver' },
+              { value: 'SMALL_AGENCY',      label: 'Small agency (2-10 drivers)' },
+              { value: 'LARGE_AGENCY',      label: 'Large agency (10+ drivers)' },
+            ],
+          },
+          {
+            key: 'tripTypes', label: 'Trips you take', type: 'multiselect', target: 'typeAttributes', required: true,
+            options: [
+              { value: 'LOCAL',      label: 'In-city (by the hour)' },
+              { value: 'OUTSTATION', label: 'Outstation (by the day)' },
+              { value: 'AIRPORT',    label: 'Airport pickup / drop' },
+              { value: 'EVENT',      label: 'Weddings & events' },
+            ],
+          },
+          {
+            key: 'carTypes', label: 'Cars you can drive', type: 'multiselect', target: 'typeAttributes', required: true,
+            options: [
+              { value: 'HATCHBACK', label: 'Hatchback' },
+              { value: 'SEDAN',     label: 'Sedan' },
+              { value: 'SUV',       label: 'SUV / MUV' },
+              { value: 'LUXURY',    label: 'Luxury' },
+            ],
+          },
+          {
+            key: 'transmissions', label: 'Gearbox', type: 'multiselect', target: 'typeAttributes', required: true,
+            options: [
+              { value: 'MANUAL',    label: 'Manual' },
+              { value: 'AUTOMATIC', label: 'Automatic' },
+            ],
+          },
+          { key: 'driverCount',        label: 'Drivers on your roster', type: 'number', target: 'typeAttributes', placeholder: '1' },
+          { key: 'experienceYearsAvg', label: 'Average driving experience (years)', type: 'number', target: 'typeAttributes', placeholder: '5' },
+          { key: 'outstationMaxDays',  label: 'Longest outstation trip you take (days)', type: 'number', target: 'typeAttributes', placeholder: '7' },
+          { key: 'uniformProvided',    label: 'Drivers wear a uniform?', type: 'boolean', target: 'typeAttributes' },
+          {
+            key: 'languagesSpoken', label: 'Languages your drivers speak', type: 'multiselect', target: 'typeAttributes',
+            options: ['HINDI','ENGLISH','TAMIL','BENGALI','MARATHI','GUJARATI','TELUGU','KANNADA','PUNJABI']
+              .map(v => ({ value: v, label: v })),
+          },
+        ],
+      },
+      { key: 'coverage', title: 'Service area', fields: COMMON_COVERAGE_FIELDS },
+      {
+        key: 'kyc',
+        title: 'KYC documents',
+        description: 'A valid driving licence and police verification are mandatory because you drive customers\' cars.',
+        fields: [
+          { key: 'aadhaar', label: 'Aadhaar', type: 'kyc-doc', documentType: 'AADHAAR', required: true },
+          { key: 'pan',     label: 'PAN',     type: 'kyc-doc', documentType: 'PAN',     required: true },
+          { key: 'dl',      label: 'Driving licence', type: 'kyc-doc', documentType: 'DRIVING_LICENSE', required: true,
+            helpText: 'Agencies: upload licences for every driver as one PDF.' },
+          { key: 'police',  label: 'Police verification certificate', type: 'kyc-doc', documentType: 'POLICE_VERIFICATION', required: true },
+          { key: 'gst',     label: 'GST (if applicable)', type: 'kyc-doc', documentType: 'GST' },
+        ],
+      },
+    ],
+  },
+
   // ────────────────── APPLIANCE_RENTAL ──────────────────────
   APPLIANCE_RENTAL: {
     serviceType: 'APPLIANCE_RENTAL',

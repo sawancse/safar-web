@@ -10,6 +10,7 @@ import AcceptRequestModal from '@/components/vendor/AcceptRequestModal';
 type Listing = {
   id: string;
   serviceType: string;
+  driverRates?: unknown;   // DRIVER_HIRE: partner's rate card
   businessName: string;
   vendorSlug: string;
   status: 'DRAFT' | 'PENDING_REVIEW' | 'VERIFIED' | 'PAUSED' | 'SUSPENDED';
@@ -71,6 +72,7 @@ const SERVICE_LABELS: Record<string, { label: string; emoji: string }> = {
   DESIGNER_CAKE:    { label: 'Designer Cake',  emoji: '🎂' },
   LIVE_MUSIC:       { label: 'Live Music',     emoji: '🎤' },
   STAFF_HIRE:       { label: 'Staff Hire',     emoji: '🧑‍🍳' },
+  DRIVER_HIRE:      { label: 'Driver',         emoji: '🚗' },
   APPLIANCE_RENTAL: { label: 'Appliance',      emoji: '📦' },
 };
 
@@ -617,10 +619,17 @@ export default function VendorDashboardPage() {
                     className="text-xs text-orange-600 hover:underline font-medium">
                     Storefront profile →
                   </Link>
-                  <Link href={`/vendor/listings/${l.id}/items`}
-                    className="text-xs text-orange-600 hover:underline font-medium">
-                    Manage items →
-                  </Link>
+                  {l.serviceType === 'DRIVER_HIRE' ? (
+                    <Link href={`/vendor/listings/${l.id}/rates`}
+                      className="text-xs text-orange-600 hover:underline font-semibold">
+                      {l.driverRates ? 'Your rates →' : 'Set your rates →'}
+                    </Link>
+                  ) : (
+                    <Link href={`/vendor/listings/${l.id}/items`}
+                      className="text-xs text-orange-600 hover:underline font-medium">
+                      Manage items →
+                    </Link>
+                  )}
                   <Link href={`/vendor/listings/${l.id}/availability`}
                     className="text-xs text-orange-600 hover:underline font-medium">
                     Availability →

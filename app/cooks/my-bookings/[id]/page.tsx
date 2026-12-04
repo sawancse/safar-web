@@ -7,6 +7,8 @@ import { api } from '@/lib/api';
 import { formatPaise } from '@/lib/utils';
 import PeopleAlsoBooked from '@/components/PeopleAlsoBooked';
 import StorefrontBookedItems, { storefrontLines, storefrontRequestInfo } from '@/components/StorefrontBookedItems';
+import { driverRows } from '@/lib/driver-hire';
+import DriverTripPanel from '@/components/vendor/DriverTripPanel';
 import type { ChatMessage } from '@/types';
 
 type TabKey = 'ingredients' | 'provider' | 'team' | 'otp' | 'pay' | 'rating';
@@ -284,7 +286,7 @@ export default function ChefBookingDetailPage() {
           const isServiceBooking = (() => {
             try {
               const t = booking.menuDescription ? JSON.parse(booking.menuDescription)?.type : null;
-              return ['LIVE_MUSIC', 'EVENT_DECOR', 'DESIGNER_CAKE', 'CAKE_DESIGNER', 'PANDIT_PUJA', 'STAFF_HIRE', 'APPLIANCE_RENTAL'].includes(t);
+              return ['LIVE_MUSIC', 'EVENT_DECOR', 'DESIGNER_CAKE', 'CAKE_DESIGNER', 'PANDIT_PUJA', 'STAFF_HIRE', 'APPLIANCE_RENTAL', 'DRIVER_HIRE'].includes(t);
             } catch { return false; }
           })();
           const visibleTabs = TABS
@@ -488,6 +490,30 @@ function ServiceBookingDetails({ md }: { md: any }) {
       rows.push(['Delivery',    md.deliveryDate]);
       rows.push(['Pickup',      md.pickupDate]);
       break;
+    case 'DRIVER_HIRE':
+      title = 'Driver Details'; icon = '🚗';
+      for (const r of driverRows(md)) rows.push(r);
+      if (md.partnerQuote) {
+        if (md.estKm != null && md.trip?.service === 'WITH_CAR') rows.push(['Estimated km', String(md.estKm)]);
+        rows.push(['Not included', md.trip?.service === 'WITH_CAR' ? 'Tolls, parking, permits (at actuals)' : 'Fuel, tolls, parking (paid by you)']);
+      } else {
+        rows.push(['Not included', 'Fuel, tolls, parking (paid by you)']);
+      }
+      break;
+  }
+
+  // Driver partner trips: estimate, then the odometer-based final bill.
+  if (md.type === 'DRIVER_HIRE' && md.partnerQuote) {
+    return (
+      <div>
+        <Section title={md.businessName ? `Trip with ${md.businessName}` : title} icon={icon}>
+          <div className="bg-white border rounded-xl p-4">
+            {rows.map(([k, v]) => <Row key={k} label={k} value={v} />)}
+          </div>
+        </Section>
+        <DriverTripPanel booking={{ menuDescription: JSON.stringify(md), status: '' }} vendor={false} />
+      </div>
+    );
   }
 
   const breakdown = md.breakdown || {};
@@ -540,6 +566,9 @@ function ServiceBookingDetails({ md }: { md: any }) {
         <Section title="Pricing breakdown" icon="₹">
           <div className="bg-white border rounded-xl p-4 text-sm space-y-1.5">
             {breakdown.serviceCharges != null && <Row label="Service charges" value={`₹${(breakdown.serviceCharges / 100).toLocaleString('en-IN')}`} />}
+            {breakdown.driverFee      != null && <Row label="Driver fee" value={`₹${(breakdown.driverFee / 100).toLocaleString('en-IN')}`} />}
+            {breakdown.luxurySurcharge > 0 && <Row label="Luxury car" value={`+ ₹${(breakdown.luxurySurcharge / 100).toLocaleString('en-IN')}`} />}
+            {breakdown.nightCharges   > 0 && <Row label={md.mode === 'OUTSTATION' ? 'Night allowance' : 'Night charge'} value={`+ ₹${(breakdown.nightCharges / 100).toLocaleString('en-IN')}`} />}
             {breakdown.weightBase     != null && <Row label="Weight base"     value={`₹${(breakdown.weightBase / 100).toLocaleString('en-IN')}`} />}
             {breakdown.tierAdd        != null && breakdown.tierAdd > 0 && <Row label="Tier surcharge" value={`+ ₹${(breakdown.tierAdd / 100).toLocaleString('en-IN')}`} />}
             {breakdown.egglessAdd     != null && breakdown.egglessAdd > 0 && <Row label="Eggless surcharge" value={`+ ₹${(breakdown.egglessAdd / 100).toLocaleString('en-IN')}`} />}
@@ -580,7 +609,7 @@ function IngredientsTab({ menuItems, shoppingList, guests, menuName, menuDescrip
   // instead of the empty cooking-themed sections.
   let parsedMd: any = null;
   try { if (menuDescription) parsedMd = JSON.parse(menuDescription); } catch {}
-  const SERVICE_TYPES = new Set(['LIVE_MUSIC', 'EVENT_DECOR', 'DESIGNER_CAKE', 'CAKE_DESIGNER', 'PANDIT_PUJA', 'STAFF_HIRE', 'APPLIANCE_RENTAL']);
+  const SERVICE_TYPES = new Set(['LIVE_MUSIC', 'EVENT_DECOR', 'DESIGNER_CAKE', 'CAKE_DESIGNER', 'PANDIT_PUJA', 'STAFF_HIRE', 'APPLIANCE_RENTAL', 'DRIVER_HIRE']);
   if (parsedMd?.type && SERVICE_TYPES.has(parsedMd.type)) {
     return <ServiceBookingDetails md={parsedMd} />;
   }
@@ -827,6 +856,7 @@ function partnerNounFromBooking(booking: any): string {
       case 'LIVE_MUSIC':       return 'performer';
       case 'STAFF_HIRE':       return 'staffing partner';
       case 'APPLIANCE_RENTAL': return 'rental partner';
+      case 'DRIVER_HIRE':      return 'driver';
       case 'COOK':
       case 'CHEF':             return 'cook';
       default:                  return 'cook';
@@ -1217,6 +1247,7 @@ function TrackingPanel({ bookingId, booking, bookingKind, chef, onBookingUpdated
           case 'LIVE_MUSIC':       return { label: 'Performing', icon: '🎤' };
           case 'STAFF_HIRE':       return { label: 'On duty',    icon: '🧑‍🍳' };
           case 'APPLIANCE_RENTAL': return { label: 'In use',     icon: '🍳' };
+          case 'DRIVER_HIRE':      return { label: 'On the road', icon: '🚗' };
         }
       } catch { /* ignore */ }
     }
@@ -1249,6 +1280,7 @@ function TrackingPanel({ bookingId, booking, bookingKind, chef, onBookingUpdated
           case 'LIVE_MUSIC':       return 'The performer';
           case 'STAFF_HIRE':       return 'The team';
           case 'APPLIANCE_RENTAL': return 'The team';
+          case 'DRIVER_HIRE':      return 'Your driver';
         }
       } catch { /* ignore */ }
     }

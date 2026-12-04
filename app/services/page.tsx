@@ -137,7 +137,7 @@ export default function ServicesPage() {
             Explore the marketplace →
           </Link>
         </div>
-        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4">
+        <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-7 gap-4">
           {[
             { href: '/services/cake',       label: 'Designer Cake', emoji: '🎂',  tint: 'from-rose-100 to-pink-100',     img: 'https://images.unsplash.com/photo-1578985545062-69928b1d9587?w=600&auto=format&fit=crop&q=70' },
             { href: '/services/decor',      label: 'Event Decor',   emoji: '🌸',  tint: 'from-rose-100 to-orange-100',   img: 'https://images.unsplash.com/photo-1519741497674-611481863552?w=600&auto=format&fit=crop&q=70' },
@@ -145,6 +145,7 @@ export default function ServicesPage() {
             { href: '/services/live-music', label: 'Live Singer',   emoji: '🎤',  tint: 'from-amber-100 to-orange-100',  img: 'https://images.unsplash.com/photo-1470229722913-7c0e2dbbafd3?w=600&auto=format&fit=crop&q=70' },
             { href: '/services/appliances', label: 'Appliances',    emoji: '🍳',  tint: 'from-slate-100 to-gray-200',    img: 'https://images.unsplash.com/photo-1556910633-5099dc3971e4?w=600&auto=format&fit=crop&q=70' },
             { href: '/services/staff-hire', label: 'Hire Staff',    emoji: '🧑‍🍳', tint: 'from-blue-100 to-sky-100',      img: 'https://images.unsplash.com/photo-1559329007-40df8a9345d8?w=600&auto=format&fit=crop&q=70' },
+            { href: '/services/driver-hire', label: 'Hire a Driver', emoji: '🚗', tint: 'from-indigo-100 to-slate-100',  img: 'https://images.unsplash.com/photo-1449965408869-eaa3f722e40d?w=600&auto=format&fit=crop&q=70' },
           ].map((c) => (
             <Link
               key={c.href}

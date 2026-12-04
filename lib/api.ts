@@ -2558,6 +2558,39 @@ export const api = {
     }),
 
   /** Vendor accepts a direct booking. For a booking request, optionally revise the total + add a note. */
+  /** Driver partner: replace the whole rate card (validated server-side). */
+  setDriverRates: (listingId: string, card: any, token: string) =>
+    apiFetch<any>(`/api/v1/services/listings/${listingId}/driver-rates`, {
+      method: 'PUT',
+      headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify(card),
+    }),
+
+  /** Customer requests a trip from a driver partner (priced from their rate card; partner reviews first). */
+  bookDriverPartner: (listingId: string, body: {
+    service: 'DRIVER_ONLY' | 'WITH_CAR'; carId?: string; mode: 'LOCAL' | 'OUTSTATION';
+    hours?: number; days?: number; estKm: number; destination?: string;
+    customerCarType?: string; customerTransmission?: string;
+    date: string; pickupTime: string; pickupAddress: string; city?: string; pincode?: string;
+    customerName: string; customerPhone: string; customerEmail?: string; notes?: string;
+  }, token: string) =>
+    apiFetch<any>(`/api/v1/services/listings/${listingId}/driver-book`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+    }),
+
+  /** Driver partner: odometer readings (+ tolls / parking paid) → final bill. */
+  settleDriverTrip: (eventId: string, body: {
+    startKm: number; endKm: number; hours?: number; days?: number;
+    tollsPaise?: number; parkingPaise?: number; note?: string;
+  }, token: string) =>
+    apiFetch<any>(`/api/v1/chef-events/${eventId}/driver-settle`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+    }),
+
   acceptVendorBooking: (eventId: string, token: string, quote?: { totalPaise?: number; note?: string }) =>
     apiFetch<any>(`/api/v1/chef-events/${eventId}/vendor-accept`, {
       method: 'POST',

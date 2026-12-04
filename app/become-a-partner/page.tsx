@@ -71,6 +71,15 @@ const VERTICALS: Vertical[] = [
     cta: 'List your inventory',
     badge: 'New',
   },
+  {
+    emoji: '🚗',
+    title: 'Driver / Driver Agency',
+    tagline: 'Drive customers\' own cars, in the city by the hour or outstation by the day',
+    earnings: '₹600 – ₹1,300 / driver / day',
+    href: '/vendor/onboard/driver-hire',
+    cta: 'Register as a driver partner',
+    badge: 'New',
+  },
 ];
 
 const HOW_IT_WORKS = [

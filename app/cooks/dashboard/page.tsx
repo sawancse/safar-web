@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { api } from '@/lib/api';
 import { formatPaise, formatDate, formatDateTime } from '@/lib/utils';
+import { driverHeading } from '@/lib/driver-hire';
 
 const STATUS_COLORS: Record<string, string> = {
   PENDING_PAYMENT: 'bg-amber-100 text-amber-700',
@@ -75,6 +76,7 @@ function eventServiceLabel(e: any): string {
           return `${n} × ${role}${n > 1 ? 's' : ''}`;
         }
         case 'APPLIANCE_RENTAL': return 'Appliance Rental';
+        case 'DRIVER_HIRE':      return driverHeading(md);
       }
     } catch { /* fall through */ }
   }

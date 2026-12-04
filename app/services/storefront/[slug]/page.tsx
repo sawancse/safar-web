@@ -5,6 +5,7 @@ import { useParams } from 'next/navigation';
 import Link from 'next/link';
 import { api } from '@/lib/api';
 import { readCart, writeCart, MAX_QTY, rupees, type StorefrontCart } from '@/lib/storefront-cart';
+import { carRateLine, type RateCard } from '@/lib/driver-rates';
 import { LINK_META, STANDARD_GENRES, bookingConfig, initials, itemPhotos, lineupSummary, readArtists, readIncludes, readLinks } from '@/lib/item-extras';
 
 type Listing = {
@@ -112,6 +113,46 @@ type Item = {
 };
 
 /** Full item view: photo gallery, description, what's included, vendor links. */
+/** Driver partners: their rate card instead of an item grid, and a quote request. */
+function DriverRatesSection({ listing }: { listing: any }) {
+  const card: RateCard | null = listing.driverRates ?? null;
+  const quoteHref = `/services/driver-hire/partner/${listing.vendorSlug}`;
+  return (
+    <section className="mb-10">
+      <h2 className="text-lg font-bold text-gray-900 mb-4">Rates</h2>
+      {!card ? (
+        <div className="bg-white border border-gray-200 rounded-2xl p-6 text-center text-sm text-gray-600">
+          {listing.businessName} hasn&apos;t published rates yet.
+        </div>
+      ) : (
+        <div className="space-y-3">
+          {card.driverOnly && (
+            <div className="bg-white border border-gray-200 rounded-2xl p-4">
+              <p className="font-semibold text-gray-900">🔑 Driver for your car</p>
+              <p className="text-sm text-gray-600 mt-1">
+                {rupees(card.driverOnly.hourlyBasePaise)} for {card.driverOnly.baseHours} hrs, then {rupees(card.driverOnly.extraHourPaise)}/hr
+                {card.driverOnly.nightChargePaise > 0 && <> · night charge {rupees(card.driverOnly.nightChargePaise)}</>}
+                {card.driverOnly.outstationDayPaise > 0 && <> · outstation {rupees(card.driverOnly.outstationDayPaise)}/day + {rupees(card.driverOnly.nightAllowancePaise)}/night</>}
+              </p>
+            </div>
+          )}
+          {card.cars.map(c => (
+            <div key={c.id} className="bg-white border border-gray-200 rounded-2xl p-4">
+              <p className="font-semibold text-gray-900">🚘 {c.name} <span className="text-xs font-normal text-gray-500">· {c.seats} seats · {c.ac ? 'AC' : 'Non-AC'} · {c.fuelType.toLowerCase()}</span></p>
+              <p className="text-sm text-gray-600 mt-1">{carRateLine(c)}</p>
+            </div>
+          ))}
+          <p className="text-xs text-gray-500">Tolls, parking and state permits extra at actuals. GST: 18% driver only, 5% car with driver. Final bill uses the odometer.</p>
+          {card.terms && <p className="text-xs text-gray-500 whitespace-pre-line">{card.terms}</p>}
+          <Link href={quoteHref} className="inline-block px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-sm">
+            Get a quote →
+          </Link>
+        </div>
+      )}
+    </section>
+  );
+}
+
 function ItemDetail({ item, isRental, serviceType, onClose, footer }: {
   item: Item; isRental: boolean; serviceType: string; onClose: () => void; footer?: React.ReactNode;
 }) {
@@ -277,7 +318,7 @@ function ItemDetail({ item, isRental, serviceType, onClose, footer }: {
 
 const TYPE_EMOJI: Record<string, string> = {
   CAKE_DESIGNER: '🎂', SINGER: '🎤', PANDIT: '🪔', DECORATOR: '🌸',
-  STAFF_HIRE: '🧑‍🍳', COOK: '👨‍🍳', APPLIANCE_RENTAL: '🍳',
+  STAFF_HIRE: '🧑‍🍳', COOK: '👨‍🍳', APPLIANCE_RENTAL: '🍳', DRIVER_HIRE: '🚗',
 };
 
 const TRUST_BADGE: Record<string, { label: string; class: string }> = {
@@ -415,8 +456,10 @@ export default function StorefrontPage() {
         </section>
       )}
 
+      {listing.serviceType === 'DRIVER_HIRE' && <DriverRatesSection listing={listing} />}
+
       {/* Items grid (Etsy shop pattern) */}
-      <section className="mb-10">
+      {listing.serviceType !== 'DRIVER_HIRE' && <section className="mb-10">
         <h2 className="text-lg font-bold text-gray-900 mb-4">
           {items.length > 0 ? `What ${listing.businessName} offers` : 'Direct booking'}
         </h2>
@@ -508,7 +551,7 @@ export default function StorefrontPage() {
             })}
           </div>
         )}
-      </section>
+      </section>}
 
       {openItem && (
         <ItemDetail item={openItem} isRental={isRental} serviceType={listing.serviceType} onClose={() => setOpenItemId(null)}

@@ -7,6 +7,7 @@ import { api } from '@/lib/api';
 import { formatPaise } from '@/lib/utils';
 import AcceptRequestModal from '@/components/vendor/AcceptRequestModal';
 import { storefrontRequestInfo } from '@/components/StorefrontBookedItems';
+import DriverTripPanel from '@/components/vendor/DriverTripPanel';
 
 const STATUS_BADGE: Record<string, { label: string; color: string }> = {
   INQUIRY:         { label: 'Inquiry',         color: 'bg-gray-100 text-gray-700' },
@@ -24,6 +25,7 @@ const SERVICE_LABELS: Record<string, { label: string; emoji: string }> = {
   DESIGNER_CAKE:    { label: 'Designer Cake',  emoji: '🎂' },
   LIVE_MUSIC:       { label: 'Live Music',     emoji: '🎤' },
   STAFF_HIRE:       { label: 'Staff Hire',     emoji: '🧑‍🍳' },
+  DRIVER_HIRE:      { label: 'Driver',         emoji: '🚗' },
   APPLIANCE_RENTAL: { label: 'Appliance',      emoji: '📦' },
 };
 
@@ -55,6 +57,17 @@ const FIELD_LABEL: Record<string, string> = {
   rentalDays:    'Rental days',
   deliveryDate:  'Delivery',
   pickupDate:    'Pickup',
+  // Driver hire
+  modeLabel:     'Trip',
+  days:          'Days',
+  destination:   'Destination',
+  carTypeLabel:  'Car',
+  transmission:  'Gearbox',
+  carModel:      'Car model',
+  useCaseLabel:  'For',
+  pickupSlot:    'Pickup time',
+  serviceLabel:  'Service',
+  estKm:         'Estimated km',
 };
 
 function humanizeKey(s: string): string {
@@ -80,6 +93,9 @@ const MD_SKIP_KEYS = new Set([
   'occasion', 'occasionLabel',  // already shown as "Occasion" above
   'withSoundEquipment',         // implied by `preference`
   'bookingMode',                // shown as the request / quote panel
+  'mode', 'carType', 'useCase', // driver hire: shown via their *Label fields
+  'partnerQuote', 'summary',    // driver partner trips: shown in the Trip & bill panel
+  'source', 'listingId', 'vendorSlug', 'businessName', 'coverage',
 ]);
 
 function MenuDescription({ raw }: { raw: string }) {
@@ -425,6 +441,9 @@ export default function VendorBookingDetailPage() {
             )}
           </div>
         )}
+
+        <DriverTripPanel booking={booking} vendor
+          onSettled={(u: any) => { setBooking((prev: any) => ({ ...prev, ...u })); setActionMsg('✓ Final bill saved. The customer can now pay the balance.'); }} />
 
         {/* Customer + Venue */}
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-4">
