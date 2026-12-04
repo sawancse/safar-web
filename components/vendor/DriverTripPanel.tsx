@@ -12,6 +12,31 @@ export function driverTrip(booking: any): any | null {
   } catch { return null; }
 }
 
+/** Automatic refund of advance − final bill, back to the original payment method. */
+function RefundStatus({ refund, amount }: { refund?: any; amount: number }) {
+  const status = refund?.status;
+  if (status === 'PROCESSED') {
+    return (
+      <p className="text-xs text-emerald-700 bg-emerald-50 rounded-lg px-2 py-1.5 mt-1">
+        ✓ {rupees(amount)} refunded to the original payment method{refund.processedAt ? ` on ${new Date(refund.processedAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })}` : ''}.
+        Banks usually show it within 5–7 working days.{refund.gatewayRefundId ? ` Ref: ${refund.gatewayRefundId}` : ''}
+      </p>
+    );
+  }
+  if (status === 'FAILED') {
+    return (
+      <p className="text-xs text-amber-800 bg-amber-50 rounded-lg px-2 py-1.5 mt-1">
+        The refund of {rupees(amount)} didn&apos;t go through yet. We retry automatically, and our team has been alerted.
+      </p>
+    );
+  }
+  return (
+    <p className="text-xs text-indigo-700 bg-indigo-50 rounded-lg px-2 py-1.5 mt-1">
+      ⏳ Refunding {rupees(amount)} to the original payment method automatically.
+    </p>
+  );
+}
+
 function Bill({ title, bill, extra }: { title: string; bill: any; extra?: React.ReactNode }) {
   if (!bill) return null;
   return (
@@ -92,7 +117,7 @@ export default function DriverTripPanel({ booking, vendor, onSettled }: { bookin
           <div className="flex justify-between text-gray-600"><span>Advance paid</span><span>− {rupees(st.advancePaidPaise)}</span></div>
           <div className="flex justify-between font-bold"><span>{st.refundDuePaise ? 'Refund due to customer' : 'Balance due'}</span><span>{rupees(st.refundDuePaise || st.balancePaise)}</span></div>
           {st.note && <p className="text-xs text-gray-500 mt-1">Note: {st.note}</p>}
-          {st.refundDuePaise > 0 && <p className="text-xs text-amber-700 mt-1">BhramanKaro will refund the difference to the customer.</p>}
+          {st.refundDuePaise > 0 && <RefundStatus refund={st.refund} amount={st.refundDuePaise} />}
         </>} />
       )}
 
