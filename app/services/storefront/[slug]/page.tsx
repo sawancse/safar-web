@@ -415,10 +415,13 @@ export default function StorefrontPage() {
     <div className={`max-w-5xl mx-auto px-4 py-8 ${cartCount > 0 ? 'pb-28' : ''}`}>
       {/* Hero */}
       {listing.heroImageUrl && (
-        <div className="rounded-3xl overflow-hidden bg-gray-100 mb-6 aspect-[16/7]">
+        // Show the whole photo (vendors often upload portrait posters); a blurred copy fills the sides.
+        <div className="relative rounded-3xl overflow-hidden bg-gray-900 mb-6 aspect-[4/3] md:aspect-[16/7]">
+          <img src={listing.heroImageUrl} alt="" aria-hidden="true"
+            className="absolute inset-0 w-full h-full object-cover blur-2xl scale-110 opacity-60" />
           <img src={listing.heroImageUrl} alt={listing.businessName}
-            className="w-full h-full object-cover"
-            onError={e => { (e.currentTarget as HTMLImageElement).style.display = 'none'; }}
+            className="relative w-full h-full object-contain"
+            onError={e => { const box = (e.currentTarget as HTMLImageElement).parentElement; if (box) box.style.display = 'none'; }}
           />
         </div>
       )}
