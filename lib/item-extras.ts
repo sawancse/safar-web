@@ -83,6 +83,27 @@ export function readLinks(options: Record<string, any> | null | undefined): Item
   return out;
 }
 
+/* ── Uploaded videos (options.videos) ─────────────────────────────────── */
+
+export const MAX_ITEM_VIDEOS = 3;
+export const MAX_VIDEO_MB = 50;
+export const VIDEO_TYPES = ['video/mp4', 'video/webm', 'video/quicktime'];
+
+/** options.videos — clips the vendor uploaded themselves (for vendors with no Instagram/YouTube). */
+export type ItemVideo = { url: string };
+
+export function readVideos(options: Record<string, any> | null | undefined): ItemVideo[] {
+  const raw = options?.videos;
+  if (!Array.isArray(raw)) return [];
+  const out: ItemVideo[] = [];
+  for (const v of raw) {
+    const url = safeImageUrl(v?.url);
+    if (url) out.push({ url });
+    if (out.length >= MAX_ITEM_VIDEOS) break;
+  }
+  return out;
+}
+
 export function readIncludes(options: Record<string, any> | null | undefined): string[] {
   const raw = options?.includes;
   if (!Array.isArray(raw)) return [];

@@ -1053,6 +1053,26 @@ export const api = {
     return data.publicUrl;
   },
 
+  /** Same as uploadGenericFile, but reports upload progress (0–100) — for large files like videos. */
+  uploadGenericFileWithProgress: (file: File, folder: string, token: string, onProgress: (pct: number) => void): Promise<string> =>
+    new Promise((resolve, reject) => {
+      const form = new FormData();
+      form.append('file', file);
+      const xhr = new XMLHttpRequest();
+      xhr.open('POST', `${API_URL}/api/v1/media/upload/generic?folder=${encodeURIComponent(folder)}`);
+      xhr.setRequestHeader('Authorization', `Bearer ${token}`);
+      xhr.upload.onprogress = e => { if (e.lengthComputable) onProgress(Math.round((e.loaded / e.total) * 100)); };
+      xhr.onload = () => {
+        if (xhr.status >= 200 && xhr.status < 300) {
+          try { resolve(JSON.parse(xhr.responseText).publicUrl); } catch { reject(new Error('Upload failed: bad response')); }
+        } else {
+          reject(new Error(xhr.status === 413 ? 'File is too large' : `Upload failed: ${xhr.status}`));
+        }
+      };
+      xhr.onerror = () => reject(new Error('Upload failed: network error'));
+      xhr.send(form);
+    }),
+
   reorderMedia: (listingId: string, mediaIds: string[]) =>
     apiFetch<void>(`/api/v1/listings/${listingId}/media/reorder`, {
       method: 'PUT',

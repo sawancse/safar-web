@@ -6,8 +6,9 @@ import Link from 'next/link';
 import { api } from '@/lib/api';
 import {
   ARTIST_ROLE_SUGGESTIONS, LINK_META, LINK_TYPES, MAX_ITEM_ARTISTS, MAX_ITEM_INCLUDES, MAX_ITEM_LINKS, MAX_ITEM_PHOTOS,
+  MAX_ITEM_VIDEOS, MAX_VIDEO_MB, VIDEO_TYPES,
   STANDARD_GENRES, bookingConfig, detectLinkType, initials, itemPhotos, lineupSummary, readArtists, readIncludes,
-  readLinks, safeUrl,
+  readLinks, readVideos, safeUrl,
   type Artist, type ItemLink, type LinkType, type SoundMode,
 } from '@/lib/item-extras';
 
@@ -44,6 +45,7 @@ type LinkRow = { type: LinkType; url: string };
 type FormState = {
   title: string;
   photos: string[];            // photos[0] = cover
+  videos: string[];            // uploaded clips → options.videos
   descriptionMd: string;
   basePriceRupees: string;
   leadTimeHours: string;
@@ -56,7 +58,7 @@ type FormState = {
 };
 
 const empty: FormState = {
-  title: '', photos: [], descriptionMd: '',
+  title: '', photos: [], videos: [], descriptionMd: '',
   basePriceRupees: '', leadTimeHours: '', occasionTags: '',
   includes: '', links: [], artists: [], choices: defaultChoiceSetup, otherOptions: {},
 };
@@ -112,7 +114,7 @@ export default function VendorItemsPage() {
     if (!form.basePriceRupees || Number.isNaN(Number(form.basePriceRupees)) || Number(form.basePriceRupees) < 0) {
       setError('Price required'); return;
     }
-    if (uploading) { setError('Wait for the photos to finish uploading'); return; }
+    if (uploading) { setError('Wait for the uploads to finish'); return; }
 
     // Links: drop empty rows, reject bad ones (so the vendor sees why it wasn't saved).
     const filled = form.links.filter(l => l.url.trim());
@@ -161,7 +163,7 @@ export default function VendorItemsPage() {
         basePricePaise: Math.round(Number(form.basePriceRupees) * 100),
         leadTimeHours: form.leadTimeHours ? Number(form.leadTimeHours) : null,
         occasionTags: form.occasionTags.split(',').map(t => t.trim()).filter(Boolean),
-        options: { ...form.otherOptions, links, includes, artists, ...(booking ? { booking } : {}) },
+        options: { ...form.otherOptions, links, includes, artists, videos: form.videos.map(url => ({ url })), ...(booking ? { booking } : {}) },
       };
       if (editing) {
         await api.updateServiceItem(editing, body, token());
@@ -190,7 +192,7 @@ export default function VendorItemsPage() {
   }
 
   function startEdit(item: Item) {
-    const { links: _l, includes: _i, artists: _a, ...otherOptions } = item.options ?? {};
+    const { links: _l, includes: _i, artists: _a, videos: _v, ...otherOptions } = item.options ?? {};
     // Keep options.booking in otherOptions for non-singer listings (not edited here); singer form owns it.
     if (isSinger) delete (otherOptions as any).booking;
     const raw = item.options?.booking;
@@ -208,6 +210,7 @@ export default function VendorItemsPage() {
     setForm({
       title: item.title,
       photos: itemPhotos(item).slice(0, MAX_ITEM_PHOTOS),
+      videos: readVideos(item.options).map(v => v.url),
       descriptionMd: item.descriptionMd ?? '',
       basePriceRupees: String(item.basePricePaise / 100),
       leadTimeHours: item.leadTimeHours ? String(item.leadTimeHours) : '',
@@ -250,6 +253,14 @@ export default function VendorItemsPage() {
             </label>
             <PhotoGallery photos={form.photos} onChange={p => set('photos', p)} onBusy={setUploading}
               onAppend={urls => setForm(s => ({ ...s, photos: [...s.photos, ...urls].slice(0, MAX_ITEM_PHOTOS) }))} />
+          </div>
+
+          <div>
+            <label className="block text-sm font-medium text-gray-800 mb-1">
+              Videos <span className="font-normal text-gray-500">({form.videos.length}/{MAX_ITEM_VIDEOS} · optional — upload clips of your work straight from your phone)</span>
+            </label>
+            <VideoUploader videos={form.videos} onBusy={setUploading}
+              onChange={fn => setForm(s => ({ ...s, videos: fn(s.videos) }))} />
           </div>
 
           <div>
@@ -297,7 +308,7 @@ export default function VendorItemsPage() {
 
           <div>
             <label className="block text-sm font-medium text-gray-800 mb-1">
-              Social &amp; video links <span className="font-normal text-gray-500">(optional — show customers your past work)</span>
+              Social &amp; video links <span className="font-normal text-gray-500">(optional — or upload videos above if you don&apos;t have these)</span>
             </label>
             <LinksEditor links={form.links} onChange={l => set('links', l)} />
           </div>
@@ -314,7 +325,7 @@ export default function VendorItemsPage() {
           )}
           <button onClick={save} disabled={saving || uploading}
             className="px-5 py-2 rounded-xl bg-orange-500 hover:bg-orange-600 text-white text-sm font-semibold disabled:opacity-50">
-            {saving ? 'Saving…' : uploading ? 'Uploading photos…' : editing ? 'Save changes' : 'Add item'}
+            {saving ? 'Saving…' : uploading ? 'Uploading…' : editing ? 'Save changes' : 'Add item'}
           </button>
         </div>
       </div>
@@ -331,6 +342,7 @@ export default function VendorItemsPage() {
         {items.map(item => {
           const photos = itemPhotos(item);
           const links = readLinks(item.options);
+          const videos = readVideos(item.options);
           const lineup = lineupSummary(readArtists(item.options), 3);
           return (
             <div key={item.id} className="bg-white border border-gray-200 rounded-xl p-4 flex items-start gap-3">
@@ -353,6 +365,9 @@ export default function VendorItemsPage() {
                 {lineup && <p className="text-xs text-gray-600 mt-0.5 truncate">🎤 {lineup}</p>}
                 {links.length > 0 && (
                   <p className="text-xs text-gray-500 mt-0.5">{links.map(l => LINK_META[l.type].icon).join(' ')} {links.length} link{links.length > 1 ? 's' : ''}</p>
+                )}
+                {videos.length > 0 && (
+                  <p className="text-xs text-gray-500 mt-0.5">🎬 {videos.length} video{videos.length > 1 ? 's' : ''}</p>
                 )}
                 {item.status === 'PAUSED' && <span className="text-[11px] text-yellow-700">⏸ Paused (not visible to customers)</span>}
               </div>
@@ -452,6 +467,69 @@ function PhotoGallery({ photos, onChange, onAppend, onBusy }: {
         )}
       </div>
       <p className="text-[11px] text-gray-500 mt-1">JPG / PNG, under 10 MB each. ★ makes a photo the cover.</p>
+      {err && <p className="text-xs text-red-500 mt-1">{err}</p>}
+    </div>
+  );
+}
+
+/** Video uploader: up to MAX_ITEM_VIDEOS clips, one at a time with a progress bar. */
+function VideoUploader({ videos, onChange, onBusy }: {
+  videos: string[];
+  onChange: (fn: (prev: string[]) => string[]) => void;
+  onBusy: (b: boolean) => void;
+}) {
+  const [progress, setProgress] = useState<number | null>(null);
+  const [err, setErr] = useState<string | null>(null);
+
+  async function pick(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    if (!VIDEO_TYPES.includes(file.type)) { setErr(`${file.name}: please pick an MP4, MOV or WebM video`); return; }
+    if (file.size > MAX_VIDEO_MB * 1024 * 1024) {
+      setErr(`${file.name} is ${Math.round(file.size / 1024 / 1024)} MB — the limit is ${MAX_VIDEO_MB} MB. Trim it or record a shorter clip.`);
+      return;
+    }
+    setErr(null); setProgress(0); onBusy(true);
+    try {
+      const t = (typeof window !== 'undefined' ? localStorage.getItem('access_token') : '') || '';
+      const url = await api.uploadGenericFileWithProgress(file, 'service-items', t, setProgress);
+      onChange(prev => [...prev, url].slice(0, MAX_ITEM_VIDEOS));
+    } catch (ex: any) {
+      setErr(ex?.message || 'Upload failed');
+    } finally {
+      setProgress(null); onBusy(false);
+    }
+  }
+
+  return (
+    <div>
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+        {videos.map((url, i) => (
+          <div key={url} className="relative rounded-lg overflow-hidden border border-gray-200 bg-black">
+            <video src={url} controls preload="metadata" playsInline className="w-full aspect-video object-contain" />
+            <button type="button" onClick={() => onChange(prev => prev.filter((_, j) => j !== i))}
+              className="absolute top-1 right-1 w-7 h-7 rounded-full bg-black/60 text-white text-xs hover:bg-red-600" aria-label="Remove video">✕</button>
+          </div>
+        ))}
+        {progress !== null && (
+          <div className="aspect-video rounded-lg border border-dashed border-orange-300 bg-orange-50 flex flex-col items-center justify-center gap-2 px-4">
+            <span className="text-xs text-orange-700 font-semibold">Uploading… {progress}%</span>
+            <div className="w-full h-1.5 bg-orange-100 rounded-full overflow-hidden">
+              <div className="h-full bg-orange-500 transition-all" style={{ width: `${progress}%` }} />
+            </div>
+          </div>
+        )}
+        {videos.length < MAX_ITEM_VIDEOS && progress === null && (
+          <label className="aspect-video flex flex-col items-center justify-center cursor-pointer border-2 border-dashed border-gray-300 rounded-lg hover:border-orange-400 hover:bg-orange-50/40 transition text-center px-2">
+            <span className="text-xl">🎬</span>
+            <span className="text-[11px] font-semibold text-gray-700">{videos.length ? 'Add another video' : 'Upload a video'}</span>
+            <span className="text-[10px] text-gray-500">MP4 / MOV, up to {MAX_VIDEO_MB} MB</span>
+            <input type="file" accept="video/mp4,video/quicktime,video/webm" className="hidden" onChange={pick} />
+          </label>
+        )}
+      </div>
+      <p className="text-[11px] text-gray-500 mt-1">Short clips (under a minute) work best. Keep your phone horizontal for performances.</p>
       {err && <p className="text-xs text-red-500 mt-1">{err}</p>}
     </div>
   );

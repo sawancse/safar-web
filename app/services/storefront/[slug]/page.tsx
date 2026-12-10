@@ -6,7 +6,8 @@ import Link from 'next/link';
 import { api } from '@/lib/api';
 import { readCart, writeCart, MAX_QTY, rupees, type StorefrontCart } from '@/lib/storefront-cart';
 import { carRateLine, type RateCard } from '@/lib/driver-rates';
-import { LINK_META, STANDARD_GENRES, bookingConfig, initials, itemPhotos, lineupSummary, readArtists, readIncludes, readLinks } from '@/lib/item-extras';
+import StorefrontSuggestions from '@/components/StorefrontSuggestions';
+import { LINK_META, STANDARD_GENRES, bookingConfig, initials, itemPhotos, lineupSummary, readArtists, readIncludes, readLinks, readVideos } from '@/lib/item-extras';
 
 type Listing = {
   id: string;
@@ -162,6 +163,7 @@ function ItemDetail({ item, isRental, serviceType, onClose, footer }: {
   const links = readLinks(item.options);
   const includes = readIncludes(item.options);
   const artists = readArtists(item.options);
+  const videos = readVideos(item.options);
   const [idx, setIdx] = useState(0);
   const go = (d: number) => setIdx(i => (photos.length ? (i + d + photos.length) % photos.length : 0));
 
@@ -226,6 +228,19 @@ function ItemDetail({ item, isRental, serviceType, onClose, footer }: {
 
           {item.descriptionMd && (
             <p className="mt-3 text-sm text-gray-700 whitespace-pre-wrap leading-relaxed">{item.descriptionMd}</p>
+          )}
+
+          {videos.length > 0 && (
+            <div className="mt-5">
+              <p className="text-sm font-semibold text-gray-900 mb-2">Videos</p>
+              <div className="space-y-3">
+                {videos.map((v, i) => (
+                  <video key={v.url} src={v.url} controls preload="metadata" playsInline
+                    aria-label={`${item.title} — video ${i + 1}`}
+                    className="w-full max-h-[60vh] rounded-xl bg-black" />
+                ))}
+              </div>
+            </div>
           )}
 
           {artists.length > 0 && (
@@ -358,7 +373,11 @@ export default function StorefrontPage() {
         if (cancelled) return;
         setListing(l);
         const items = await api.getServiceListingItems(l.id).catch(() => []);
-        if (!cancelled) setItems(items || []);
+        if (cancelled) return;
+        setItems(items || []);
+        // ?item=<id> (from "You may also like" on another storefront) opens that item.
+        const wanted = new URLSearchParams(window.location.search).get('item');
+        setOpenItemId(wanted && (items || []).some((i: Item) => i.id === wanted) ? wanted : null);
         const rv = await api.getServiceListingReviews(l.id).catch(() => []);
         if (!cancelled) setReviews(rv || []);
       } catch (e: any) {
@@ -483,6 +502,7 @@ export default function StorefrontPage() {
               const photos = itemPhotos(item);
               const links = readLinks(item.options);
               const artists = readArtists(item.options);
+              const videoCount = readVideos(item.options).length;
               return (
               <div key={item.id} id={`item-${item.id}`} className="bg-white border border-gray-200 rounded-2xl overflow-hidden hover:shadow-md transition">
                 {photos[0] && (
@@ -492,8 +512,10 @@ export default function StorefrontPage() {
                       className="w-full h-full object-cover"
                       onError={e => { (e.currentTarget as HTMLImageElement).style.display = 'none'; }}
                     />
-                    {photos.length > 1 && (
-                      <span className="absolute bottom-2 right-2 text-[11px] font-semibold bg-black/60 text-white px-2 py-0.5 rounded-full">📷 {photos.length}</span>
+                    {(photos.length > 1 || videoCount > 0) && (
+                      <span className="absolute bottom-2 right-2 text-[11px] font-semibold bg-black/60 text-white px-2 py-0.5 rounded-full">
+                        {photos.length > 1 && `📷 ${photos.length}`}{photos.length > 1 && videoCount > 0 && ' · '}{videoCount > 0 && `🎬 ${videoCount}`}
+                      </span>
                     )}
                   </button>
                 )}
@@ -622,6 +644,8 @@ export default function StorefrontPage() {
           </div>
         )}
       </section>
+
+      <StorefrontSuggestions current={listing} />
 
       {cartCount > 0 && (
         <div className="fixed inset-x-0 bottom-0 z-40 border-t border-gray-200 bg-white/95 backdrop-blur">
