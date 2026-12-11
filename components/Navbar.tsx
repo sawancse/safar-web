@@ -7,6 +7,7 @@ import { useTranslation } from '@/lib/i18n';
 import { api } from '@/lib/api';
 import LanguageSelector from './LanguageSelector';
 import Logo from './Logo';
+import NotificationBell from './NotificationBell';
 
 export default function Navbar() {
   const pathname = usePathname();
@@ -31,11 +32,17 @@ export default function Navbar() {
     setUserName(name);
     setUserAvatar(avatar);
 
-    if (token) {
-      api.getUnreadCount(token)
+    if (!token) return;
+    const refresh = () => {
+      if (document.visibilityState === 'hidden') return;
+      api.getUnreadCount(localStorage.getItem('access_token') || token)
         .then(res => setUnreadCount(res?.count ?? 0))
         .catch(() => setUnreadCount(0));
-    }
+    };
+    refresh();
+    // Keep the unread-messages badge live while the page stays open.
+    const timer = setInterval(refresh, 30_000);
+    return () => clearInterval(timer);
   }, [pathname]);
 
   useEffect(() => {
@@ -95,6 +102,7 @@ export default function Navbar() {
   const TRAVELLER_MENU = [
     { href: '/dashboard/account', icon: '\u{1F464}', label: 'Account' },
     { href: '/messages', icon: '\u{1F4AC}', label: 'Messages', badge: unreadCount },
+    { href: '/notifications', icon: '\u{1F514}', label: 'Notifications' },
     { href: '/dashboard', icon: '\u{1F9F3}', label: 'Bookings & Trips' },
     { href: '/flights', icon: '\u{2708}', label: 'Flights' },
     { href: '/dashboard/flights', icon: '\u{1F6EB}', label: 'My Flights' },
@@ -111,6 +119,7 @@ export default function Navbar() {
   const HOST_MENU = [
     { href: '/host', icon: '\u{1F4CA}', label: 'Dashboard' },
     { href: '/messages', icon: '\u{1F4AC}', label: 'Messages', badge: unreadCount },
+    { href: '/notifications', icon: '\u{1F514}', label: 'Notifications' },
     { href: '/host?tab=listings', icon: '\u{1F3E0}', label: 'Listings' },
     { href: '/host?tab=bookings', icon: '\u{1F4C5}', label: 'Reservations' },
     { href: '/host?tab=earnings', icon: '\u{1F4B0}', label: 'Earnings' },
@@ -290,6 +299,9 @@ export default function Navbar() {
             </Link>
           )}
 
+          {/* Notifications bell */}
+          {isLoggedIn && <NotificationBell dark={isInHostMode} />}
+
           <LanguageSelector />
 
           {isLoggedIn ? (
@@ -424,6 +436,7 @@ export default function Navbar() {
               Services
             </Link>
           )}
+          {isLoggedIn && <NotificationBell dark={isInHostMode} compact />}
           <button
             className="p-2 rounded-lg hover:bg-white/10"
             onClick={() => setMenuOpen(!menuOpen)}

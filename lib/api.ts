@@ -235,6 +235,17 @@ async function apiUpload<T>(path: string, formData: FormData): Promise<T> {
   return text ? JSON.parse(text) : (undefined as T);
 }
 
+export type AppNotification = {
+  id: string;
+  title: string;
+  body: string;
+  type: string;
+  referenceId?: string | null;
+  referenceType?: string | null;
+  read: boolean;
+  createdAt: string;
+};
+
 export type InsuranceAddOn = { code: string; label: string; premiumPaise: number };
 export type InsurancePlan = {
   quoteId: string;
@@ -1553,6 +1564,30 @@ export const api = {
 
   getUnreadCount: (token: string) =>
     apiFetch<{ count: number }>('/api/v1/messages/unread-count', {
+      headers: { Authorization: `Bearer ${token}` },
+    }),
+
+  // ── In-app notifications (notification-service) ──
+  getNotifications: (token: string, page = 0, size = 20) =>
+    apiFetch<{ content: AppNotification[]; last: boolean; totalElements: number }>(
+      `/api/v1/notifications?page=${page}&size=${size}`,
+      { headers: { Authorization: `Bearer ${token}` } },
+    ),
+
+  getNotificationUnreadCount: (token: string) =>
+    apiFetch<{ count: number }>('/api/v1/notifications/unread-count', {
+      headers: { Authorization: `Bearer ${token}` },
+    }),
+
+  markNotificationRead: (id: string, token: string) =>
+    apiFetch<void>(`/api/v1/notifications/${id}/read`, {
+      method: 'PATCH',
+      headers: { Authorization: `Bearer ${token}` },
+    }),
+
+  markAllNotificationsRead: (token: string) =>
+    apiFetch<void>('/api/v1/notifications/read-all', {
+      method: 'POST',
       headers: { Authorization: `Bearer ${token}` },
     }),
 
