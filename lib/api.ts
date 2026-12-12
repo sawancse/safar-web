@@ -1181,7 +1181,7 @@ export const api = {
       method: 'PUT', body: JSON.stringify(data),
       headers: { Authorization: `Bearer ${token}` },
     }),
-  updateKycDocuments: (data: { aadhaarFrontUrl?: string; aadhaarBackUrl?: string; panUrl?: string; selfieUrl?: string }, token: string) =>
+  updateKycDocuments: (data: { aadhaarFrontUrl?: string; aadhaarBackUrl?: string; panUrl?: string; selfieUrl?: string; faceVideoUrl?: string; faceVideoCode?: string }, token: string) =>
     apiFetch<any>('/api/v1/users/me/kyc/documents', {
       method: 'PUT', body: JSON.stringify(data),
       headers: { Authorization: `Bearer ${token}` },

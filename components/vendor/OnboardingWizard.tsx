@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import type { WizardConfig, WizardField } from '@/lib/vendor-wizard-config';
 import { api } from '@/lib/api';
 import BankDetailsForm, { type BankAccountView } from '@/components/vendor/BankDetailsForm';
+import FaceVideoKyc from '@/components/kyc/FaceVideoKyc';
 
 type Props = { config: WizardConfig };
 
@@ -163,6 +164,20 @@ export default function OnboardingWizard({ config }: Props) {
         </div>
 
         {/* Payout bank account — required before submit; admin verifies it */}
+        {step.key === 'kyc' && (
+          <div className="mt-4">
+            <FaceVideoKyc
+              folder="vendor-kyc"
+              existingUrl={kycByType.FACE_VIDEO?.url}
+              existingCode={kycByType.FACE_VIDEO?.number}
+              onUploaded={(url, code) => uploadKyc(
+                { key: 'face_video', label: 'Face video', type: 'kyc-doc', documentType: 'FACE_VIDEO' } as WizardField,
+                url, code)}
+            />
+            <p className="text-[11px] text-gray-400 mt-1">Optional — vendors with a face video get verified faster.</p>
+          </div>
+        )}
+
         {step.key === 'kyc' && (
           <div className="mt-6 pt-6 border-t border-gray-100">
             <BankDetailsForm compact onSaved={setBank} />

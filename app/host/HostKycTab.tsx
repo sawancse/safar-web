@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import { api } from '@/lib/api';
 import DateField from '@/components/DateField';
+import FaceVideoKyc from '@/components/kyc/FaceVideoKyc';
 
 interface KycData {
   id: string;
@@ -17,6 +18,8 @@ interface KycData {
   aadhaarBackUrl: string | null;
   panUrl: string | null;
   selfieUrl: string | null;
+  faceVideoUrl: string | null;
+  faceVideoCode: string | null;
   addressLine1: string | null;
   city: string | null;
   state: string | null;
@@ -337,7 +340,7 @@ export default function HostKycTab({ token }: { token: string }) {
                 { label: 'Aadhaar Front', key: 'aadhaar-front', url: aadhaarFrontUrl, setUrl: setAadhaarFrontUrl },
                 { label: 'Aadhaar Back', key: 'aadhaar-back', url: aadhaarBackUrl, setUrl: setAadhaarBackUrl },
                 { label: 'PAN Card', key: 'pan-card', url: panUrl, setUrl: setPanUrl },
-                { label: 'Selfie with ID', key: 'selfie', url: selfieUrl, setUrl: setSelfieUrl },
+                { label: 'Selfie with ID (or face video below)', key: 'selfie', url: selfieUrl, setUrl: setSelfieUrl },
               ].map(doc => (
                 <div key={doc.key} className="border rounded-lg p-3">
                   <label className="block text-xs font-medium text-gray-600 mb-2">{doc.label}</label>
@@ -376,6 +379,23 @@ export default function HostKycTab({ token }: { token: string }) {
                   )}
                 </div>
               ))}
+            </div>
+
+            {/* Face video — alternative to the selfie */}
+            <div className="mt-4">
+              <p className="text-xs text-gray-500 mb-2">
+                Instead of a selfie with your ID, you can record a short face video. Either one is enough.
+              </p>
+              <FaceVideoKyc
+                folder="host-kyc"
+                existingUrl={kyc?.faceVideoUrl}
+                existingCode={kyc?.faceVideoCode}
+                disabled={isVerified}
+                onUploaded={async (url, code) => {
+                  const data = await api.updateKycDocuments({ faceVideoUrl: url, faceVideoCode: code }, token);
+                  setKyc(data);
+                }}
+              />
             </div>
           </div>
 
