@@ -3167,6 +3167,17 @@ export const api = {
     apiFetch<any[]>(`/api/v1/services/listings/${id}/kyc-documents`, {
       headers: { Authorization: `Bearer ${token}` },
     }),
+  /** Vendor face video KYC — one per vendor, shared by all their listings. undefined if none. */
+  getMyVendorFaceVideo: (token: string) =>
+    apiFetch<{ documentUrl: string; documentNumber?: string } | undefined>('/api/v1/services/listings/me/face-video', {
+      headers: { Authorization: `Bearer ${token}` },
+    }),
+  uploadMyVendorFaceVideo: (documentUrl: string, documentNumber: string, token: string) =>
+    apiFetch<any>('/api/v1/services/listings/me/face-video', {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ documentUrl, documentNumber }),
+    }),
 
   /* ── Service-leg listings: public browse + items (Sprint 3) ─── */
 

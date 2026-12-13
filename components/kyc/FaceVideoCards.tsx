@@ -42,22 +42,22 @@ export function HostFaceVideoCard() {
   );
 }
 
-/** Vendor face video for one service listing. */
-export function VendorFaceVideoCard({ listingId }: { listingId: string }) {
+/**
+ * Vendor face video — ONE per vendor, shared by all their listings
+ * (services-service GET/POST /listings/me/face-video). Needs at least one listing.
+ */
+export function VendorFaceVideoCard() {
   const [doc, setDoc] = useState<{ url: string; code?: string } | null>(null);
   const [loaded, setLoaded] = useState(false);
 
   useEffect(() => {
     const token = readToken();
     if (!token) { setLoaded(true); return; }
-    api.getServiceListingKyc(listingId, token)
-      .then((docs: any[]) => {
-        const fv = (docs || []).find(d => d.documentType === 'FACE_VIDEO');
-        if (fv) setDoc({ url: fv.documentUrl, code: fv.documentNumber ?? undefined });
-      })
+    api.getMyVendorFaceVideo(token)
+      .then(fv => { if (fv?.documentUrl) setDoc({ url: fv.documentUrl, code: fv.documentNumber ?? undefined }); })
       .catch(() => {})
       .finally(() => setLoaded(true));
-  }, [listingId]);
+  }, []);
 
   if (!loaded) return <p className="text-xs text-gray-400">Loading…</p>;
 
@@ -67,11 +67,7 @@ export function VendorFaceVideoCard({ listingId }: { listingId: string }) {
       existingUrl={doc?.url}
       existingCode={doc?.code}
       onUploaded={async (url, code) => {
-        await api.uploadServiceListingKyc(listingId, {
-          documentType: 'FACE_VIDEO',
-          documentUrl: url,
-          documentNumber: code,
-        }, readToken());
+        await api.uploadMyVendorFaceVideo(url, code, readToken());
         setDoc({ url, code });
       }}
     />

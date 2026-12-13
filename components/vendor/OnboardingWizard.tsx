@@ -24,6 +24,19 @@ export default function OnboardingWizard({ config }: Props) {
   const isLast = stepIdx === config.steps.length - 1;
   const token = () => (typeof window !== 'undefined' ? localStorage.getItem('access_token') : null) || '';
 
+  // Face video is one per vendor — show the one already recorded for another listing.
+  useEffect(() => {
+    const t = token();
+    if (!t) return;
+    api.getMyVendorFaceVideo(t).then(fv => {
+      if (fv?.documentUrl) {
+        setKycByType(prev => prev.FACE_VIDEO ? prev
+          : { ...prev, FACE_VIDEO: { url: fv.documentUrl, number: fv.documentNumber ?? undefined, uploaded: true } });
+      }
+    }).catch(() => {});
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   // ── DRAFT autosave on every step advance ──────────────────
   async function saveDraft(): Promise<string> {
     setSaving(true);

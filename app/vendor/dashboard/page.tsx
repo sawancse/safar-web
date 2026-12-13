@@ -312,6 +312,18 @@ export default function VendorDashboardPage() {
         </div>
       )}
 
+      {/* Face video KYC — one per vendor, covers all listings */}
+      {listings.length > 0 && (
+        <details className="mb-6 bg-white border border-gray-200 rounded-xl p-4">
+          <summary className="cursor-pointer select-none text-sm font-semibold text-gray-800">
+            🎥 Face video verification <span className="text-xs font-normal text-gray-500">· one video covers all your listings</span>
+          </summary>
+          <div className="mt-3">
+            <VendorFaceVideoCard />
+          </div>
+        </details>
+      )}
+
       {justSubmitted && (
         <div className="mb-6 bg-green-50 border border-green-200 rounded-xl p-4">
           <p className="text-sm font-semibold text-green-800">✓ Submitted for review</p>
@@ -640,15 +652,6 @@ export default function VendorDashboardPage() {
                     Service area →
                   </Link>
                 </div>
-
-                <details className="mt-3 pt-3 border-t border-gray-100">
-                  <summary className="cursor-pointer select-none text-xs font-semibold text-orange-600">
-                    🎥 Face video verification
-                  </summary>
-                  <div className="mt-3">
-                    <VendorFaceVideoCard listingId={l.id} />
-                  </div>
-                </details>
               </div>
             </div>
           );

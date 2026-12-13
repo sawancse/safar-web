@@ -280,12 +280,15 @@ export default function AccountPage() {
                   </div>
                 )}
 
-                {vendorListings.map(l => (
-                  <div key={l.id} className="mb-6">
-                    <p className="text-sm font-semibold text-gray-800 mb-2">As a vendor: {l.businessName}</p>
-                    <VendorFaceVideoCard listingId={l.id} />
+                {vendorListings.length > 0 && (
+                  <div className="mb-6">
+                    <p className="text-sm font-semibold text-gray-800 mb-2">As a service partner</p>
+                    <VendorFaceVideoCard />
+                    <p className="text-xs text-gray-500 mt-2">
+                      One video covers all your listings: {vendorListings.map(l => l.businessName).join(', ')}.
+                    </p>
                   </div>
-                ))}
+                )}
 
                 {!isHost && vendorListings.length === 0 && (
                   <div className="border rounded-xl p-5 text-sm text-gray-600">
