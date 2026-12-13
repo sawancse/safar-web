@@ -289,6 +289,26 @@ export default function HostKycTab({ token }: { token: string }) {
         </div>
       </div>
 
+      {/* Face video — alternative to the selfie. Kept outside the collapsible
+          steps so it is always visible, even once the ID step is complete. */}
+      {(!isVerified || kyc?.faceVideoUrl) && (
+      <div className="mb-6">
+        <p className="text-xs text-gray-500 mb-2">
+          Verify yourself with a short face video instead of a selfie with your ID. Either one is enough.
+        </p>
+        <FaceVideoKyc
+          folder="host-kyc"
+          existingUrl={kyc?.faceVideoUrl}
+          existingCode={kyc?.faceVideoCode}
+          disabled={isVerified}
+          onUploaded={async (url, code) => {
+            const data = await api.updateKycDocuments({ faceVideoUrl: url, faceVideoCode: code }, token);
+            setKyc(data);
+          }}
+        />
+      </div>
+      )}
+
       {/* Steps */}
       <div className="space-y-4">
         {/* Step 1: Identity */}
@@ -380,23 +400,9 @@ export default function HostKycTab({ token }: { token: string }) {
                 </div>
               ))}
             </div>
-
-            {/* Face video — alternative to the selfie */}
-            <div className="mt-4">
-              <p className="text-xs text-gray-500 mb-2">
-                Instead of a selfie with your ID, you can record a short face video. Either one is enough.
-              </p>
-              <FaceVideoKyc
-                folder="host-kyc"
-                existingUrl={kyc?.faceVideoUrl}
-                existingCode={kyc?.faceVideoCode}
-                disabled={isVerified}
-                onUploaded={async (url, code) => {
-                  const data = await api.updateKycDocuments({ faceVideoUrl: url, faceVideoCode: code }, token);
-                  setKyc(data);
-                }}
-              />
-            </div>
+            <p className="text-xs text-gray-500 mt-3">
+              No selfie? Record a face video instead (see &ldquo;Face video verification&rdquo; above).
+            </p>
           </div>
 
           {!isVerified && !identityDone && (
