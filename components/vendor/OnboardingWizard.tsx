@@ -52,7 +52,11 @@ export default function OnboardingWizard({ config }: Props) {
       };
 
       if (!listingId) {
-        const created: any = await api.createServiceListing(payload, token());
+        // Vendors who came from a BD invite link: tie the listing to the invite so the
+        // admin lead queue can see them start, submit and get approved.
+        const invite = typeof window !== 'undefined' ? sessionStorage.getItem('safar_vendor_invite_token') : null;
+        const created: any = await api.createServiceListing(payload, token(), invite);
+        if (invite) sessionStorage.removeItem('safar_vendor_invite_token');
         setListingId(created.id);
         return created.id;
       } else {

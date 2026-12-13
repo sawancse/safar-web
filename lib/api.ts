@@ -3140,8 +3140,8 @@ export const api = {
 
   /* ── Service-leg listings (vendor self-onboarding) ─────────── */
 
-  createServiceListing: (body: any, token: string) =>
-    apiFetch<any>('/api/v1/services/listings', {
+  createServiceListing: (body: any, token: string, inviteToken?: string | null) =>
+    apiFetch<any>(`/api/v1/services/listings${inviteToken ? `?invite=${encodeURIComponent(inviteToken)}` : ''}`, {
       method: 'POST',
       headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
       body: JSON.stringify(body),
