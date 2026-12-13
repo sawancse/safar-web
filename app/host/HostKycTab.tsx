@@ -357,7 +357,10 @@ export default function HostKycTab({ token }: { token: string }) {
                 { label: 'Aadhaar Front', key: 'aadhaar-front', url: aadhaarFrontUrl, setUrl: setAadhaarFrontUrl },
                 { label: 'Aadhaar Back', key: 'aadhaar-back', url: aadhaarBackUrl, setUrl: setAadhaarBackUrl },
                 { label: 'PAN Card', key: 'pan-card', url: panUrl, setUrl: setPanUrl },
-                { label: 'Selfie with ID (or face video below)', key: 'selfie', url: selfieUrl, setUrl: setSelfieUrl },
+                // The selfie is only needed when there is no face video — hide it once a video is recorded
+                ...(kyc?.faceVideoUrl && !selfieUrl ? [] : [
+                  { label: 'Selfie with ID (or a face video, above)', key: 'selfie', url: selfieUrl, setUrl: setSelfieUrl },
+                ]),
               ].map(doc => (
                 <div key={doc.key} className="border rounded-lg p-3">
                   <label className="block text-xs font-medium text-gray-600 mb-2">{doc.label}</label>
@@ -397,9 +400,15 @@ export default function HostKycTab({ token }: { token: string }) {
                 </div>
               ))}
             </div>
-            <p className="text-xs text-gray-500 mt-3">
-              No selfie? Record a face video instead (see &ldquo;Face video verification&rdquo; above).
-            </p>
+            {kyc?.faceVideoUrl ? (
+              <p className="text-xs text-green-600 mt-3">
+                ✓ Face video recorded, so no selfie with ID is needed.
+              </p>
+            ) : (
+              <p className="text-xs text-gray-500 mt-3">
+                No selfie? Record a face video instead (see &ldquo;Face video verification&rdquo; above).
+              </p>
+            )}
           </div>
 
           {!isVerified && !identityDone && (
