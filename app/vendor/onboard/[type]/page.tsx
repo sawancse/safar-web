@@ -23,6 +23,8 @@ export default function VendorOnboardPage() {
     'staff-hire': 'STAFF_HIRE',
     'appliance-rental': 'APPLIANCE_RENTAL',
     'driver-hire': 'DRIVER_HIRE',
+    venue: 'VENUE',
+    venues: 'VENUE',
   };
 
   const slug = String(params?.type ?? '').toLowerCase();

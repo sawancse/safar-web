@@ -6,6 +6,7 @@ import Link from 'next/link';
 import { api } from '@/lib/api';
 import { formatPaise, formatDate, formatDateTime } from '@/lib/utils';
 import { driverHeading } from '@/lib/driver-hire';
+import { venueHeading } from '@/lib/venue';
 
 const STATUS_COLORS: Record<string, string> = {
   PENDING_PAYMENT: 'bg-amber-100 text-amber-700',
@@ -77,6 +78,7 @@ function eventServiceLabel(e: any): string {
         }
         case 'APPLIANCE_RENTAL': return 'Appliance Rental';
         case 'DRIVER_HIRE':      return driverHeading(md);
+        case 'VENUE':            return venueHeading(md);
       }
     } catch { /* fall through */ }
   }

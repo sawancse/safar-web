@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState, useRef } from 'react';
+import { venueRows } from '@/lib/venue';
 import { useParams, useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { api } from '@/lib/api';
@@ -26,6 +27,7 @@ const SERVICE_LABELS: Record<string, { label: string; emoji: string }> = {
   LIVE_MUSIC:       { label: 'Live Music',     emoji: '🎤' },
   STAFF_HIRE:       { label: 'Staff Hire',     emoji: '🧑‍🍳' },
   DRIVER_HIRE:      { label: 'Driver',         emoji: '🚗' },
+  VENUE:            { label: 'Venue',          emoji: '🏛️' },
   APPLIANCE_RENTAL: { label: 'Appliance',      emoji: '📦' },
 };
 
@@ -102,6 +104,20 @@ function MenuDescription({ raw }: { raw: string }) {
   let md: any;
   try { md = JSON.parse(raw); } catch { return null; }
   if (!md || typeof md !== 'object') return null;
+
+  if (md.type === 'VENUE') {
+    const rows = venueRows(md);
+    return (
+      <dl className="mt-3 grid grid-cols-[auto,1fr] gap-x-4 gap-y-1.5 text-sm">
+        {rows.map(([k, v]) => (
+          <div key={k} className="contents">
+            <dt className="text-gray-500">{k}</dt>
+            <dd className="text-gray-800 font-medium">{v}</dd>
+          </div>
+        ))}
+      </dl>
+    );
+  }
 
   const photo: string | undefined =
     md.decorPhotoUrl || md.pujaPhotoUrl || md.cakePhotoUrl;

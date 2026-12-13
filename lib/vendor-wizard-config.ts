@@ -463,6 +463,82 @@ export const WIZARD_CONFIGS: Record<string, WizardConfig> = {
     ],
   },
 
+  // ────────────────── VENUE ───────────────────────────────
+  VENUE: {
+    serviceType: 'VENUE',
+    displayName: 'Wedding & Event Venue',
+    hero: { emoji: '🏛️', tagline: 'List your banquet hall, lawn or resort: per-plate menus, dates by lunch / dinner' },
+    pricingPattern: 'PER_UNIT_TIERED',
+    calendarMode: 'SLOT_GRAIN',
+    defaultLeadTimeHours: 72,
+    requiredKyc: ['AADHAAR', 'PAN'],
+    steps: [
+      { key: 'business', title: 'About your venue', fields: COMMON_BUSINESS_FIELDS },
+      {
+        key: 'venue',
+        title: 'Venue details',
+        description: 'After approval, set your menu packages (per plate), venue rental, guest limits and halls from your vendor dashboard.',
+        fields: [
+          {
+            key: 'venueType', label: 'Type of venue', type: 'select', target: 'typeAttributes', required: true,
+            options: [
+              { value: 'BANQUET_HALL',      label: 'Banquet hall' },
+              { value: 'LAWN',              label: 'Lawn / open ground' },
+              { value: 'RESORT',            label: 'Resort' },
+              { value: 'HOTEL',             label: 'Hotel' },
+              { value: 'FARMHOUSE',         label: 'Farmhouse' },
+              { value: 'KALYANA_MANDAPAM',  label: 'Kalyana mandapam / marriage hall' },
+              { value: 'HERITAGE',          label: 'Heritage / palace' },
+              { value: 'ROOFTOP',           label: 'Rooftop' },
+              { value: 'CONVENTION_CENTRE', label: 'Convention centre' },
+            ],
+          },
+          { key: 'locality', label: 'Locality / area', type: 'text', target: 'typeAttributes', required: true, placeholder: 'Gachibowli' },
+          { key: 'address',  label: 'Full address',    type: 'textarea', target: 'typeAttributes', required: true },
+          { key: 'roomsCount',      label: 'Guest rooms on site', type: 'number', target: 'typeAttributes', placeholder: '0' },
+          { key: 'parkingCapacity', label: 'Parking (cars)',      type: 'number', target: 'typeAttributes', placeholder: '100' },
+          { key: 'outsideCateringAllowed', label: 'Outside caterers allowed?', type: 'boolean', target: 'typeAttributes' },
+          { key: 'outsideDecorAllowed',    label: 'Outside decorators allowed?', type: 'boolean', target: 'typeAttributes' },
+          { key: 'alcoholAllowed',         label: 'Alcohol allowed?',            type: 'boolean', target: 'typeAttributes' },
+          { key: 'djAllowed',              label: 'DJ / music allowed?',         type: 'boolean', target: 'typeAttributes' },
+          { key: 'lateNightAllowed',       label: 'Events past 10 pm allowed?',  type: 'boolean', target: 'typeAttributes' },
+          {
+            key: 'amenities', label: 'Amenities', type: 'multiselect', target: 'typeAttributes',
+            options: [
+              { value: 'AC',           label: 'Air-conditioned' },
+              { value: 'BRIDAL_ROOM',  label: 'Bridal / changing room' },
+              { value: 'POWER_BACKUP', label: 'Power backup' },
+              { value: 'VALET',        label: 'Valet parking' },
+              { value: 'STAGE',        label: 'Stage' },
+              { value: 'POOL',         label: 'Pool' },
+              { value: 'WHEELCHAIR',   label: 'Wheelchair access' },
+              { value: 'HAVAN_SPACE',  label: 'Space for havan / mandap' },
+            ],
+          },
+        ],
+      },
+      {
+        key: 'coverage',
+        title: 'Location',
+        fields: [
+          { key: 'homeCity',    label: 'City',    type: 'text', required: true, placeholder: 'Hyderabad' },
+          { key: 'homePincode', label: 'Pincode', type: 'text', required: true },
+        ],
+      },
+      {
+        key: 'kyc',
+        title: 'KYC documents',
+        description: 'ID of the owner or manager. Add GST, and FSSAI if you run in-house catering.',
+        fields: [
+          { key: 'aadhaar', label: 'Aadhaar', type: 'kyc-doc', documentType: 'AADHAAR', required: true },
+          { key: 'pan',     label: 'PAN',     type: 'kyc-doc', documentType: 'PAN',     required: true },
+          { key: 'gst',     label: 'GST (if applicable)',   type: 'kyc-doc', documentType: 'GST' },
+          { key: 'fssai',   label: 'FSSAI (in-house catering)', type: 'kyc-doc', documentType: 'FSSAI' },
+        ],
+      },
+    ],
+  },
+
   // ────────────────── APPLIANCE_RENTAL ──────────────────────
   APPLIANCE_RENTAL: {
     serviceType: 'APPLIANCE_RENTAL',

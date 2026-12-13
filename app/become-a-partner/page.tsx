@@ -80,6 +80,15 @@ const VERTICALS: Vertical[] = [
     cta: 'Register as a driver partner',
     badge: 'New',
   },
+  {
+    emoji: '🏛️',
+    title: 'Wedding & Event Venue',
+    tagline: 'Banquet halls, lawns, resorts and mandapams. Publish per-plate menus and take bookings by date',
+    earnings: '₹1 – ₹25 lakh / event',
+    href: '/vendor/onboard/venue',
+    cta: 'List your venue',
+    badge: 'New',
+  },
 ];
 
 const HOW_IT_WORKS = [

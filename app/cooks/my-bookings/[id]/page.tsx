@@ -8,6 +8,7 @@ import { formatPaise } from '@/lib/utils';
 import PeopleAlsoBooked from '@/components/PeopleAlsoBooked';
 import StorefrontBookedItems, { storefrontLines, storefrontRequestInfo } from '@/components/StorefrontBookedItems';
 import { driverRows } from '@/lib/driver-hire';
+import { venueRows } from '@/lib/venue';
 import DriverTripPanel from '@/components/vendor/DriverTripPanel';
 import type { ChatMessage } from '@/types';
 
@@ -286,7 +287,7 @@ export default function ChefBookingDetailPage() {
           const isServiceBooking = (() => {
             try {
               const t = booking.menuDescription ? JSON.parse(booking.menuDescription)?.type : null;
-              return ['LIVE_MUSIC', 'EVENT_DECOR', 'DESIGNER_CAKE', 'CAKE_DESIGNER', 'PANDIT_PUJA', 'STAFF_HIRE', 'APPLIANCE_RENTAL', 'DRIVER_HIRE'].includes(t);
+              return ['LIVE_MUSIC', 'EVENT_DECOR', 'DESIGNER_CAKE', 'CAKE_DESIGNER', 'PANDIT_PUJA', 'STAFF_HIRE', 'APPLIANCE_RENTAL', 'DRIVER_HIRE', 'VENUE'].includes(t);
             } catch { return false; }
           })();
           const visibleTabs = TABS
@@ -490,6 +491,11 @@ function ServiceBookingDetails({ md }: { md: any }) {
       rows.push(['Delivery',    md.deliveryDate]);
       rows.push(['Pickup',      md.pickupDate]);
       break;
+    case 'VENUE':
+      title = 'Venue Booking'; icon = '🏛️';
+      for (const r of venueRows(md)) rows.push(r);
+      if (md.quote?.note) rows.push(['Note from the venue', md.quote.note]);
+      break;
     case 'DRIVER_HIRE':
       title = 'Driver Details'; icon = '🚗';
       for (const r of driverRows(md)) rows.push(r);
@@ -609,7 +615,7 @@ function IngredientsTab({ menuItems, shoppingList, guests, menuName, menuDescrip
   // instead of the empty cooking-themed sections.
   let parsedMd: any = null;
   try { if (menuDescription) parsedMd = JSON.parse(menuDescription); } catch {}
-  const SERVICE_TYPES = new Set(['LIVE_MUSIC', 'EVENT_DECOR', 'DESIGNER_CAKE', 'CAKE_DESIGNER', 'PANDIT_PUJA', 'STAFF_HIRE', 'APPLIANCE_RENTAL', 'DRIVER_HIRE']);
+  const SERVICE_TYPES = new Set(['LIVE_MUSIC', 'EVENT_DECOR', 'DESIGNER_CAKE', 'CAKE_DESIGNER', 'PANDIT_PUJA', 'STAFF_HIRE', 'APPLIANCE_RENTAL', 'DRIVER_HIRE', 'VENUE']);
   if (parsedMd?.type && SERVICE_TYPES.has(parsedMd.type)) {
     return <ServiceBookingDetails md={parsedMd} />;
   }
@@ -857,6 +863,7 @@ function partnerNounFromBooking(booking: any): string {
       case 'STAFF_HIRE':       return 'staffing partner';
       case 'APPLIANCE_RENTAL': return 'rental partner';
       case 'DRIVER_HIRE':      return 'driver';
+      case 'VENUE':            return 'venue';
       case 'COOK':
       case 'CHEF':             return 'cook';
       default:                  return 'cook';
@@ -1248,6 +1255,7 @@ function TrackingPanel({ bookingId, booking, bookingKind, chef, onBookingUpdated
           case 'STAFF_HIRE':       return { label: 'On duty',    icon: '🧑‍🍳' };
           case 'APPLIANCE_RENTAL': return { label: 'In use',     icon: '🍳' };
           case 'DRIVER_HIRE':      return { label: 'On the road', icon: '🚗' };
+          case 'VENUE':            return { label: 'Event on',    icon: '🏛️' };
         }
       } catch { /* ignore */ }
     }
@@ -1281,6 +1289,7 @@ function TrackingPanel({ bookingId, booking, bookingKind, chef, onBookingUpdated
           case 'STAFF_HIRE':       return 'The team';
           case 'APPLIANCE_RENTAL': return 'The team';
           case 'DRIVER_HIRE':      return 'Your driver';
+          case 'VENUE':            return 'The venue';
         }
       } catch { /* ignore */ }
     }

@@ -2474,11 +2474,36 @@ export const api = {
 
   setServiceListingAvailability: (
     listingId: string, dates: string[], status: string, notes: string | undefined, token: string,
+    session?: 'LUNCH' | 'DINNER' | 'FULL_DAY',   // venues only; omit = the whole day
   ) =>
     apiFetch<any[]>(`/api/v1/services/listings/${listingId}/availability`, {
       method: 'PUT',
       headers: { Authorization: `Bearer ${token}` },
-      body: JSON.stringify({ dates, status, notes }),
+      body: JSON.stringify({ dates, status, notes, ...(session ? { session } : {}) }),
+    }),
+
+  /** Public venue calendar: dates that aren't fully open → { date, sessions: { LUNCH: 'BOOKED' | 'BLACKOUT' | 'HIGH_DEMAND' | 'AVAILABLE', … } } */
+  getVenueCalendar: (listingId: string, from: string, to: string) =>
+    apiFetch<{ date: string; sessions: Record<string, string> }[]>(
+      `/api/v1/services/listings/${listingId}/venue-calendar?from=${from}&to=${to}`),
+
+  /** Venue: replace the whole rate card (sessions, rental, guest limits, menu packages, spaces). */
+  setVenuePricing: (listingId: string, pricing: any, token: string) =>
+    apiFetch<any>(`/api/v1/services/listings/${listingId}/venue-pricing`, {
+      method: 'PUT',
+      headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify(pricing),
+    }),
+
+  /** Customer asks a venue for a date + session (priced per plate server-side; the venue confirms first). */
+  bookVenue: (listingId: string, body: {
+    date: string; session: string; guests: number; packageId?: string | null; occasion: string;
+    customerName: string; customerPhone: string; customerEmail?: string; notes?: string;
+  }, token: string) =>
+    apiFetch<any>(`/api/v1/services/listings/${listingId}/venue-book`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
     }),
 
   getMyEventBookings: (token: string) =>

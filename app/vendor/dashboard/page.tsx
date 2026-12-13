@@ -74,6 +74,7 @@ const SERVICE_LABELS: Record<string, { label: string; emoji: string }> = {
   LIVE_MUSIC:       { label: 'Live Music',     emoji: '🎤' },
   STAFF_HIRE:       { label: 'Staff Hire',     emoji: '🧑‍🍳' },
   DRIVER_HIRE:      { label: 'Driver',         emoji: '🚗' },
+  VENUE:            { label: 'Venue',          emoji: '🏛️' },
   APPLIANCE_RENTAL: { label: 'Appliance',      emoji: '📦' },
 };
 
@@ -632,7 +633,12 @@ export default function VendorDashboardPage() {
                     className="text-xs text-orange-600 hover:underline font-medium">
                     Storefront profile →
                   </Link>
-                  {l.serviceType === 'DRIVER_HIRE' ? (
+                  {l.serviceType === 'VENUE' ? (
+                    <Link href={`/vendor/listings/${l.id}/venue`}
+                      className="text-xs text-orange-600 hover:underline font-semibold">
+                      {(l as any).venue?.pricing ? 'Menus & pricing →' : 'Set menus & pricing →'}
+                    </Link>
+                  ) : l.serviceType === 'DRIVER_HIRE' ? (
                     <Link href={`/vendor/listings/${l.id}/rates`}
                       className="text-xs text-orange-600 hover:underline font-semibold">
                       {l.driverRates ? 'Your rates →' : 'Set your rates →'}

@@ -333,7 +333,7 @@ function ItemDetail({ item, isRental, serviceType, onClose, footer }: {
 
 const TYPE_EMOJI: Record<string, string> = {
   CAKE_DESIGNER: '🎂', SINGER: '🎤', PANDIT: '🪔', DECORATOR: '🌸',
-  STAFF_HIRE: '🧑‍🍳', COOK: '👨‍🍳', APPLIANCE_RENTAL: '🍳', DRIVER_HIRE: '🚗',
+  STAFF_HIRE: '🧑‍🍳', COOK: '👨‍🍳', APPLIANCE_RENTAL: '🍳', DRIVER_HIRE: '🚗', VENUE: '🏛️',
 };
 
 const TRUST_BADGE: Record<string, { label: string; class: string }> = {
@@ -371,6 +371,8 @@ export default function StorefrontPage() {
       try {
         const l = await api.getServiceListingBySlug(slug);
         if (cancelled) return;
+        // Venues have their own page (menus, session calendar, date request).
+        if (l?.serviceType === 'VENUE') { window.location.replace(`/services/venues/${l.vendorSlug}`); return; }
         setListing(l);
         const items = await api.getServiceListingItems(l.id).catch(() => []);
         if (cancelled) return;
