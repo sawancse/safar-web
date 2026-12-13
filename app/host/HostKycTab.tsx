@@ -20,6 +20,8 @@ interface KycData {
   selfieUrl: string | null;
   faceVideoUrl: string | null;
   faceVideoCode: string | null;
+  faceVideoStatus?: string | null;
+  faceVideoRejectReason?: string | null;
   addressLine1: string | null;
   city: string | null;
   state: string | null;
@@ -91,6 +93,8 @@ function StepCard({ step, title, desc, done, active, children }: {
 
 export default function HostKycTab({ token }: { token: string }) {
   const [kyc, setKyc] = useState<KycData | null>(null);
+  // A rejected face video no longer replaces the selfie with ID
+  const faceVideoOk = !!kyc?.faceVideoUrl && kyc?.faceVideoStatus !== 'REJECTED';
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
@@ -299,6 +303,8 @@ export default function HostKycTab({ token }: { token: string }) {
           folder="host-kyc"
           existingUrl={kyc?.faceVideoUrl}
           existingCode={kyc?.faceVideoCode}
+          reviewStatus={kyc?.faceVideoStatus}
+          rejectReason={kyc?.faceVideoRejectReason}
           onUploaded={async (url, code) => {
             const data = await api.updateKycDocuments({ faceVideoUrl: url, faceVideoCode: code }, token);
             setKyc(data);
@@ -358,7 +364,7 @@ export default function HostKycTab({ token }: { token: string }) {
                 { label: 'Aadhaar Back', key: 'aadhaar-back', url: aadhaarBackUrl, setUrl: setAadhaarBackUrl },
                 { label: 'PAN Card', key: 'pan-card', url: panUrl, setUrl: setPanUrl },
                 // The selfie is only needed when there is no face video — hide it once a video is recorded
-                ...(kyc?.faceVideoUrl && !selfieUrl ? [] : [
+                ...(faceVideoOk && !selfieUrl ? [] : [
                   { label: 'Selfie with ID (or a face video, above)', key: 'selfie', url: selfieUrl, setUrl: setSelfieUrl },
                 ]),
               ].map(doc => (
@@ -400,7 +406,7 @@ export default function HostKycTab({ token }: { token: string }) {
                 </div>
               ))}
             </div>
-            {kyc?.faceVideoUrl ? (
+            {faceVideoOk ? (
               <p className="text-xs text-green-600 mt-3">
                 ✓ Face video recorded, so no selfie with ID is needed.
               </p>

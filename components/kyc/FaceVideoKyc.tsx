@@ -24,6 +24,9 @@ type Props = {
   /** media-service folder, e.g. "host-kyc" or "vendor-kyc" */
   folder: string;
   disabled?: boolean;
+  /** Admin review of the existing video: PENDING | APPROVED | REJECTED */
+  reviewStatus?: string | null;
+  rejectReason?: string | null;
   onUploaded: (url: string, code: string) => Promise<void> | void;
 };
 
@@ -40,7 +43,7 @@ function pickMimeType(): string {
   return candidates.find(t => MediaRecorder.isTypeSupported?.(t)) ?? '';
 }
 
-export default function FaceVideoKyc({ existingUrl, existingCode, folder, disabled, onUploaded }: Props) {
+export default function FaceVideoKyc({ existingUrl, existingCode, folder, disabled, reviewStatus, rejectReason, onUploaded }: Props) {
   const [phase, setPhase] = useState<Phase>('idle');
   const [code, setCode] = useState(newCode);
   const [seconds, setSeconds] = useState(0);
@@ -177,8 +180,21 @@ export default function FaceVideoKyc({ existingUrl, existingCode, folder, disabl
     <div className="border rounded-xl p-4">
       <div className="flex items-center justify-between mb-1">
         <p className="text-sm font-semibold text-gray-800">🎥 Face video verification</p>
-        {existingUrl && phase === 'idle' && <span className="text-xs text-green-600 font-semibold">✓ Recorded</span>}
+        {existingUrl && phase === 'idle' && (
+          reviewStatus === 'APPROVED' ? <span className="text-xs text-green-600 font-semibold">✓ Approved</span>
+          : reviewStatus === 'REJECTED' ? <span className="text-xs text-red-600 font-semibold">✗ Not accepted</span>
+          : reviewStatus === 'PENDING' ? <span className="text-xs text-amber-600 font-semibold">⏳ Under review</span>
+          : <span className="text-xs text-green-600 font-semibold">✓ Recorded</span>
+        )}
       </div>
+
+      {existingUrl && phase === 'idle' && reviewStatus === 'REJECTED' && (
+        <div className="mb-3 bg-red-50 border border-red-200 rounded-lg px-3 py-2 text-xs text-red-700">
+          <p className="font-semibold">Your face video was not accepted</p>
+          {rejectReason && <p className="mt-0.5">Reason: {rejectReason}</p>}
+          <p className="mt-1 text-red-600">Please record a new video below.</p>
+        </div>
+      )}
       <p className="text-xs text-gray-500 mb-3">
         A {MIN_SECONDS}–{MAX_SECONDS} second video of your face so our team can match you to your ID.
         Only our verification team sees it.

@@ -34,6 +34,8 @@ export function HostFaceVideoCard() {
       folder="host-kyc"
       existingUrl={kyc?.faceVideoUrl}
       existingCode={kyc?.faceVideoCode}
+      reviewStatus={kyc?.faceVideoStatus}
+      rejectReason={kyc?.faceVideoRejectReason}
       onUploaded={async (url, code) => {
         const data = await api.updateKycDocuments({ faceVideoUrl: url, faceVideoCode: code }, readToken());
         setKyc(data);
