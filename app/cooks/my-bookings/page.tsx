@@ -49,6 +49,22 @@ const APPLIANCE_OPTIONS = [
   'Refrigerator', 'Gas cylinder (full)',
 ];
 
+/**
+ * The booking's real advance %: 10% for storefront bookings, 50% for cook events and so on.
+ * Any refundable deposit (appliance rentals) rides with the advance but isn't part of the %.
+ */
+function advancePctOf(b: any): number {
+  const total = b?.totalAmountPaise ?? 0;
+  if (total <= 0) return 0;
+  const advance = (b?.advanceAmountPaise ?? 0) - (b?.depositPaise ?? 0);
+  return Math.max(0, Math.round((advance / total) * 100));
+}
+
+/** "10% advance" or "10% advance + refundable deposit". */
+function advanceLabel(b: any): string {
+  return `${advancePctOf(b)}% advance${(b?.depositPaise ?? 0) > 0 ? ' + refundable deposit' : ''}`;
+}
+
 function crockeryOptionsFor(guests: number) {
   const n = Math.max(guests || 1, 1);
   return [
@@ -674,7 +690,7 @@ export default function MyChefBookingsPage() {
                         <span className="text-blue-800 font-bold">{formatPaise(e.totalAmountPaise)}</span>
                       </div>
                       <div className="text-xs text-blue-600 mt-1 space-y-0.5">
-                        <p>Advance (50%): <strong>{formatPaise(e.advanceAmountPaise)}</strong> | Balance: {formatPaise(e.balanceAmountPaise)}</p>
+                        <p>Advance ({advancePctOf(e)}%): <strong>{formatPaise(e.advanceAmountPaise)}</strong> | Balance: {formatPaise(e.balanceAmountPaise)}</p>
                         {e.quotedAt && <p className="text-blue-400">Quoted {formatDate(e.quotedAt)}</p>}
                       </div>
                     </div>
@@ -795,7 +811,7 @@ export default function MyChefBookingsPage() {
                   )}
                   {e.status === 'CONFIRMED' && !storefrontRequestInfo(e)?.quote && (
                     <div className="mt-2 bg-green-50 border border-green-200 rounded-lg px-3 py-2 text-xs text-green-700">
-                      Event confirmed! Tap below to view the itemised bill and pay the 50% advance to lock in the booking.
+                      Event confirmed! Tap below to view the itemised bill and pay the {advanceLabel(e)} to lock in the booking.
                     </div>
                   )}
                   <div className="flex gap-2 mt-3">
@@ -805,7 +821,7 @@ export default function MyChefBookingsPage() {
                     )}
                     {e.status === 'QUOTED' && (
                       <button onClick={async () => {
-                        if (!confirm(`Accept quote of ${formatPaise(e.totalAmountPaise)}? You'll need to pay 50% advance (${formatPaise(e.advanceAmountPaise)}) to confirm.`)) return;
+                        if (!confirm(`Accept quote of ${formatPaise(e.totalAmountPaise)}? You'll need to pay the ${advanceLabel(e)} (${formatPaise(e.advanceAmountPaise)}) to confirm.`)) return;
                         try {
                           const token = localStorage.getItem('access_token')!;
                           const updated = await api.confirmEvent(e.id, token);
@@ -1152,7 +1168,7 @@ export default function MyChefBookingsPage() {
         </div>
       )}
 
-      {/* ── Pay 50% Advance Modal ──────────────────────────────────── */}
+      {/* ── Pay Advance Modal ──────────────────────────────────── */}
       {payAdvanceEvent && (
         <div className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4"
              onClick={() => !payingAdvance && setPayAdvanceEvent(null)}>
@@ -1174,7 +1190,7 @@ export default function MyChefBookingsPage() {
                 </svg>
               </div>
               <h3 className="text-xl font-bold tracking-tight">Billing Summary</h3>
-              <p className="text-white/80 text-sm mt-1">Review your bill · pay 50% to lock in</p>
+              <p className="text-white/80 text-sm mt-1">Review your bill · pay the {advanceLabel(payAdvanceEvent)} to lock in</p>
             </div>
 
             {/* Event header */}
@@ -1295,7 +1311,7 @@ export default function MyChefBookingsPage() {
               <div className="bg-emerald-50 border border-emerald-200 rounded-xl p-4 space-y-2 text-sm">
                 <div className="flex justify-between items-baseline">
                   <div>
-                    <p className="text-[11px] uppercase tracking-wider text-emerald-700 font-semibold">Advance due now (50%)</p>
+                    <p className="text-[11px] uppercase tracking-wider text-emerald-700 font-semibold">Advance due now ({advanceLabel(payAdvanceEvent)})</p>
                     <p className="text-2xl font-bold text-emerald-800 mt-0.5">{formatPaise(payAdvanceEvent.advanceAmountPaise)}</p>
                     {payAdvanceEvent.depositPaise > 0 && (
                       <p className="text-[11px] text-emerald-700 mt-0.5">
