@@ -110,6 +110,7 @@ type Item = {
   options?: Record<string, any>;
   occasionTags?: string[];
   leadTimeHours?: number;
+  depositPaise?: number | null;
   status: string;
 };
 
@@ -225,6 +226,11 @@ function ItemDetail({ item, isRental, serviceType, onClose, footer }: {
             {isRental && <span className="text-sm font-normal text-gray-500">/day</span>}
             {!!item.leadTimeHours && <span className="ml-2 text-xs font-normal text-gray-500">· {item.leadTimeHours}h notice</span>}
           </p>
+          {isRental && !!item.depositPaise && (
+            <p className="mt-1 text-xs text-emerald-700">
+              + ₹{(item.depositPaise / 100).toLocaleString('en-IN')} refundable deposit, held by BhramanKaro and returned after the rental
+            </p>
+          )}
 
           {item.descriptionMd && (
             <p className="mt-3 text-sm text-gray-700 whitespace-pre-wrap leading-relaxed">{item.descriptionMd}</p>
@@ -559,6 +565,11 @@ export default function StorefrontPage() {
                     <span className="font-bold text-gray-900">
                       ₹{(item.basePricePaise / 100).toLocaleString('en-IN')}
                       {isRental && <span className="text-xs font-normal text-gray-500">/day</span>}
+                      {isRental && !!item.depositPaise && (
+                        <span className="block text-[11px] font-normal text-emerald-700">
+                          + ₹{(item.depositPaise / 100).toLocaleString('en-IN')} refundable deposit
+                        </span>
+                      )}
                     </span>
                     {!!item.leadTimeHours && (
                       <span className="text-[11px] text-gray-500">{item.leadTimeHours}h notice</span>

@@ -10,6 +10,7 @@ import StorefrontBookedItems, { storefrontLines, storefrontRequestInfo } from '@
 import { driverRows } from '@/lib/driver-hire';
 import { venueRows } from '@/lib/venue';
 import DriverTripPanel from '@/components/vendor/DriverTripPanel';
+import DepositCard from '@/components/DepositCard';
 import type { ChatMessage } from '@/types';
 
 type TabKey = 'ingredients' | 'provider' | 'team' | 'otp' | 'pay' | 'rating';
@@ -262,6 +263,8 @@ export default function ChefBookingDetailPage() {
           }
           return null;
         })()}
+
+        <DepositCard booking={booking} viewer="customer" />
 
         {/* Swiggy-style tracking — visible while the booking is active */}
         {['CONFIRMED', 'ADVANCE_PAID', 'IN_PROGRESS', 'COMPLETED'].includes(booking.status) && (

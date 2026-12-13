@@ -36,6 +36,7 @@ type Item = {
   options?: Record<string, any>;
   occasionTags?: string[];
   leadTimeHours?: number;
+  depositPaise?: number | null;   // refundable deposit per unit (appliance rentals)
   status: 'ACTIVE' | 'PAUSED';
   displayOrder: number;
 };
@@ -49,6 +50,7 @@ type FormState = {
   descriptionMd: string;
   basePriceRupees: string;
   leadTimeHours: string;
+  depositRupees: string;       // appliance rentals: refundable deposit per unit
   occasionTags: string;        // comma-separated
   includes: string;            // one per line
   links: LinkRow[];
@@ -59,7 +61,7 @@ type FormState = {
 
 const empty: FormState = {
   title: '', photos: [], videos: [], descriptionMd: '',
-  basePriceRupees: '', leadTimeHours: '', occasionTags: '',
+  basePriceRupees: '', leadTimeHours: '', depositRupees: '', occasionTags: '',
   includes: '', links: [], artists: [], choices: defaultChoiceSetup, otherOptions: {},
 };
 
@@ -75,6 +77,7 @@ export default function VendorItemsPage() {
   const [saving, setSaving] = useState(false);
   const [serviceType, setServiceType] = useState<string>('');
   const isSinger = serviceType === 'SINGER';
+  const isRental = serviceType === 'APPLIANCE_RENTAL';
   // Count of in-flight uploads (gallery + artist photos can upload at the same time).
   const [uploadCount, setUploadCount] = useState(0);
   const uploading = uploadCount > 0;
@@ -162,6 +165,8 @@ export default function VendorItemsPage() {
         descriptionMd: form.descriptionMd.trim(),
         basePricePaise: Math.round(Number(form.basePriceRupees) * 100),
         leadTimeHours: form.leadTimeHours ? Number(form.leadTimeHours) : null,
+        // 0 clears it on the backend (null would mean "unchanged")
+        ...(isRental ? { depositPaise: form.depositRupees ? Math.round(Number(form.depositRupees) * 100) : 0 } : {}),
         occasionTags: form.occasionTags.split(',').map(t => t.trim()).filter(Boolean),
         options: { ...form.otherOptions, links, includes, artists, videos: form.videos.map(url => ({ url })), ...(booking ? { booking } : {}) },
       };
@@ -214,6 +219,7 @@ export default function VendorItemsPage() {
       descriptionMd: item.descriptionMd ?? '',
       basePriceRupees: String(item.basePricePaise / 100),
       leadTimeHours: item.leadTimeHours ? String(item.leadTimeHours) : '',
+      depositRupees: item.depositPaise ? String(item.depositPaise / 100) : '',
       occasionTags: (item.occasionTags ?? []).join(', '),
       includes: readIncludes(item.options).join('\n'),
       links: readLinks(item.options),
@@ -278,6 +284,18 @@ export default function VendorItemsPage() {
             <Input label="Price (₹)" value={form.basePriceRupees} onChange={v => set('basePriceRupees', v)} placeholder="2499" type="number" />
             <Input label="Lead time (hours)" value={form.leadTimeHours} onChange={v => set('leadTimeHours', v)} placeholder="48" type="number" />
           </div>
+
+          {isRental && (
+            <div>
+              <Input label="Refundable deposit per item (₹, optional)" value={form.depositRupees}
+                     onChange={v => set('depositRupees', v)} placeholder="2000" type="number" />
+              <p className="text-xs text-gray-500 mt-1">
+                The customer pays this with the advance and BhramanKaro holds it. When the item comes back you confirm the
+                return and can keep part of it for damage or missing parts (with a reason); the rest is refunded automatically.
+                If you don&apos;t confirm within 3 days after the rental ends, it&apos;s refunded in full.
+              </p>
+            </div>
+          )}
 
           <div>
             <label className="block text-sm font-medium text-gray-800 mb-1">
@@ -360,6 +378,7 @@ export default function VendorItemsPage() {
                 <p className="text-xs text-gray-500">
                   ₹{(item.basePricePaise / 100).toLocaleString('en-IN')}
                   {item.leadTimeHours && ` · ${item.leadTimeHours}h lead`}
+                  {!!item.depositPaise && ` · ₹${(item.depositPaise / 100).toLocaleString('en-IN')} refundable deposit`}
                   {item.occasionTags && item.occasionTags.length > 0 && ` · ${item.occasionTags.slice(0,3).join(', ')}`}
                 </p>
                 {lineup && <p className="text-xs text-gray-600 mt-0.5 truncate">🎤 {lineup}</p>}

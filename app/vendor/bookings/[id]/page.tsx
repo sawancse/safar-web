@@ -9,6 +9,7 @@ import { formatPaise } from '@/lib/utils';
 import AcceptRequestModal from '@/components/vendor/AcceptRequestModal';
 import { storefrontRequestInfo } from '@/components/StorefrontBookedItems';
 import DriverTripPanel from '@/components/vendor/DriverTripPanel';
+import DepositCard from '@/components/DepositCard';
 
 const STATUS_BADGE: Record<string, { label: string; color: string }> = {
   INQUIRY:         { label: 'Inquiry',         color: 'bg-gray-100 text-gray-700' },
@@ -358,8 +359,11 @@ export default function VendorBookingDetailPage() {
   const canShare = ['CONFIRMED', 'ADVANCE_PAID', 'IN_PROGRESS'].includes(booking.status);
   const canStart = ['CONFIRMED', 'ADVANCE_PAID'].includes(booking.status) && !booking.jobStartedAt;
   const canComplete = booking.status === 'IN_PROGRESS';
+  // The advance includes any refundable deposit (appliance rentals); show them apart.
+  const depositPaise = booking.depositPaise || 0;
+  const rentalAdvancePaise = Math.max(0, (booking.advanceAmountPaise || 0) - depositPaise);
   const advancePct = booking.totalAmountPaise > 0
-    ? Math.round((booking.advanceAmountPaise / booking.totalAmountPaise) * 100)
+    ? Math.round((rentalAdvancePaise / booking.totalAmountPaise) * 100)
     : 0;
   const request = storefrontRequestInfo(booking);   // REQUEST_FIRST storefront booking
 
@@ -461,6 +465,9 @@ export default function VendorBookingDetailPage() {
         <DriverTripPanel booking={booking} vendor
           onSettled={(u: any) => { setBooking((prev: any) => ({ ...prev, ...u })); setActionMsg('✓ Final bill saved. The customer can now pay the balance.'); }} />
 
+        <DepositCard booking={booking} viewer="vendor" token={token()}
+          onUpdated={(u: any) => { setBooking((prev: any) => ({ ...prev, ...u })); setActionMsg('✓ Return confirmed. The deposit refund is on its way to the customer.'); }} />
+
         {/* Customer + Venue */}
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-4">
           <div className="bg-white rounded-xl border border-gray-200 p-5">
@@ -505,7 +512,10 @@ export default function VendorBookingDetailPage() {
           <h2 className="text-xs font-bold text-gray-500 uppercase tracking-wider mb-3">Pricing</h2>
           <div className="space-y-1.5 text-sm">
             <div className="flex justify-between"><span className="text-gray-600">Total quoted</span><span className="font-semibold">{formatPaise(booking.totalAmountPaise || 0)}</span></div>
-            <div className="flex justify-between"><span className="text-gray-600">Advance ({advancePct}%)</span><span>{formatPaise(booking.advanceAmountPaise || 0)}</span></div>
+            <div className="flex justify-between"><span className="text-gray-600">Advance ({advancePct}%)</span><span>{formatPaise(rentalAdvancePaise)}</span></div>
+            {depositPaise > 0 && (
+              <div className="flex justify-between"><span className="text-gray-600">Refundable deposit (held by BhramanKaro)</span><span>{formatPaise(depositPaise)}</span></div>
+            )}
             <div className="flex justify-between"><span className="text-gray-600">Balance</span><span>{formatPaise(booking.balanceAmountPaise || 0)}</span></div>
             <div className="flex justify-between border-t border-gray-100 pt-2 mt-2"><span className="text-gray-600">Platform fee (15%)</span><span className="text-red-600">– {formatPaise(booking.platformFeePaise || 0)}</span></div>
             <div className="flex justify-between text-sm font-bold"><span>Your earnings</span><span className="text-emerald-600">{formatPaise(booking.chefEarningsPaise || 0)}</span></div>

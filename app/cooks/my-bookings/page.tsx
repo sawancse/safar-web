@@ -1297,6 +1297,11 @@ export default function MyChefBookingsPage() {
                   <div>
                     <p className="text-[11px] uppercase tracking-wider text-emerald-700 font-semibold">Advance due now (50%)</p>
                     <p className="text-2xl font-bold text-emerald-800 mt-0.5">{formatPaise(payAdvanceEvent.advanceAmountPaise)}</p>
+                    {payAdvanceEvent.depositPaise > 0 && (
+                      <p className="text-[11px] text-emerald-700 mt-0.5">
+                        Includes a {formatPaise(payAdvanceEvent.depositPaise)} refundable deposit, held by BhramanKaro and returned after the rental
+                      </p>
+                    )}
                   </div>
                 </div>
                 <div className="flex justify-between pt-2 border-t border-emerald-200 text-xs">

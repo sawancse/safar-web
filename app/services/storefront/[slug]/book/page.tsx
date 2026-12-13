@@ -17,7 +17,7 @@ type Listing = {
   bookingMode?: 'PAY_ADVANCE' | 'REQUEST_FIRST';
 };
 type Item = {
-  id: string; title: string; heroPhotoUrl?: string; basePricePaise: number; leadTimeHours?: number; status: string;
+  id: string; title: string; heroPhotoUrl?: string; basePricePaise: number; leadTimeHours?: number; status: string; depositPaise?: number | null;
   options?: Record<string, any>;
 };
 type Coverage = { status: 'SERVED' | 'ON_REQUEST' | 'NOT_SERVED' | 'NEED_LOCATION'; served: boolean; message: string };
@@ -176,7 +176,10 @@ export default function StorefrontBookPage() {
   // Mirrors StorefrontPricing: (price × days + addon) × qty. Server re-prices.
   const totalPaise = lines.reduce((n, i) =>
     n + (i.basePricePaise * days + choicesAddonPaise(cfgOf(i), choices[i.id])) * cart[i.id], 0);
-  const advancePaise = Math.round(totalPaise * 0.1);   // 10% advance, keep in step with StorefrontPricing.ADVANCE_PCT
+  const rentalAdvancePaise = Math.round(totalPaise * 0.1);   // 10% advance, keep in step with StorefrontPricing.ADVANCE_PCT
+  // Appliance rentals: refundable deposit per item × qty (not per day), paid with the advance.
+  const depositPaise = isRental ? lines.reduce((n, i) => n + (i.depositPaise ?? 0) * cart[i.id], 0) : 0;
+  const advancePaise = rentalAdvancePaise + depositPaise;
   // REQUEST_FIRST vendors review the request (and may revise the price) before anyone pays.
   const requestFirst = listing?.bookingMode === 'REQUEST_FIRST';
 
@@ -274,7 +277,7 @@ export default function StorefrontBookPage() {
         amount: order.amountPaise,
         currency: 'INR',
         name: listing.businessName,
-        description: `Booking ${created.bookingRef} · 10% advance`,
+        description: `Booking ${created.bookingRef} · 10% advance${created.depositPaise ? ' + refundable deposit' : ''}`,
         order_id: order.razorpayOrderId,
         handler: async (resp: any) => {
           try {
@@ -452,16 +455,35 @@ export default function StorefrontBookPage() {
                 <>
                   <div className="flex justify-between font-semibold text-gray-900"><span>Estimated total</span><span>{rupees(totalPaise)}</span></div>
                   <div className="flex justify-between text-green-700"><span>Pay now</span><span>₹0</span></div>
-                  <div className="flex justify-between text-gray-500 text-xs"><span>10% advance after the vendor accepts</span><span>~{rupees(advancePaise)}</span></div>
+                  <div className="flex justify-between text-gray-500 text-xs"><span>10% advance after the vendor accepts</span><span>~{rupees(rentalAdvancePaise)}</span></div>
+                  {depositPaise > 0 && (
+                    <div className="flex justify-between text-gray-500 text-xs"><span>+ refundable deposit, paid with the advance</span><span>{rupees(depositPaise)}</span></div>
+                  )}
                 </>
               ) : (
                 <>
                   <div className="flex justify-between font-semibold text-gray-900"><span>Total</span><span>{rupees(totalPaise)}</span></div>
-                  <div className="flex justify-between text-orange-700"><span>Pay now (10% advance)</span><span>{rupees(advancePaise)}</span></div>
-                  <div className="flex justify-between text-gray-500 text-xs"><span>Balance to the vendor later</span><span>{rupees(totalPaise - advancePaise)}</span></div>
+                  {depositPaise > 0 ? (
+                    <>
+                      <div className="flex justify-between text-gray-600"><span>10% advance</span><span>{rupees(rentalAdvancePaise)}</span></div>
+                      <div className="flex justify-between text-gray-600"><span>Refundable deposit</span><span>{rupees(depositPaise)}</span></div>
+                      <div className="flex justify-between text-orange-700 font-medium"><span>Pay now</span><span>{rupees(advancePaise)}</span></div>
+                    </>
+                  ) : (
+                    <div className="flex justify-between text-orange-700"><span>Pay now (10% advance)</span><span>{rupees(advancePaise)}</span></div>
+                  )}
+                  <div className="flex justify-between text-gray-500 text-xs"><span>Balance to the vendor later</span><span>{rupees(totalPaise - rentalAdvancePaise)}</span></div>
                 </>
               )}
             </div>
+
+            {depositPaise > 0 && (
+              <p className="rounded-xl bg-emerald-50 border border-emerald-100 px-3 py-2 text-[11px] text-emerald-800 leading-relaxed">
+                The {rupees(depositPaise)} deposit is held by BhramanKaro, not the vendor. It comes back to your payment method once
+                the vendor confirms the items were returned, less anything they keep for damage (they must give a reason).
+                If they don&apos;t respond within 3 days of the rental ending, it&apos;s refunded in full.
+              </p>
+            )}
 
             {error && <div className="rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">{error}</div>}
 

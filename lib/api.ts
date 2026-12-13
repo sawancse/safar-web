@@ -2678,6 +2678,14 @@ export const api = {
       body: JSON.stringify(quote ?? {}),
     }),
 
+  /** Appliance rentals: vendor confirms the items came back, optionally keeping part of the deposit. */
+  confirmDepositReturn: (eventId: string, token: string, body: { keepPaise?: number; reason?: string; photoUrl?: string }) =>
+    apiFetch<any>(`/api/v1/chef-events/${eventId}/vendor-deposit-return`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+    }),
+
   declineVendorBooking: (eventId: string, token: string, reason?: string) =>
     apiFetch<any>(`/api/v1/chef-events/${eventId}/vendor-decline${reason ? `?reason=${encodeURIComponent(reason)}` : ''}`, {
       method: 'POST',
