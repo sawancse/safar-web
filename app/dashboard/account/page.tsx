@@ -7,12 +7,14 @@ import { api } from '@/lib/api';
 import DateField from '@/components/DateField';
 import PhoneInput from '@/components/PhoneInput';
 import type { UserProfile, CoTraveler, SavedPaymentMethod } from '@/types';
+import { HostFaceVideoCard, VendorFaceVideoCard } from '@/components/kyc/FaceVideoCards';
 
-type SidebarKey = 'personal' | 'security' | 'travelers' | 'display' | 'payments' | 'privacy';
+type SidebarKey = 'personal' | 'security' | 'verification' | 'travelers' | 'display' | 'payments' | 'privacy';
 
 const SIDEBAR_ITEMS: { key: SidebarKey; icon: string; label: string }[] = [
   { key: 'personal', icon: '&#x1F464;', label: 'Personal details' },
   { key: 'security', icon: '&#x1F512;', label: 'Security settings' },
+  { key: 'verification', icon: '&#x1F3A5;', label: 'Identity verification' },
   { key: 'travelers', icon: '&#x1F465;', label: 'Other travelers' },
   { key: 'display', icon: '&#x1F3A8;', label: 'Display settings' },
   { key: 'payments', icon: '&#x1F4B3;', label: 'Payment methods' },
@@ -84,6 +86,9 @@ export default function AccountPage() {
   const [pmDefault, setPmDefault] = useState(false);
   const [pmSaving, setPmSaving] = useState(false);
 
+  // Identity verification (face video) — vendor service listings, if any
+  const [vendorListings, setVendorListings] = useState<{ id: string; businessName: string }[]>([]);
+
   const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8080';
 
   const loadProfile = useCallback(async (t: string) => {
@@ -113,6 +118,7 @@ export default function AccountPage() {
     loadProfile(t);
     api.getCoTravelers(t).then(setCoTravelers).catch(() => {});
     api.getPaymentMethods(t).then(setPaymentMethods).catch(() => {});
+    api.getMyServiceListings(t).then((l: any) => setVendorListings(l || [])).catch(() => {});
     // Load PIN status
     const phone = localStorage.getItem('last_login_phone');
     if (phone) api.checkPinStatus(phone).then(setPinStatus).catch(() => {});
@@ -253,6 +259,45 @@ export default function AccountPage() {
 
         {/* Main content */}
         <div className="flex-1 min-w-0">
+          {/* ── Identity verification (face video KYC) ───── */}
+          {activeSection === 'verification' && (() => {
+            const isHost = profile.role === 'HOST' || profile.role === 'ADMIN'
+              || localStorage.getItem('user_role') === 'HOST' || localStorage.getItem('user_role') === 'ADMIN';
+            return (
+              <div>
+                <h2 className="text-xl font-bold mb-1">Identity verification</h2>
+                <p className="text-sm text-gray-500 mb-6">
+                  Record a short face video so our team can match you to your ID. Only our verification team sees it.
+                </p>
+
+                {isHost && (
+                  <div className="mb-6">
+                    <p className="text-sm font-semibold text-gray-800 mb-2">As a host</p>
+                    <HostFaceVideoCard />
+                    <p className="text-xs text-gray-500 mt-2">
+                      Full host KYC (ID, address, bank) is in <Link href="/host?tab=kyc" className="text-orange-600 hover:underline">Host dashboard → KYC</Link>.
+                    </p>
+                  </div>
+                )}
+
+                {vendorListings.map(l => (
+                  <div key={l.id} className="mb-6">
+                    <p className="text-sm font-semibold text-gray-800 mb-2">As a vendor: {l.businessName}</p>
+                    <VendorFaceVideoCard listingId={l.id} />
+                  </div>
+                ))}
+
+                {!isHost && vendorListings.length === 0 && (
+                  <div className="border rounded-xl p-5 text-sm text-gray-600">
+                    Face video verification is for hosts and service partners.{' '}
+                    <Link href="/become-a-partner" className="text-orange-600 hover:underline">Become a partner</Link>{' '}
+                    or <Link href="/host" className="text-orange-600 hover:underline">start hosting</Link> to get verified.
+                  </div>
+                )}
+              </div>
+            );
+          })()}
+
           {/* ── Personal details ──────────────────────────── */}
           {activeSection === 'personal' && (
             <div>

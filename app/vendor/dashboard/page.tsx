@@ -6,6 +6,7 @@ import Link from 'next/link';
 import { api } from '@/lib/api';
 import { WIZARD_CONFIGS } from '@/lib/vendor-wizard-config';
 import AcceptRequestModal from '@/components/vendor/AcceptRequestModal';
+import { VendorFaceVideoCard } from '@/components/kyc/FaceVideoCards';
 
 type Listing = {
   id: string;
@@ -639,6 +640,15 @@ export default function VendorDashboardPage() {
                     Service area →
                   </Link>
                 </div>
+
+                <details className="mt-3 pt-3 border-t border-gray-100">
+                  <summary className="cursor-pointer select-none text-xs font-semibold text-orange-600">
+                    🎥 Face video verification
+                  </summary>
+                  <div className="mt-3">
+                    <VendorFaceVideoCard listingId={l.id} />
+                  </div>
+                </details>
               </div>
             </div>
           );

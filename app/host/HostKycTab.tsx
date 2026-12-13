@@ -291,7 +291,6 @@ export default function HostKycTab({ token }: { token: string }) {
 
       {/* Face video — alternative to the selfie. Kept outside the collapsible
           steps so it is always visible, even once the ID step is complete. */}
-      {(!isVerified || kyc?.faceVideoUrl) && (
       <div className="mb-6">
         <p className="text-xs text-gray-500 mb-2">
           Verify yourself with a short face video instead of a selfie with your ID. Either one is enough.
@@ -300,14 +299,12 @@ export default function HostKycTab({ token }: { token: string }) {
           folder="host-kyc"
           existingUrl={kyc?.faceVideoUrl}
           existingCode={kyc?.faceVideoCode}
-          disabled={isVerified}
           onUploaded={async (url, code) => {
             const data = await api.updateKycDocuments({ faceVideoUrl: url, faceVideoCode: code }, token);
             setKyc(data);
           }}
         />
       </div>
-      )}
 
       {/* Steps */}
       <div className="space-y-4">
