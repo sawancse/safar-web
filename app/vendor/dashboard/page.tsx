@@ -33,6 +33,13 @@ const COMMISSION_TIER_LABEL: Record<string, { label: string; color: string }> = 
   COMMERCIAL: { label: 'Commercial', color: 'text-amber-700 bg-amber-100' },
 };
 
+/** Service type → its onboarding wizard URL slug (app/vendor/onboard/[type]). */
+const ONBOARD_SLUG: Record<string, string> = {
+  CAKE_DESIGNER: 'cake', SINGER: 'singer', PANDIT: 'pandit', DECORATOR: 'decor',
+  STAFF_HIRE: 'staff-hire', APPLIANCE_RENTAL: 'appliance-rental', DRIVER_HIRE: 'driver-hire',
+  VENUE: 'venue', TENT_HOUSE: 'tent-house', MEHENDI: 'mehendi',
+};
+
 const STATUS_BADGE: Record<string, { color: string; label: string }> = {
   DRAFT:           { color: 'bg-gray-100 text-gray-700',     label: 'Draft' },
   PENDING_REVIEW:  { color: 'bg-amber-100 text-amber-800',   label: 'Pending review' },
@@ -123,6 +130,7 @@ export default function VendorDashboardPage() {
   const [quoteFor, setQuoteFor] = useState<Booking | null>(null);
   // Payout bank account: MISSING | PENDING | VERIFIED | REJECTED (null = still loading)
   const [bankStatus, setBankStatus] = useState<string | null>(null);
+  const [rejectedDocs, setRejectedDocs] = useState<Record<string, readonly string[]>>({});
 
   async function respond(b: Booking, action: 'accept' | 'decline') {
     const token = localStorage.getItem('access_token');
@@ -173,6 +181,13 @@ export default function VendorDashboardPage() {
     ]).then(([l, b, i, a, bk]: any) => {
       setBankStatus(bk?.status ?? 'MISSING');
       setListings(l || []);
+      // Which listings have documents our team rejected (the vendor must upload new ones)
+      Promise.all((l || []).map((x: Listing) =>
+        api.getServiceListingKyc(x.id, token)
+          .then(docs => [x.id, (docs || []).filter((d: any) => d.verificationStatus === 'REJECTED')
+            .map((d: any) => String(d.documentType).replace(/_/g, ' '))] as const)
+          .catch(() => [x.id, [] as string[]] as const),
+      )).then(rows => setRejectedDocs(Object.fromEntries(rows)));
       setBookings(b || []);
       setInquiries(i || []);
       const byBooking: Record<string, Assignment> = {};
@@ -594,6 +609,20 @@ export default function VendorDashboardPage() {
                   <div className="mt-2 bg-red-50 border border-red-200 rounded-lg px-2 py-1.5 text-xs text-red-700">
                     Last rejection: {l.rejectionReason}
                   </div>
+                )}
+
+                {(rejectedDocs[l.id]?.length ?? 0) > 0 && (
+                  <div className="mt-2 bg-amber-50 border border-amber-200 rounded-lg px-2 py-1.5 text-xs text-amber-800">
+                    Our team couldn&apos;t accept: {rejectedDocs[l.id].join(', ')}. Please upload new copies.
+                  </div>
+                )}
+
+                {ONBOARD_SLUG[l.serviceType] && (l.status === 'DRAFT' || (rejectedDocs[l.id]?.length ?? 0) > 0) && (
+                  <Link href={`/vendor/onboard/${ONBOARD_SLUG[l.serviceType]}?listing=${l.id}`}
+                    className="mt-2 inline-block px-3 py-1.5 rounded-lg text-xs font-semibold bg-orange-500 text-white hover:bg-orange-600">
+                    {l.status !== 'DRAFT' ? 'Upload documents →'
+                      : l.rejectionReason || (rejectedDocs[l.id]?.length ?? 0) > 0 ? 'Fix & resubmit →' : 'Continue setup →'}
+                  </Link>
                 )}
 
                 {l.status === 'VERIFIED' && (

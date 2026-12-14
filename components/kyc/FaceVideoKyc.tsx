@@ -27,6 +27,8 @@ type Props = {
   /** Admin review of the existing video: PENDING | APPROVED | REJECTED */
   reviewStatus?: string | null;
   rejectReason?: string | null;
+  /** Set when the video can't be re-recorded (approved, or under review); the text says why. */
+  locked?: string | null;
   onUploaded: (url: string, code: string) => Promise<void> | void;
 };
 
@@ -43,7 +45,7 @@ function pickMimeType(): string {
   return candidates.find(t => MediaRecorder.isTypeSupported?.(t)) ?? '';
 }
 
-export default function FaceVideoKyc({ existingUrl, existingCode, folder, disabled, reviewStatus, rejectReason, onUploaded }: Props) {
+export default function FaceVideoKyc({ existingUrl, existingCode, folder, disabled, reviewStatus, rejectReason, locked, onUploaded }: Props) {
   const [phase, setPhase] = useState<Phase>('idle');
   const [code, setCode] = useState(newCode);
   const [seconds, setSeconds] = useState(0);
@@ -226,8 +228,12 @@ export default function FaceVideoKyc({ existingUrl, existingCode, folder, disabl
         </div>
       )}
 
+      {phase === 'idle' && locked && (
+        <p className="text-xs text-gray-500 bg-gray-50 rounded-lg px-3 py-2">{locked}</p>
+      )}
+
       {/* Idle */}
-      {phase === 'idle' && !disabled && (
+      {phase === 'idle' && !disabled && !locked && (
         <div className="space-y-3">
           {canRecordInBrowser && (
             <button type="button" onClick={openCamera}

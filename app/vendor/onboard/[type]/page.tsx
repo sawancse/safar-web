@@ -62,7 +62,9 @@ export default function VendorOnboardPage() {
     const token = localStorage.getItem('access_token');
     if (!token) {
       // Pass invite token through the auth flow so phone-OTP screen can pre-fill
-      const nextUrl = `/vendor/onboard/${slug}${inviteToken ? `?invite=${encodeURIComponent(inviteToken)}` : ''}`;
+      const resume = search?.get('listing');
+      const nextUrl = `/vendor/onboard/${slug}${inviteToken ? `?invite=${encodeURIComponent(inviteToken)}`
+        : resume ? `?listing=${encodeURIComponent(resume)}` : ''}`;
       router.push(`/auth?next=${encodeURIComponent(nextUrl)}`);
       return;
     }

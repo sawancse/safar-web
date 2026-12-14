@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { api } from '@/lib/api';
 import DateField from '@/components/DateField';
 import FaceVideoKyc from '@/components/kyc/FaceVideoKyc';
+import { hostFaceVideoLock } from '@/components/kyc/FaceVideoCards';
 
 interface KycData {
   id: string;
@@ -305,6 +306,7 @@ export default function HostKycTab({ token }: { token: string }) {
           existingCode={kyc?.faceVideoCode}
           reviewStatus={kyc?.faceVideoStatus}
           rejectReason={kyc?.faceVideoRejectReason}
+          locked={hostFaceVideoLock(kyc)}
           onUploaded={async (url, code) => {
             const data = await api.updateKycDocuments({ faceVideoUrl: url, faceVideoCode: code }, token);
             setKyc(data);
@@ -373,7 +375,7 @@ export default function HostKycTab({ token }: { token: string }) {
                   {doc.url ? (
                     <div className="relative">
                       <img src={doc.url} alt={doc.label} className="w-full h-28 object-cover rounded-lg" />
-                      {!isVerified && (
+                      {!isVerified && !isSubmitted && (
                         <button type="button" onClick={() => doc.setUrl('')}
                           className="absolute top-1 right-1 bg-red-500 text-white rounded-full w-5 h-5 text-xs flex items-center justify-center">×</button>
                       )}
@@ -384,7 +386,7 @@ export default function HostKycTab({ token }: { token: string }) {
                       ${uploadingDoc === doc.key ? 'border-orange-400 bg-orange-50' : 'border-gray-300 hover:border-orange-400 hover:bg-orange-50'}`}>
                       <span className="text-2xl text-gray-400 mb-1">{uploadingDoc === doc.key ? '⏳' : '📄'}</span>
                       <span className="text-xs text-gray-500">{uploadingDoc === doc.key ? 'Uploading...' : 'Click to upload'}</span>
-                      <input type="file" accept="image/*" className="hidden" disabled={isVerified || uploadingDoc !== ''}
+                      <input type="file" accept="image/*" className="hidden" disabled={isVerified || isSubmitted || uploadingDoc !== ''}
                         onChange={async (e) => {
                           const file = e.target.files?.[0];
                           if (!file) return;

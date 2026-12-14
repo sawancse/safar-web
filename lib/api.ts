@@ -3204,8 +3204,13 @@ export const api = {
       headers: { Authorization: `Bearer ${token}` },
     }),
   /** Vendor face video KYC — one per vendor, shared by all their listings. undefined if none. */
+  /** Owner only: every saved field of a listing, to reopen a draft in the onboarding wizard. */
+  getServiceListingEditData: (id: string, token: string) =>
+    apiFetch<Record<string, any>>(`/api/v1/services/listings/${id}/edit-data`, {
+      headers: { Authorization: `Bearer ${token}` },
+    }),
   getMyVendorFaceVideo: (token: string) =>
-    apiFetch<{ documentUrl: string; documentNumber?: string } | undefined>('/api/v1/services/listings/me/face-video', {
+    apiFetch<{ documentUrl: string; documentNumber?: string; verificationStatus?: string; rejectionReason?: string } | undefined>('/api/v1/services/listings/me/face-video', {
       headers: { Authorization: `Bearer ${token}` },
     }),
   uploadMyVendorFaceVideo: (documentUrl: string, documentNumber: string, token: string) =>

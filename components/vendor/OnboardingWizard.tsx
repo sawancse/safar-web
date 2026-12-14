@@ -6,36 +6,99 @@ import type { WizardConfig, WizardField } from '@/lib/vendor-wizard-config';
 import { api } from '@/lib/api';
 import BankDetailsForm, { type BankAccountView } from '@/components/vendor/BankDetailsForm';
 import FaceVideoKyc from '@/components/kyc/FaceVideoKyc';
+import { vendorFaceVideoLock, vendorReviewStatus } from '@/components/kyc/FaceVideoCards';
 
 type Props = { config: WizardConfig };
+
+/** One uploaded KYC document as the wizard tracks it. status: PENDING | VERIFIED | REJECTED */
+type KycEntry = { url: string; number?: string; uploaded?: boolean; status?: string; reason?: string };
+
+/**
+ * Why this document can't be replaced right now, or null if it can. Mirrors the
+ * server rule: rejected = always fixable; verified = locked; pending = locked once
+ * the listing has been submitted (it's in the review queue).
+ */
+function kycLock(e: KycEntry | undefined, listingStatus: string): string | null {
+  if (!e?.status || e.status === 'REJECTED') return null;
+  if (e.status === 'VERIFIED') return 'Verified by our team. Contact support if it needs to change.';
+  return listingStatus !== 'DRAFT' ? 'With our team for review.' : null;
+}
 
 export default function OnboardingWizard({ config }: Props) {
   const router = useRouter();
   const [stepIdx, setStepIdx] = useState(0);
   const [shared, setShared] = useState<Record<string, any>>({});
   const [typeAttrs, setTypeAttrs] = useState<Record<string, any>>({});
-  const [kycByType, setKycByType] = useState<Record<string, { url: string; number?: string; uploaded?: boolean }>>({});
+  const [kycByType, setKycByType] = useState<Record<string, KycEntry>>({});
   const [listingId, setListingId] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [bank, setBank] = useState<BankAccountView | null>(null);
+  // Reopening a saved listing (?listing=<id>): its status + the team's last rejection note
+  const [listingStatus, setListingStatus] = useState<string>('DRAFT');
+  const [rejection, setRejection] = useState<string | null>(null);
+  const [myListings, setMyListings] = useState<{ id: string; status: string; serviceType: string; businessName?: string }[] | null>(null);
+  const [loadingDraft, setLoadingDraft] = useState(true);
 
   const step = config.steps[stepIdx];
   const isLast = stepIdx === config.steps.length - 1;
+  const kycStepIdx = config.steps.findIndex(s => s.key === 'kyc');
+  // A submitted / live listing reopens on its documents only: other edits to a
+  // live listing go through its own pages, and it must not be submitted again.
+  const docsOnly = listingStatus !== 'DRAFT';
   const token = () => (typeof window !== 'undefined' ? localStorage.getItem('access_token') : null) || '';
 
-  // Face video is one per vendor — show the one already recorded for another listing.
   useEffect(() => {
     const t = token();
-    if (!t) return;
-    api.getMyVendorFaceVideo(t).then(fv => {
+    if (!t) { setLoadingDraft(false); return; }
+    const resumeId = new URLSearchParams(window.location.search).get('listing');
+
+    // Face video is one per vendor — show the one already recorded for another listing.
+    const faceVideo = api.getMyVendorFaceVideo(t).then(fv => {
       if (fv?.documentUrl) {
         setKycByType(prev => prev.FACE_VIDEO ? prev
-          : { ...prev, FACE_VIDEO: { url: fv.documentUrl, number: fv.documentNumber ?? undefined, uploaded: true } });
+          : { ...prev, FACE_VIDEO: { url: fv.documentUrl, number: fv.documentNumber ?? undefined, uploaded: true,
+              status: fv.verificationStatus, reason: fv.rejectionReason } });
       }
     }).catch(() => {});
+    const mine = api.getMyServiceListings(t).then(ls => setMyListings(ls ?? [])).catch(() => {});
+
+    const draft = !resumeId ? Promise.resolve() : Promise.all([
+      api.getServiceListingEditData(resumeId, t),
+      api.getServiceListingKyc(resumeId, t).catch(() => [] as any[]),
+    ]).then(([data, docs]) => {
+      if (!data || data.serviceType !== config.serviceType) return;
+      const s: Record<string, any> = {};
+      const ta: Record<string, any> = {};
+      for (const st of config.steps) for (const f of st.fields) {
+        if (f.type === 'kyc-doc') continue;
+        const v = data[f.key];
+        if (v === null || v === undefined) continue;
+        if (f.target === 'typeAttributes') ta[f.key] = v; else s[f.key] = v;
+      }
+      setShared(s);
+      setTypeAttrs(ta);
+      const k: Record<string, KycEntry> = {};
+      for (const d of docs ?? []) {
+        k[d.documentType] = { url: d.documentUrl, number: d.documentNumber ?? undefined,
+          uploaded: d.verificationStatus !== 'REJECTED', status: d.verificationStatus, reason: d.rejectionReason ?? undefined };
+      }
+      setKycByType(prev => ({ ...prev, ...k }));
+      setListingId(resumeId);
+      setListingStatus(data.status || 'DRAFT');
+      setRejection(data.rejectionReason || null);
+      if ((data.status || 'DRAFT') !== 'DRAFT' && kycStepIdx >= 0) setStepIdx(kycStepIdx);
+    }).catch((e: any) => setError(e?.message || 'Could not open your saved listing'));
+
+    Promise.all([faceVideo, mine, draft]).finally(() => setLoadingDraft(false));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  // A draft of this type the vendor could continue instead of starting over
+  const existingDraft = !listingId
+    ? (myListings ?? []).find(l => l.serviceType === config.serviceType && l.status === 'DRAFT')
+    : undefined;
+  const rejectedDocs = Object.entries(kycByType).filter(([, e]) => e.status === 'REJECTED');
 
   // ── DRAFT autosave on every step advance ──────────────────
   async function saveDraft(): Promise<string> {
@@ -100,7 +163,7 @@ export default function OnboardingWizard({ config }: Props) {
         documentUrl: url,
         documentNumber: number || null,
       }, token());
-      setKycByType(prev => ({ ...prev, [field.documentType!]: { url, number, uploaded: true } }));
+      setKycByType(prev => ({ ...prev, [field.documentType!]: { url, number, uploaded: true, status: 'PENDING' } }));
     } catch (e: any) {
       setError(e?.message || 'KYC upload failed');
     }
@@ -113,7 +176,10 @@ export default function OnboardingWizard({ config }: Props) {
     }
     const missing = config.requiredKyc.filter(d => !kycByType[d]?.uploaded);
     if (missing.length > 0) {
-      setError(`Upload required documents before submitting: ${missing.join(', ')}`);
+      const rejected = missing.filter(d => kycByType[d]?.status === 'REJECTED');
+      setError(rejected.length > 0
+        ? `Upload a new copy of the documents our team rejected: ${rejected.join(', ')}`
+        : `Upload required documents before submitting: ${missing.join(', ')}`);
       return;
     }
     const savedBank: BankAccountView | null = bank ?? (await api.getMyBankAccount(token()).catch(() => null)) ?? null;
@@ -144,8 +210,41 @@ export default function OnboardingWizard({ config }: Props) {
         </div>
       </div>
 
+      {/* Resuming: what the team asked to fix */}
+      {listingStatus === 'DRAFT' && rejection && (
+        <div className="mb-6 bg-red-50 border border-red-200 rounded-xl px-4 py-3 text-sm text-red-800">
+          <p className="font-semibold">Our team sent this back for changes</p>
+          <p className="mt-0.5">{rejection}</p>
+          <p className="mt-1 text-xs text-red-700">Fix it below, then submit for review again on the last step.</p>
+        </div>
+      )}
+      {rejectedDocs.length > 0 && (
+        <div className="mb-6 bg-amber-50 border border-amber-200 rounded-xl px-4 py-3 text-sm text-amber-900">
+          <p className="font-semibold">Documents to upload again</p>
+          <ul className="mt-1 text-xs space-y-0.5">
+            {rejectedDocs.map(([type, e]) => (
+              <li key={type}>• {type.replace(/_/g, ' ')}{e.reason ? ` — ${e.reason}` : ''}</li>
+            ))}
+          </ul>
+        </div>
+      )}
+      {docsOnly && (
+        <div className="mb-6 bg-blue-50 border border-blue-200 rounded-xl px-4 py-3 text-xs text-blue-900">
+          This listing has been submitted, so only its documents can be updated here.
+          A document you upload goes to our team for review.
+        </div>
+      )}
+      {existingDraft && (
+        <div className="mb-6 bg-orange-50 border border-orange-200 rounded-xl px-4 py-3 text-sm text-orange-900 flex items-center justify-between gap-3">
+          <span>You already started a {config.displayName} listing{existingDraft.businessName ? ` (${existingDraft.businessName})` : ''}.</span>
+          <a href={`?listing=${existingDraft.id}`} className="shrink-0 font-semibold text-orange-600 hover:underline">
+            Continue it →
+          </a>
+        </div>
+      )}
+
       {/* Progress */}
-      <div className="mb-8">
+      {!docsOnly && <div className="mb-8">
         <div className="flex items-center justify-between mb-2">
           <span className="text-xs font-semibold text-gray-700">
             Step {stepIdx + 1} of {config.steps.length} — {step.title}
@@ -158,8 +257,11 @@ export default function OnboardingWizard({ config }: Props) {
             style={{ width: `${((stepIdx + 1) / config.steps.length) * 100}%` }}
           />
         </div>
-      </div>
+      </div>}
 
+      {loadingDraft ? (
+        <p className="text-sm text-gray-400 py-10 text-center">Loading…</p>
+      ) : (<>
       {/* Step body */}
       <div className="bg-white border border-gray-200 rounded-2xl p-6 shadow-sm">
         <h2 className="text-lg font-bold text-gray-900 mb-1">{step.title}</h2>
@@ -176,6 +278,7 @@ export default function OnboardingWizard({ config }: Props) {
               setTypeAttrs={setTypeAttrs}
               kycByType={kycByType}
               onUploadKyc={uploadKyc}
+              listingStatus={listingStatus}
             />
           ))}
         </div>
@@ -187,6 +290,9 @@ export default function OnboardingWizard({ config }: Props) {
               folder="vendor-kyc"
               existingUrl={kycByType.FACE_VIDEO?.url}
               existingCode={kycByType.FACE_VIDEO?.number}
+              reviewStatus={vendorReviewStatus(kycByType.FACE_VIDEO?.status)}
+              rejectReason={kycByType.FACE_VIDEO?.reason}
+              locked={vendorFaceVideoLock(kycByType.FACE_VIDEO?.status, myListings)}
               onUploaded={(url, code) => uploadKyc(
                 { key: 'face_video', label: 'Face video', type: 'kyc-doc', documentType: 'FACE_VIDEO' } as WizardField,
                 url, code)}
@@ -195,7 +301,7 @@ export default function OnboardingWizard({ config }: Props) {
           </div>
         )}
 
-        {step.key === 'kyc' && (
+        {step.key === 'kyc' && !docsOnly && (
           <div className="mt-6 pt-6 border-t border-gray-100">
             <BankDetailsForm compact onSaved={setBank} />
           </div>
@@ -209,6 +315,14 @@ export default function OnboardingWizard({ config }: Props) {
       </div>
 
       {/* Nav */}
+      {docsOnly ? (
+        <div className="mt-6 flex justify-end">
+          <button onClick={() => router.push('/vendor/dashboard')}
+            className="px-6 py-2 rounded-xl bg-orange-500 hover:bg-orange-600 text-white text-sm font-semibold transition">
+            Back to dashboard
+          </button>
+        </div>
+      ) : (
       <div className="mt-6 flex items-center justify-between">
         <button
           onClick={() => setStepIdx(i => Math.max(0, i - 1))}
@@ -229,12 +343,14 @@ export default function OnboardingWizard({ config }: Props) {
             onClick={submit}
             disabled={saving}
             className="px-6 py-2 rounded-xl bg-orange-500 hover:bg-orange-600 text-white text-sm font-semibold transition disabled:opacity-50">
-            {saving ? 'Submitting…' : 'Submit for review'}
+            {saving ? 'Submitting…' : rejection ? 'Submit again for review' : 'Submit for review'}
           </button>
         )}
       </div>
+      )}
+      </>)}
 
-      {listingId && (
+      {listingId && !docsOnly && (
         <p className="text-[11px] text-gray-400 mt-4 text-center">
           Draft saved · ID {listingId.slice(0, 8)}…
         </p>
@@ -246,15 +362,16 @@ export default function OnboardingWizard({ config }: Props) {
 // ── Field rendering ────────────────────────────────────────
 
 function FieldRow({
-  field, shared, setShared, typeAttrs, setTypeAttrs, kycByType, onUploadKyc,
+  field, shared, setShared, typeAttrs, setTypeAttrs, kycByType, onUploadKyc, listingStatus,
 }: {
   field: WizardField;
   shared: Record<string, any>;
   setShared: (fn: (prev: Record<string, any>) => Record<string, any>) => void;
   typeAttrs: Record<string, any>;
   setTypeAttrs: (fn: (prev: Record<string, any>) => Record<string, any>) => void;
-  kycByType: Record<string, { url: string; number?: string; uploaded?: boolean }>;
+  kycByType: Record<string, KycEntry>;
   onUploadKyc: (field: WizardField, url: string, number?: string) => void;
+  listingStatus: string;
 }) {
   const isType = field.target === 'typeAttributes';
   const value = isType ? typeAttrs[field.key] : shared[field.key];
@@ -263,7 +380,7 @@ function FieldRow({
     else setShared(prev => ({ ...prev, [field.key]: v }));
   };
 
-  if (field.type === 'kyc-doc') return <KycDocField field={field} kycByType={kycByType} onUpload={onUploadKyc} />;
+  if (field.type === 'kyc-doc') return <KycDocField field={field} kycByType={kycByType} onUpload={onUploadKyc} listingStatus={listingStatus} />;
 
   return (
     <div>
@@ -365,14 +482,17 @@ function FieldRow({
 }
 
 function KycDocField({
-  field, kycByType, onUpload,
+  field, kycByType, onUpload, listingStatus,
 }: {
   field: WizardField;
-  kycByType: Record<string, { url: string; number?: string; uploaded?: boolean }>;
+  kycByType: Record<string, KycEntry>;
   onUpload: (field: WizardField, url: string, number?: string) => void;
+  listingStatus: string;
 }) {
   const docType = field.documentType!;
   const existing = kycByType[docType];
+  const locked = kycLock(existing, listingStatus);
+  const rejected = existing?.status === 'REJECTED';
   const [number, setNumber] = useState(existing?.number ?? '');
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
@@ -433,9 +553,17 @@ function KycDocField({
           {field.label}
           {field.required && <span className="text-red-500 ml-1">*</span>}
         </label>
-        {existing?.uploaded && <span className="text-xs text-green-600 font-semibold">✓ Uploaded</span>}
+        {existing?.status === 'VERIFIED' ? <span className="text-xs text-green-600 font-semibold">✓ Verified</span>
+          : rejected ? <span className="text-xs text-red-600 font-semibold">✗ Not accepted</span>
+          : existing?.uploaded && <span className="text-xs text-green-600 font-semibold">✓ Uploaded</span>}
       </div>
       {field.helpText && <p className="text-xs text-gray-500 mb-3">{field.helpText}</p>}
+      {rejected && (
+        <div className="mb-3 bg-red-50 border border-red-200 rounded-lg px-3 py-2 text-xs text-red-700">
+          Our team couldn&apos;t accept this document{existing?.reason ? `: ${existing.reason}` : ''}. Please upload a new one.
+        </div>
+      )}
+      {locked && <p className="mb-3 text-xs text-gray-500">{locked}</p>}
 
       {existing?.uploaded && existing.url ? (
         <div className="flex items-center gap-3 bg-gray-50 border border-gray-200 rounded-lg p-3 mb-3">
@@ -454,10 +582,12 @@ function KycDocField({
             </a>
             <p className="text-[11px] text-gray-400 truncate">{fileName || existing.url}</p>
           </div>
-          <label className="cursor-pointer text-xs font-semibold text-orange-600 hover:underline shrink-0">
-            Replace
-            <input type="file" accept={ACCEPT} className="hidden" onChange={pick} disabled={busy} />
-          </label>
+          {!locked && (
+            <label className="cursor-pointer text-xs font-semibold text-orange-600 hover:underline shrink-0">
+              Replace
+              <input type="file" accept={ACCEPT} className="hidden" onChange={pick} disabled={busy} />
+            </label>
+          )}
         </div>
       ) : (
         <label className="flex flex-col items-center justify-center cursor-pointer border-2 border-dashed border-gray-300 rounded-xl px-4 py-6 mb-3 hover:border-orange-400 hover:bg-orange-50/40 transition">
@@ -470,7 +600,7 @@ function KycDocField({
         </label>
       )}
 
-      <div className="flex items-center gap-2">
+      {!locked && <div className="flex items-center gap-2">
         <input
           type="text"
           value={number}
@@ -487,7 +617,7 @@ function KycDocField({
             Save number
           </button>
         )}
-      </div>
+      </div>}
 
       {err && <p className="text-xs text-red-500 mt-2">{err}</p>}
     </div>
