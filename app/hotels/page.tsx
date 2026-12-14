@@ -19,6 +19,8 @@ type SortKey = 'price' | 'rating' | 'stars';
 function HotelsInner() {
   const router = useRouter();
   const sp = useSearchParams();
+  // Tester link: /hotels?beta=1 shows the Book button before it's switched on for everyone.
+  const canBook = HOTEL_BOOKING_ENABLED || sp.get('beta') === '1';
 
   const today = isoDate(new Date());
   const defaultIn = addDays(today, 7);
@@ -120,6 +122,7 @@ function HotelsInner() {
     const adultsOk = Math.max(adults, rooms);
     if (adultsOk !== adults) setAdults(adultsOk);
     const qs = new URLSearchParams({ city: c, checkin, checkout: co, rooms: String(rooms), adults: String(adultsOk) });
+    if (sp.get('beta') === '1') qs.set('beta', '1');
     router.push(`/hotels?${qs.toString()}`);
   }
 
@@ -350,7 +353,7 @@ function HotelsInner() {
                               </p>
                             </div>
                             <p className="font-semibold text-gray-900">{formatPaise(o.pricePaise)}</p>
-                            {HOTEL_BOOKING_ENABLED ? (
+                            {canBook ? (
                               <button
                                 type="button"
                                 disabled={!!booking}
