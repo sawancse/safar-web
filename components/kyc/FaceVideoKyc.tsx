@@ -82,10 +82,7 @@ export default function FaceVideoKyc({ existingUrl, existingCode, folder, disabl
       streamRef.current = stream;
       setCode(newCode());
       setPhase('camera');
-      // attach after render
-      requestAnimationFrame(() => {
-        if (liveRef.current) { liveRef.current.srcObject = stream; liveRef.current.play().catch(() => {}); }
-      });
+      // The preview <video> is attached in the effect below, once it has rendered.
     } catch (e: any) {
       setErr(e?.name === 'NotAllowedError'
         ? 'Camera or microphone permission was denied. Allow it in your browser settings, or use your phone camera below.'
@@ -114,6 +111,25 @@ export default function FaceVideoKyc({ existingUrl, existingCode, folder, disabl
     setPhase('recording');
     timerRef.current = setInterval(() => setSeconds(s => s + 1), 1000);
   }
+
+  // Attach the live stream to the preview once the <video> exists. Doing it in a
+  // requestAnimationFrame raced React's render on iPad Safari: the ref was still
+  // null, so the preview stayed black while recording (which uses the stream
+  // directly) still worked. iOS also needs muted + playsinline set on the element
+  // itself before play(), or it refuses to start the preview.
+  useEffect(() => {
+    if (phase !== 'camera' && phase !== 'recording') return;
+    const el = liveRef.current;
+    const stream = streamRef.current;
+    if (!el || !stream) return;
+    if (el.srcObject !== stream) {
+      el.muted = true;
+      el.setAttribute('muted', '');
+      el.setAttribute('playsinline', '');
+      el.srcObject = stream;
+    }
+    if (el.paused) el.play().catch(() => {});
+  }, [phase]);
 
   // Auto-stop at the time limit
   useEffect(() => {
