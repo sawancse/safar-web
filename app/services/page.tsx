@@ -147,6 +147,8 @@ export default function ServicesPage() {
             { href: '/services/staff-hire', label: 'Hire Staff',    emoji: '🧑‍🍳', tint: 'from-blue-100 to-sky-100',      img: 'https://images.unsplash.com/photo-1559329007-40df8a9345d8?w=600&auto=format&fit=crop&q=70' },
             { href: '/services/venues',     label: 'Wedding Venues', emoji: '🏛️', tint: 'from-rose-100 to-amber-100',   img: 'https://images.unsplash.com/photo-1519167758481-83f550bb49b3?w=600&auto=format&fit=crop&q=70' },
             { href: '/services/tent-house', label: 'Tent House',   emoji: '⛺', tint: 'from-orange-100 to-amber-100',  img: 'https://images.unsplash.com/photo-1464366400600-7168b8af9bc3?w=600&auto=format&fit=crop&q=70' },
+            { href: '/services/makeup',     label: 'Makeup Artist', emoji: '💄', tint: 'from-pink-100 to-rose-100',     img: 'https://images.unsplash.com/photo-1487412947147-5cebf100ffc2?w=600&auto=format&fit=crop&q=70' },
+            { href: '/services/mehndi',     label: 'Mehndi Artist', emoji: '🌿', tint: 'from-green-100 to-emerald-50',  img: 'https://images.unsplash.com/photo-1615716174835-7ba6bf7a0562?w=600&auto=format&fit=crop&q=70' },
             { href: '/services/driver-hire', label: 'Hire a Driver', emoji: '🚗', tint: 'from-indigo-100 to-slate-100',  img: 'https://images.unsplash.com/photo-1449965408869-eaa3f722e40d?w=600&auto=format&fit=crop&q=70' },
           ].map((c) => (
             <Link
