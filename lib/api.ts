@@ -3117,6 +3117,12 @@ export const api = {
     apiFetch<HotelPaymentOrder>(`/api/v1/hotels/bookings/${bookingId}/payment-order`, {
       method: 'POST', body: JSON.stringify(body), headers: { Authorization: `Bearer ${token}` },
     }),
+  /** Ask the server to look for a payment on this booking's Razorpay order (UPI app-switch recovery). */
+  checkHotelPayment: (bookingId: string, token: string) =>
+    apiFetch<HotelBookingView>(`/api/v1/hotels/bookings/${bookingId}/check-payment`, {
+      method: 'POST', headers: { Authorization: `Bearer ${token}` },
+    }),
+
   confirmHotelPayment: (
     bookingId: string,
     payment: { razorpayOrderId?: string; razorpayPaymentId?: string; razorpaySignature?: string },

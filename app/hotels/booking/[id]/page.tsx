@@ -66,7 +66,12 @@ function BookingInner() {
 
   const load = useCallback(async (t: string) => {
     try {
-      const v = await api.getHotelBooking(id, t);
+      let v = await api.getHotelBooking(id, t);
+      // Paying by UPI on a phone switches to the UPI app; coming back often reloads this page and
+      // Razorpay's success callback is lost. Ask the server to check Razorpay for the payment.
+      if (v.status === 'PAYMENT_PENDING' || v.status === 'EXPIRED') {
+        try { v = await api.checkHotelPayment(id, t); } catch { /* keep v; the server also checks every 5 min */ }
+      }
       setB(v);
       setRoomGuests((prev) => prev.length ? prev : Array.from({ length: Math.max(0, v.rooms - 1) }, () => ({ ...EMPTY })));
     } catch (e: any) {
@@ -86,6 +91,14 @@ function BookingInner() {
 
   const left = useCountdown(b && (b.status === 'PRICE_CHECKED' || b.status === 'PAYMENT_PENDING') ? b.priceExpiresAt : null);
   const lockExpired = left === 0;
+
+  // Back from the UPI app without a reload: check again when the tab becomes visible.
+  useEffect(() => {
+    if (!token || (b?.status !== 'PAYMENT_PENDING' && b?.status !== 'EXPIRED')) return;
+    const onVisible = () => { if (document.visibilityState === 'visible') load(token); };
+    document.addEventListener('visibilitychange', onVisible);
+    return () => document.removeEventListener('visibilitychange', onVisible);
+  }, [b?.status, token, load]);
 
   // While the hotel is confirming (PAID), poll until it settles.
   const [paidSince, setPaidSince] = useState<number | null>(null);
@@ -157,6 +170,14 @@ function BookingInner() {
                 razorpaySignature: r.razorpay_signature,
               }, token));
             } catch {
+              // The tab-visible payment check may have handled this payment already.
+              try {
+                const now = await api.getHotelBooking(b.id, token);
+                if (now.status !== 'PAYMENT_PENDING' && now.status !== 'PRICE_CHECKED' && now.status !== 'EXPIRED') {
+                  resolve(now);
+                  return;
+                }
+              } catch { /* fall through */ }
               reject(new Error(`Payment received but we could not confirm it yet. Don’t pay again: check this page in a minute or contact support with booking ${order.bookingRef}.`));
             }
           },
