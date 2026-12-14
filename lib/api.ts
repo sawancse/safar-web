@@ -36,6 +36,7 @@ import type {
   SubscriptionTier,
   UserProfile,
 } from '@/types';
+import type { HotelSearchResponse } from '@/lib/hotels';
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8080';
 
@@ -3094,9 +3095,18 @@ export const api = {
   getInteriorQuote: (projectId: string, token: string) =>
     apiFetch<any>(`/api/v1/interiors/projects/${projectId}/quote`, { headers: { Authorization: `Bearer ${token}` } }),
 
+  /* ── Hotels (hotel-supply-service: LiteAPI / TBO) ─────────── */
+
+  searchHotels: (params: Record<string, string>) => {
+    const qs = Object.entries(params).filter(([,v]) => v).map(([k,v]) => `${k}=${encodeURIComponent(v)}`).join('&');
+    return apiFetch<HotelSearchResponse>(`/api/v1/hotels/search?${qs}`);
+  },
+  getHotelContent: (supplier: string, hotelId: string) =>
+    apiFetch<any>(`/api/v1/hotels/content/${encodeURIComponent(supplier)}/${encodeURIComponent(hotelId)}`),
+
   /* ── Flights ───────────────────────────────────────────────── */
 
-  searchFlights: (params: Record<string, string>) => {
+  searchFlights:(params: Record<string, string>) => {
     const qs = Object.entries(params).filter(([,v]) => v).map(([k,v]) => `${k}=${encodeURIComponent(v)}`).join('&');
     return apiFetch<any>(`/api/v1/flights/search?${qs}`);
   },

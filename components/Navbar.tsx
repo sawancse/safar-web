@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import { HOTELS_ENABLED } from '@/lib/hotels';
 import { usePathname, useRouter } from 'next/navigation';
 import { useState, useEffect, useRef } from 'react';
 import { useTranslation } from '@/lib/i18n';
@@ -104,6 +105,7 @@ export default function Navbar() {
     { href: '/messages', icon: '\u{1F4AC}', label: 'Messages', badge: unreadCount },
     { href: '/notifications', icon: '\u{1F514}', label: 'Notifications' },
     { href: '/dashboard', icon: '\u{1F9F3}', label: 'Bookings & Trips' },
+    ...(HOTELS_ENABLED ? [{ href: '/hotels', icon: '\u{1F3E8}', label: 'Hotels' }] : []),
     // Flights are switched off for now (see next.config.mjs redirects)
     ...(process.env.NEXT_PUBLIC_FLIGHTS_ENABLED === 'true' ? [
       { href: '/flights', icon: '\u{2708}', label: 'Flights' },
@@ -179,6 +181,11 @@ export default function Navbar() {
               <Link href="/search" className="hover:text-white transition">
                 {t('nav.search')}
               </Link>
+              {HOTELS_ENABLED && (
+                <Link href="/hotels" className="hover:text-white transition">
+                  Hotels
+                </Link>
+              )}
               <div className="relative group">
                 {/* Clicking "Services" lands on the /services marketplace.
                     Hover still reveals the sub-category dropdown below. */}
@@ -567,6 +574,11 @@ export default function Navbar() {
               <Link href="/search" className="flex items-center gap-3 py-2.5 text-gray-700 hover:text-orange-500" onClick={() => setMenuOpen(false)}>
                 <span className="w-5 text-center">{'\u{1F50D}'}</span> {t('nav.search')}
               </Link>
+              {HOTELS_ENABLED && (
+                <Link href="/hotels" className="flex items-center gap-3 py-2.5 text-gray-700 hover:text-orange-500" onClick={() => setMenuOpen(false)}>
+                  <span className="w-5 text-center">{'\u{1F3E8}'}</span> Hotels
+                </Link>
+              )}
               <Link href="/services" className="flex items-center justify-between pt-3 pb-1" onClick={() => setMenuOpen(false)}>
                 <p className="text-xs font-semibold text-gray-400 uppercase tracking-wide">Services</p>
                 <span className="text-[10px] text-orange-500 font-semibold">View all →</span>
