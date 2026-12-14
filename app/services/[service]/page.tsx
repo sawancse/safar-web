@@ -11,7 +11,7 @@ import {
 import LocalVendors from '../_LocalVendors';
 
 // Template slugs that also have self-onboarded storefront vendors.
-const VENDOR_TYPE: Record<string, string> = { mehndi: 'MEHENDI', mehendi: 'MEHENDI' };
+const VENDOR_TYPE: Record<string, string> = { mehndi: 'MEHENDI', mehendi: 'MEHENDI', makeup: 'MAKEUP_ARTIST' };
 
 // Generic L2 landing for "simple" partner services (photographer, DJ,
 // makeup, etc.). Driven entirely by ../_templates.ts and live pricing

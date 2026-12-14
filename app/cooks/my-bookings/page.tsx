@@ -157,6 +157,7 @@ export default function MyChefBookingsPage() {
           case 'VENUE':            return 'the venue';
           case 'TENT_HOUSE':       return 'the tent house';
           case 'MEHENDI':          return 'the mehndi artist';
+          case 'MAKEUP_ARTIST':    return 'the makeup artist';
         }
       } catch { /* fall through */ }
     }
@@ -170,6 +171,7 @@ export default function MyChefBookingsPage() {
     SHADI_KA_GHAR: 'Shadi ka Ghar',
     HALDI:         'Haldi',
     MEHENDI:       'Mehndi',
+    MAKEUP_ARTIST: 'Makeup',
     SANGEET:       'Sangeet',
     JAGRATA:       'Jagrata',
     KITTY_PARTY:   'Kitty Party',
@@ -219,6 +221,7 @@ export default function MyChefBookingsPage() {
           case 'VENUE':            return `${e.chefName || 'Venue'} · ${venueHeading(md)}`;
           case 'TENT_HOUSE':       return `Tent House${md.businessName ? ` · ${md.businessName}` : ''}`;
           case 'MEHENDI':          return `Mehndi${md.businessName ? ` · ${md.businessName}` : ''}`;
+          case 'MAKEUP_ARTIST':    return `Makeup${md.businessName ? ` · ${md.businessName}` : ''}`;
         }
       } catch { /* fall through to default */ }
     }
@@ -1536,7 +1539,7 @@ function MenuDescriptionEditor({ value, onChange }: { value: string; onChange: (
   // Service-only bookings (singer, decor, cake, pandit, staff, appliances)
   // don't have a cooking menu — render their selection as a read-only summary.
   // Customers can still edit date/time/venue/special-requests above.
-  const SERVICE_TYPES = ['LIVE_MUSIC', 'EVENT_DECOR', 'DESIGNER_CAKE', 'PANDIT_PUJA', 'STAFF_HIRE', 'APPLIANCE_RENTAL', 'DRIVER_HIRE', 'VENUE', 'TENT_HOUSE', 'MEHENDI'];
+  const SERVICE_TYPES = ['LIVE_MUSIC', 'EVENT_DECOR', 'DESIGNER_CAKE', 'PANDIT_PUJA', 'STAFF_HIRE', 'APPLIANCE_RENTAL', 'DRIVER_HIRE', 'VENUE', 'TENT_HOUSE', 'MEHENDI', 'MAKEUP_ARTIST'];
   // Local patch helper — defined before the SERVICE_TYPES early return because
   // the regular `update` further down isn't in scope yet.
   const patchMenu = (patch: Record<string, any>) => onChange(JSON.stringify({ ...parsed, ...patch }));
@@ -1625,7 +1628,8 @@ function MenuDescriptionEditor({ value, onChange }: { value: string; onChange: (
         for (const [label, value] of venueRows(parsed)) rows.push({ label, render: () => value });
         break;
       case 'MEHENDI':
-        rows.push({ label: 'Service', render: () => 'Mehndi artist' });
+      case 'MAKEUP_ARTIST':
+        rows.push({ label: 'Service', render: () => parsed.type === 'MEHENDI' ? 'Mehndi artist' : 'Makeup artist' });
         if (Array.isArray(parsed.items))  rows.push({ label: 'Items',       render: () => parsed.items.map((i: any) => `${i.qty}× ${i.label}`).join(', ') });
         break;
       case 'TENT_HOUSE':

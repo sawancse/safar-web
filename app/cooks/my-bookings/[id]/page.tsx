@@ -290,7 +290,7 @@ export default function ChefBookingDetailPage() {
           const isServiceBooking = (() => {
             try {
               const t = booking.menuDescription ? JSON.parse(booking.menuDescription)?.type : null;
-              return ['LIVE_MUSIC', 'EVENT_DECOR', 'DESIGNER_CAKE', 'CAKE_DESIGNER', 'PANDIT_PUJA', 'STAFF_HIRE', 'APPLIANCE_RENTAL', 'DRIVER_HIRE', 'VENUE', 'TENT_HOUSE', 'MEHENDI'].includes(t);
+              return ['LIVE_MUSIC', 'EVENT_DECOR', 'DESIGNER_CAKE', 'CAKE_DESIGNER', 'PANDIT_PUJA', 'STAFF_HIRE', 'APPLIANCE_RENTAL', 'DRIVER_HIRE', 'VENUE', 'TENT_HOUSE', 'MEHENDI', 'MAKEUP_ARTIST'].includes(t);
             } catch { return false; }
           })();
           const visibleTabs = TABS
@@ -500,6 +500,9 @@ function ServiceBookingDetails({ md }: { md: any }) {
     case 'MEHENDI':
       title = 'Mehndi'; icon = '🌿';
       break;
+    case 'MAKEUP_ARTIST':
+      title = 'Makeup'; icon = '💄';
+      break;
     case 'VENUE':
       title = 'Venue Booking'; icon = '🏛️';
       for (const r of venueRows(md)) rows.push(r);
@@ -624,7 +627,7 @@ function IngredientsTab({ menuItems, shoppingList, guests, menuName, menuDescrip
   // instead of the empty cooking-themed sections.
   let parsedMd: any = null;
   try { if (menuDescription) parsedMd = JSON.parse(menuDescription); } catch {}
-  const SERVICE_TYPES = new Set(['LIVE_MUSIC', 'EVENT_DECOR', 'DESIGNER_CAKE', 'CAKE_DESIGNER', 'PANDIT_PUJA', 'STAFF_HIRE', 'APPLIANCE_RENTAL', 'DRIVER_HIRE', 'VENUE', 'TENT_HOUSE', 'MEHENDI']);
+  const SERVICE_TYPES = new Set(['LIVE_MUSIC', 'EVENT_DECOR', 'DESIGNER_CAKE', 'CAKE_DESIGNER', 'PANDIT_PUJA', 'STAFF_HIRE', 'APPLIANCE_RENTAL', 'DRIVER_HIRE', 'VENUE', 'TENT_HOUSE', 'MEHENDI', 'MAKEUP_ARTIST']);
   if (parsedMd?.type && SERVICE_TYPES.has(parsedMd.type)) {
     return <ServiceBookingDetails md={parsedMd} />;
   }
@@ -875,6 +878,7 @@ function partnerNounFromBooking(booking: any): string {
       case 'VENUE':            return 'venue';
       case 'TENT_HOUSE':       return 'tent house';
       case 'MEHENDI':          return 'mehndi artist';
+      case 'MAKEUP_ARTIST':    return 'makeup artist';
       case 'COOK':
       case 'CHEF':             return 'cook';
       default:                  return 'cook';
@@ -1269,6 +1273,7 @@ function TrackingPanel({ bookingId, booking, bookingKind, chef, onBookingUpdated
           case 'VENUE':            return { label: 'Event on',    icon: '🏛️' };
           case 'TENT_HOUSE':       return { label: 'Setting up',  icon: '⛺' };
           case 'MEHENDI':          return { label: 'Applying',    icon: '🌿' };
+          case 'MAKEUP_ARTIST':    return { label: 'Getting ready', icon: '💄' };
         }
       } catch { /* ignore */ }
     }
@@ -1305,6 +1310,7 @@ function TrackingPanel({ bookingId, booking, bookingKind, chef, onBookingUpdated
           case 'VENUE':            return 'The venue';
           case 'TENT_HOUSE':       return 'The tent house';
           case 'MEHENDI':          return 'The mehndi artist';
+          case 'MAKEUP_ARTIST':    return 'The makeup artist';
         }
       } catch { /* ignore */ }
     }

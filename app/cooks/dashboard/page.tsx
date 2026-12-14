@@ -81,6 +81,7 @@ function eventServiceLabel(e: any): string {
         case 'VENUE':            return venueHeading(md);
         case 'TENT_HOUSE':       return 'Tent House';
         case 'MEHENDI':          return 'Mehndi';
+        case 'MAKEUP_ARTIST':    return 'Makeup';
       }
     } catch { /* fall through */ }
   }

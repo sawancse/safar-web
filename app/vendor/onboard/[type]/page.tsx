@@ -29,6 +29,8 @@ export default function VendorOnboardPage() {
     tent: 'TENT_HOUSE',
     mehendi: 'MEHENDI',
     mehndi: 'MEHENDI',
+    'makeup-artist': 'MAKEUP_ARTIST',
+    makeup: 'MAKEUP_ARTIST',
   };
 
   const slug = String(params?.type ?? '').toLowerCase();

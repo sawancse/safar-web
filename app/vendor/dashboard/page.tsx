@@ -37,7 +37,7 @@ const COMMISSION_TIER_LABEL: Record<string, { label: string; color: string }> = 
 const ONBOARD_SLUG: Record<string, string> = {
   CAKE_DESIGNER: 'cake', SINGER: 'singer', PANDIT: 'pandit', DECORATOR: 'decor',
   STAFF_HIRE: 'staff-hire', APPLIANCE_RENTAL: 'appliance-rental', DRIVER_HIRE: 'driver-hire',
-  VENUE: 'venue', TENT_HOUSE: 'tent-house', MEHENDI: 'mehendi',
+  VENUE: 'venue', TENT_HOUSE: 'tent-house', MEHENDI: 'mehendi', MAKEUP_ARTIST: 'makeup-artist',
 };
 
 const STATUS_BADGE: Record<string, { color: string; label: string }> = {
@@ -84,6 +84,7 @@ const SERVICE_LABELS: Record<string, { label: string; emoji: string }> = {
   VENUE:            { label: 'Venue',          emoji: '🏛️' },
   TENT_HOUSE:       { label: 'Tent House',     emoji: '⛺' },
   MEHENDI:          { label: 'Mehndi',         emoji: '🌿' },
+  MAKEUP_ARTIST:    { label: 'Makeup',         emoji: '💄' },
   APPLIANCE_RENTAL: { label: 'Appliance',      emoji: '📦' },
 };
 

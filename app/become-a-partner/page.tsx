@@ -107,6 +107,15 @@ const VERTICALS: Vertical[] = [
     cta: 'Register as a mehndi artist',
     badge: 'New',
   },
+  {
+    emoji: '💄',
+    title: 'Makeup Artist',
+    tagline: 'Bridal, engagement and party makeup, with hairstyling and saree draping',
+    earnings: '₹2,000 – ₹75,000 / event',
+    href: '/vendor/onboard/makeup-artist',
+    cta: 'Register as a makeup artist',
+    badge: 'New',
+  },
 ];
 
 const HOW_IT_WORKS = [

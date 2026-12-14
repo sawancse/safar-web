@@ -32,6 +32,7 @@ const SERVICE_LABELS: Record<string, { label: string; emoji: string }> = {
   VENUE:            { label: 'Venue',          emoji: '🏛️' },
   TENT_HOUSE:       { label: 'Tent House',     emoji: '⛺' },
   MEHENDI:          { label: 'Mehndi',         emoji: '🌿' },
+  MAKEUP_ARTIST:    { label: 'Makeup',         emoji: '💄' },
   APPLIANCE_RENTAL: { label: 'Appliance',      emoji: '📦' },
 };
 

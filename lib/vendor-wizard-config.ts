@@ -664,6 +664,67 @@ export const WIZARD_CONFIGS: Record<string, WizardConfig> = {
     ],
   },
 
+  // ────────────────── MAKEUP_ARTIST ──────────────────────────
+  MAKEUP_ARTIST: {
+    serviceType: 'MAKEUP_ARTIST',
+    displayName: 'Makeup Artist',
+    hero: { emoji: '💄', tagline: 'Bridal, engagement and party makeup for weddings and celebrations' },
+    pricingPattern: 'FLAT_PER_ITEM',
+    calendarMode: 'DAY_GRAIN',
+    defaultLeadTimeHours: 48,
+    requiredKyc: ['AADHAAR', 'PAN'],
+    steps: [
+      { key: 'business', title: 'About you', fields: COMMON_BUSINESS_FIELDS },
+      {
+        key: 'styles',
+        title: 'Styles & team',
+        description: 'After approval, add your packages from your vendor dashboard, e.g. "Bridal HD makeup + hairstyling" with a fixed price, and "Party makeup, per person" that customers book by quantity.',
+        fields: [
+          {
+            key: 'makeupStyles', label: 'Makeup you do', type: 'multiselect', target: 'typeAttributes', required: true,
+            options: [
+              { value: 'BRIDAL',     label: 'Bridal' },
+              { value: 'ENGAGEMENT', label: 'Engagement / reception' },
+              { value: 'PARTY',      label: 'Party / guest' },
+              { value: 'HD',         label: 'HD makeup' },
+              { value: 'AIRBRUSH',   label: 'Airbrush' },
+              { value: 'NATURAL',    label: 'Natural / minimal' },
+              { value: 'GROOM',      label: 'Groom' },
+              { value: 'PHOTOSHOOT', label: 'Pre-wedding / photoshoot' },
+            ],
+          },
+          {
+            key: 'servicesOffered', label: 'Also included / on offer', type: 'multiselect', target: 'typeAttributes',
+            options: [
+              { value: 'HAIRSTYLING',     label: 'Hairstyling' },
+              { value: 'SAREE_DRAPING',   label: 'Saree draping' },
+              { value: 'DUPATTA_SETTING', label: 'Dupatta / jewellery setting' },
+              { value: 'NAIL_ART',        label: 'Nail art' },
+              { value: 'LASHES',          label: 'Lashes & lenses' },
+              { value: 'TRIAL',           label: 'Trial session before the day' },
+            ],
+          },
+          { key: 'brandsUsed',      label: 'Brands you use', type: 'text', target: 'typeAttributes', placeholder: 'MAC, Huda Beauty, Kryolan' },
+          { key: 'teamSize',        label: 'Artists you can send to one event', type: 'number', target: 'typeAttributes', placeholder: '2' },
+          { key: 'experienceYears', label: 'Years of experience', type: 'number', target: 'typeAttributes', placeholder: '5' },
+          { key: 'travelsToVenue',  label: 'You come to the customer\'s home / venue?', type: 'boolean', target: 'typeAttributes' },
+          { key: 'hasStudio',       label: 'You have a studio / salon customers can visit?', type: 'boolean', target: 'typeAttributes' },
+        ],
+      },
+      { key: 'coverage', title: 'Service area', fields: COMMON_COVERAGE_FIELDS },
+      {
+        key: 'kyc',
+        title: 'KYC documents',
+        fields: [
+          { key: 'aadhaar', label: 'Aadhaar', type: 'kyc-doc', documentType: 'AADHAAR', required: true },
+          { key: 'pan',     label: 'PAN',     type: 'kyc-doc', documentType: 'PAN',     required: true },
+          { key: 'gst',     label: 'GST (optional)', type: 'kyc-doc', documentType: 'GST',
+            helpText: 'Required if your turnover crosses ₹20L.' },
+        ],
+      },
+    ],
+  },
+
   // ────────────────── APPLIANCE_RENTAL ──────────────────────
   APPLIANCE_RENTAL: {
     serviceType: 'APPLIANCE_RENTAL',
