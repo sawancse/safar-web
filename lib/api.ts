@@ -36,7 +36,13 @@ import type {
   SubscriptionTier,
   UserProfile,
 } from '@/types';
-import type { HotelSearchResponse } from '@/lib/hotels';
+import type {
+  HotelBookingView,
+  HotelPaymentOrder,
+  HotelPaymentOrderRequest,
+  HotelPrebookRequest,
+  HotelSearchResponse,
+} from '@/lib/hotels';
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8080';
 
@@ -3103,6 +3109,31 @@ export const api = {
   },
   getHotelContent: (supplier: string, hotelId: string) =>
     apiFetch<any>(`/api/v1/hotels/content/${encodeURIComponent(supplier)}/${encodeURIComponent(hotelId)}`),
+  prebookHotel: (body: HotelPrebookRequest, token: string) =>
+    apiFetch<HotelBookingView>('/api/v1/hotels/prebook', {
+      method: 'POST', body: JSON.stringify(body), headers: { Authorization: `Bearer ${token}` },
+    }),
+  createHotelPaymentOrder: (bookingId: string, body: HotelPaymentOrderRequest, token: string) =>
+    apiFetch<HotelPaymentOrder>(`/api/v1/hotels/bookings/${bookingId}/payment-order`, {
+      method: 'POST', body: JSON.stringify(body), headers: { Authorization: `Bearer ${token}` },
+    }),
+  confirmHotelPayment: (
+    bookingId: string,
+    payment: { razorpayOrderId?: string; razorpayPaymentId?: string; razorpaySignature?: string },
+    token: string,
+  ) =>
+    apiFetch<HotelBookingView>(`/api/v1/hotels/bookings/${bookingId}/confirm-payment`, {
+      method: 'POST', body: JSON.stringify(payment), headers: { Authorization: `Bearer ${token}` },
+    }),
+  getHotelBooking: (bookingId: string, token: string) =>
+    apiFetch<HotelBookingView>(`/api/v1/hotels/bookings/${bookingId}`, { headers: { Authorization: `Bearer ${token}` } }),
+  myHotelBookings: (token: string, page = 0) =>
+    apiFetch<{ content: HotelBookingView[]; totalElements: number; last: boolean }>(
+      `/api/v1/hotels/bookings/my?page=${page}&size=20`, { headers: { Authorization: `Bearer ${token}` } }),
+  cancelHotelBooking: (bookingId: string, token: string) =>
+    apiFetch<HotelBookingView>(`/api/v1/hotels/bookings/${bookingId}/cancel`, {
+      method: 'POST', headers: { Authorization: `Bearer ${token}` },
+    }),
 
   /* ── Flights ───────────────────────────────────────────────── */
 

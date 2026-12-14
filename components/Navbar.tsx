@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { HOTELS_ENABLED } from '@/lib/hotels';
+import { HOTELS_ENABLED, HOTEL_BOOKING_ENABLED } from '@/lib/hotels';
 import { usePathname, useRouter } from 'next/navigation';
 import { useState, useEffect, useRef } from 'react';
 import { useTranslation } from '@/lib/i18n';
@@ -106,6 +106,7 @@ export default function Navbar() {
     { href: '/notifications', icon: '\u{1F514}', label: 'Notifications' },
     { href: '/dashboard', icon: '\u{1F9F3}', label: 'Bookings & Trips' },
     ...(HOTELS_ENABLED ? [{ href: '/hotels', icon: '\u{1F3E8}', label: 'Hotels' }] : []),
+    ...(HOTEL_BOOKING_ENABLED ? [{ href: '/hotels/bookings', icon: '\u{1F6CF}', label: 'My Hotel Stays' }] : []),
     // Flights are switched off for now (see next.config.mjs redirects)
     ...(process.env.NEXT_PUBLIC_FLIGHTS_ENABLED === 'true' ? [
       { href: '/flights', icon: '\u{2708}', label: 'Flights' },

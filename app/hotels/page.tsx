@@ -5,6 +5,7 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { api } from '@/lib/api';
 import { formatPaise } from '@/lib/utils';
 import {
+  HOTEL_BOOKING_ENABLED,
   POPULAR_HOTEL_CITIES,
   addDays,
   cancellationLabel,
@@ -35,6 +36,36 @@ function HotelsInner() {
   const [minStars, setMinStars] = useState(0);
   const [refundableOnly, setRefundableOnly] = useState(false);
   const [open, setOpen] = useState<string | null>(null);
+  const [booking, setBooking] = useState<string | null>(null);
+  const [bookError, setBookError] = useState<string | null>(null);
+
+  /** Lock the rate with the supplier, then go to checkout. Needs login. */
+  async function book(h: HotelResult, offerId: string) {
+    const token = localStorage.getItem('access_token') || '';
+    if (!token) {
+      router.push('/auth?redirect=' + encodeURIComponent(window.location.pathname + window.location.search));
+      return;
+    }
+    setBooking(offerId);
+    setBookError(null);
+    try {
+      const v = await api.prebookHotel({
+        offerId,
+        checkin: sp.get('checkin') || checkin,
+        checkout: sp.get('checkout') || checkout,
+        rooms: Number(sp.get('rooms') || rooms),
+        adults: Number(sp.get('adults') || adults),
+        hotelName: h.name || undefined,
+        city: sp.get('city') || undefined,
+      }, token);
+      const changed = [v.priceChanged && 'price', v.cancellationChanged && 'cancellation', v.boardChanged && 'board']
+        .filter(Boolean).join(',');
+      router.push(`/hotels/booking/${v.id}${changed ? `?changed=${changed}` : ''}`);
+    } catch (e: any) {
+      setBookError(e?.message || 'This room is no longer available. Please pick another.');
+      setBooking(null);
+    }
+  }
 
   const runSearch = useCallback(async (q: { city: string; checkin: string; checkout: string; rooms: number; adults: number }) => {
     if (!q.city.trim()) return;
@@ -216,6 +247,12 @@ function HotelsInner() {
         )}
 
         {error && <div className="bg-red-50 text-red-700 border border-red-200 rounded-xl p-4">{error}</div>}
+        {bookError && (
+          <div className="sticky top-2 z-20 bg-red-50 text-red-700 border border-red-200 rounded-xl p-4 mb-4 flex justify-between gap-3">
+            <span>{bookError}</span>
+            <button type="button" onClick={() => setBookError(null)} className="text-red-500 font-semibold">✕</button>
+          </div>
+        )}
 
         {data && !loading && (
           <>
@@ -313,10 +350,20 @@ function HotelsInner() {
                               </p>
                             </div>
                             <p className="font-semibold text-gray-900">{formatPaise(o.pricePaise)}</p>
-                            {/* Booking UI (prebook → pay) comes with story H-7b, after a live test booking is approved. */}
-                            <span className="text-xs text-gray-500 bg-white border rounded-lg px-3 py-2 text-center" title="Online booking for partner hotels is opening soon">
-                              Booking opens soon
-                            </span>
+                            {HOTEL_BOOKING_ENABLED ? (
+                              <button
+                                type="button"
+                                disabled={!!booking}
+                                onClick={() => book(h, o.offerId)}
+                                className="bg-orange-500 hover:bg-orange-600 disabled:opacity-60 text-white text-sm font-semibold rounded-lg px-4 py-2 min-w-[96px]"
+                              >
+                                {booking === o.offerId ? 'Checking…' : 'Book'}
+                              </button>
+                            ) : (
+                              <span className="text-xs text-gray-500 bg-white border rounded-lg px-3 py-2 text-center" title="Online booking for partner hotels is opening soon">
+                                Booking opens soon
+                              </span>
+                            )}
                           </div>
                         ))}
                       </div>
