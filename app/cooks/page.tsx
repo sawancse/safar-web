@@ -31,6 +31,9 @@ const OCCASIONS = [
   { key: 'COCKTAIL',     label: 'Cocktail Night',  icon: '🍹',  bg: 'from-indigo-100 to-violet-50', ring: 'hover:ring-indigo-300',   img: 'https://images.unsplash.com/photo-1516280440614-37939bbacd81?w=200&auto=format&fit=crop&q=70' },
   { key: 'BBQ',          label: 'BBQ Party',       icon: '🔥',  bg: 'from-orange-100 to-red-50',    ring: 'hover:ring-orange-300',   img: 'https://images.unsplash.com/photo-1532619675605-1ede6c2ed2b0?w=200&auto=format&fit=crop&q=70' },
   { key: 'NAVRATRI',     label: 'Navratri',        icon: '🕉️', bg: 'from-emerald-100 to-green-50', ring: 'hover:ring-emerald-300',  img: 'https://images.unsplash.com/photo-1607013251379-e6eecfffe234?w=200&auto=format&fit=crop&q=70' },
+  { key: 'HALDI',        label: 'Haldi',           icon: '💛',  bg: 'from-yellow-100 to-amber-50',  ring: 'hover:ring-yellow-300',   img: '' },
+  { key: 'MEHENDI',      label: 'Mehndi',          icon: '🌿',  bg: 'from-green-100 to-emerald-50', ring: 'hover:ring-green-300',    img: '' },
+  { key: 'SANGEET',      label: 'Sangeet',         icon: '🎶',  bg: 'from-pink-100 to-fuchsia-50',  ring: 'hover:ring-pink-300',     img: '' },
 ];
 
 const CITIES = [
@@ -143,13 +146,13 @@ export default function CooksPage() {
               className={`flex flex-col items-center p-5 rounded-2xl border border-gray-100 bg-white hover:shadow-lg ${o.ring} hover:ring-2 transition-all duration-200 text-center group`}>
               <div className={`relative w-14 h-14 rounded-full bg-gradient-to-br ${o.bg} flex items-center justify-center mb-3 group-hover:scale-110 transition-transform duration-200 shadow-sm overflow-hidden`}>
                 <span className="absolute text-2xl opacity-50 select-none">{o.icon}</span>
-                <img
+                {o.img && <img
                   src={o.img}
                   alt={o.label}
                   loading="lazy"
                   onError={(e) => { (e.currentTarget as HTMLImageElement).style.display = 'none'; }}
                   className="absolute inset-0 w-full h-full object-cover"
-                />
+                />}
               </div>
               <span className="text-xs font-semibold text-gray-800 leading-tight">{o.label}</span>
             </Link>

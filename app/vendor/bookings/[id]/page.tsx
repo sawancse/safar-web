@@ -2,6 +2,7 @@
 
 import { useEffect, useState, useRef } from 'react';
 import { venueRows } from '@/lib/venue';
+import { optionLabel, tentRows } from '@/lib/occasions';
 import { useParams, useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { api } from '@/lib/api';
@@ -30,6 +31,7 @@ const SERVICE_LABELS: Record<string, { label: string; emoji: string }> = {
   DRIVER_HIRE:      { label: 'Driver',         emoji: '🚗' },
   VENUE:            { label: 'Venue',          emoji: '🏛️' },
   TENT_HOUSE:       { label: 'Tent House',     emoji: '⛺' },
+  MEHENDI:          { label: 'Mehndi',         emoji: '🌿' },
   APPLIANCE_RENTAL: { label: 'Appliance',      emoji: '📦' },
 };
 
@@ -133,8 +135,10 @@ function MenuDescription({ raw }: { raw: string }) {
       typeof v !== 'object')
     .map(([k, v]) => ({
       label: FIELD_LABEL[k] || humanizeKey(k),
-      value: humanizeValue(v),
+      value: k === 'occasion' ? optionLabel(String(v)) : humanizeValue(v),
     }));
+  // Tent house: functions, setup / removal, site, extra days (md.tent is an object, so not in rows above).
+  for (const [label, value] of tentRows(md)) if (value) rows.push({ label, value });
 
   if (!photo && rows.length === 0 && inclusions.length === 0 && items.length === 0) {
     return null;

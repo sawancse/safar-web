@@ -22,6 +22,9 @@ const EVENT_TYPES = [
   { value: 'BBQ',          label: 'BBQ Party',      icon: '🔥',  img: 'https://images.unsplash.com/photo-1532619675605-1ede6c2ed2b0?w=240&auto=format&fit=crop&q=70' },
   { value: 'NAVRATRI',     label: 'Navratri',       icon: '🕉️', img: 'https://images.unsplash.com/photo-1607013251379-e6eecfffe234?w=240&auto=format&fit=crop&q=70' },
   { value: 'FESTIVAL',     label: 'Festival',       icon: '🪔',  img: 'https://images.unsplash.com/photo-1606830733744-0ad778449672?w=240&auto=format&fit=crop&q=70' },
+  { value: 'HALDI',        label: 'Haldi',          icon: '💛',  img: '' },
+  { value: 'MEHENDI',      label: 'Mehndi',         icon: '🌿',  img: '' },
+  { value: 'SANGEET',      label: 'Sangeet',        icon: '🎶',  img: '' },
   { value: 'RECEPTION',    label: 'Reception',      icon: '🥂',  img: 'https://images.unsplash.com/photo-1606800052052-a08af7148866?w=240&auto=format&fit=crop&q=70' },
   { value: 'ENGAGEMENT',   label: 'Engagement',     icon: '💎',  img: 'https://images.unsplash.com/photo-1503104834685-7205e8607eb9?w=240&auto=format&fit=crop&q=70' },
   { value: 'FAREWELL',     label: 'Farewell',       icon: '👋',  img: 'https://images.unsplash.com/photo-1519167758481-83f550bb49b3?w=240&auto=format&fit=crop&q=70' },
@@ -507,13 +510,13 @@ export default function EventBookingPage() {
                           ${eventType === et.value ? 'border-orange-500 bg-orange-50 text-orange-700 shadow-sm' : 'border-gray-200 hover:border-orange-300 text-gray-600'}`}>
                         <div className="relative w-full aspect-[4/3] rounded-lg overflow-hidden bg-gradient-to-br from-orange-50 to-amber-50 mb-1.5 flex items-center justify-center">
                           <span className="absolute text-2xl opacity-40 select-none">{et.icon}</span>
-                          <img
+                          {et.img && <img
                             src={et.img}
                             alt={et.label}
                             loading="lazy"
                             onError={(e) => { (e.currentTarget as HTMLImageElement).style.display = 'none'; }}
                             className="absolute inset-0 w-full h-full object-cover"
-                          />
+                          />}
                         </div>
                         <span className="text-xs font-medium">{et.label}</span>
                       </button>

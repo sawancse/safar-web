@@ -11,6 +11,8 @@ export type SingerGenre =
 export const OCCASIONS = [
   { key: 'SHADI_KA_GHAR', label: 'Shadi ka Ghar',    icon: '💍' },
   { key: 'SANGEET',       label: 'Sangeet',          icon: '🎶' },
+  { key: 'MEHENDI',       label: 'Mehndi',           icon: '🌿' },
+  { key: 'HALDI',         label: 'Haldi',            icon: '💛' },
   { key: 'WEDDING',       label: 'Wedding',          icon: '💍' },
   { key: 'RECEPTION',     label: 'Reception',        icon: '🥂' },
   { key: 'ENGAGEMENT',    label: 'Engagement',       icon: '💎' },

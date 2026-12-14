@@ -71,6 +71,9 @@ const SPECIAL_OCCASIONS = [
 const WEDDING_EVENTS = [
   { key: 'WEDDING',    label: 'Wedding',                 icon: '💍', photoUrl: 'https://images.unsplash.com/photo-1519741497674-611481863552?w=600&auto=format&fit=crop' },
   { key: 'ENGAGEMENT', label: 'Engagement',              icon: '💎', photoUrl: 'https://images.unsplash.com/photo-1606216794074-735e91aa2c92?w=600&auto=format&fit=crop' },
+  { key: 'HALDI',      label: 'Haldi',                   icon: '💛', photoUrl: '' },
+  { key: 'MEHENDI',    label: 'Mehndi',                  icon: '🌿', photoUrl: '' },
+  { key: 'SANGEET',    label: 'Sangeet',                 icon: '🎶', photoUrl: '' },
   { key: 'RECEPTION',  label: 'Reception',               icon: '🥂', photoUrl: 'https://images.unsplash.com/photo-1511795409834-ef04bbd61622?w=600&auto=format&fit=crop' },
   { key: 'COCKTAIL',   label: 'Bachelor / Bachelorette', icon: '🍾', photoUrl: 'https://images.unsplash.com/photo-1567593810070-7a3d471af022?w=600&auto=format&fit=crop' },
 ];
@@ -356,9 +359,9 @@ export default function CooksServicesLandingPage() {
               >
                 <div className="aspect-[4/3] relative bg-gradient-to-br from-rose-100 to-pink-200 overflow-hidden flex items-center justify-center">
                   <span className="text-6xl opacity-40">{w.icon}</span>
-                  <img src={w.photoUrl} alt={w.label} loading="lazy"
+                  {w.photoUrl && <img src={w.photoUrl} alt={w.label} loading="lazy"
                        onError={e => { (e.currentTarget as HTMLImageElement).style.display = 'none'; }}
-                       className="absolute inset-0 w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" />
+                       className="absolute inset-0 w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" />}
                   <div className="absolute inset-0 bg-gradient-to-t from-black/40 via-transparent to-transparent" />
                   <span className="absolute top-2 left-2 bg-white/95 backdrop-blur w-9 h-9 rounded-full flex items-center justify-center text-base shadow-sm">
                     {w.icon}

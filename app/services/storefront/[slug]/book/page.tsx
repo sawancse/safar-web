@@ -6,6 +6,7 @@ import Link from 'next/link';
 import { api } from '@/lib/api';
 import { readCart, writeCart, clearCart, rentalDays, rupees, MAX_QTY, type StorefrontCart } from '@/lib/storefront-cart';
 import MapLocationPicker from '@/components/MapLocationPicker';
+import { BOOKING_OCCASIONS, TENT_FUNCTIONS, SITE_TYPES, GROUND_TYPES, POWER_OPTIONS } from '@/lib/occasions';
 import {
   MAX_SONG_REQUESTS_CHARS, bookingConfig, choicesAddonPaise, choicesProblem,
   type BookingChoices, type BookingConfig,
@@ -15,6 +16,7 @@ type Listing = {
   id: string; businessName: string; vendorSlug: string; serviceType: string; status: string;
   homeCity?: string; defaultLeadTimeHours?: number; cancellationPolicy?: string;
   bookingMode?: 'PAY_ADVANCE' | 'REQUEST_FIRST';
+  tentHouse?: { includedDays?: number | null; extraDayRupees?: number | null } | null;
 };
 type Item = {
   id: string; title: string; heroPhotoUrl?: string; basePricePaise: number; leadTimeHours?: number; status: string; depositPaise?: number | null;
@@ -111,6 +113,14 @@ export default function StorefrontBookPage() {
   const [phone, setPhone] = useState('');
   const [email, setEmail] = useState('');
   const [notes, setNotes] = useState('');
+  const [occasion, setOccasion] = useState('');
+  // Tent house only
+  const [functions, setFunctions] = useState<string[]>([]);
+  const [siteType, setSiteType] = useState('');
+  const [groundType, setGroundType] = useState('');
+  const [power, setPower] = useState('');
+  const [areaSqft, setAreaSqft] = useState('');
+  const [guests, setGuests] = useState('');
   const [coverage, setCoverage] = useState<Coverage | null>(null);
   // Per-item booking choices (singer: genre, sound, arrival time, song requests)
   const [choices, setChoices] = useState<Record<string, BookingChoices>>({});
@@ -166,6 +176,8 @@ export default function StorefrontBookPage() {
   }, [slug]);
 
   const isRental = listing?.serviceType === 'APPLIANCE_RENTAL';
+  const isTent = listing?.serviceType === 'TENT_HOUSE';
+  const multiDay = isRental || isTent;
   const lines = items.filter(i => cart[i.id] > 0 && i.status === 'ACTIVE');
   const leadHours = Math.max(listing?.defaultLeadTimeHours ?? 0, ...lines.map(i => i.leadTimeHours ?? 0));
   const minDate = useMemo(() => {
@@ -174,8 +186,14 @@ export default function StorefrontBookPage() {
   const days = isRental ? rentalDays(startDate, endDate || startDate) : 1;
   const cfgOf = (i: Item) => bookingConfig(i.options, listing?.serviceType);
   // Mirrors StorefrontPricing: (price × days + addon) × qty. Server re-prices.
-  const totalPaise = lines.reduce((n, i) =>
+  const itemsPaise = lines.reduce((n, i) =>
     n + (i.basePricePaise * days + choicesAddonPaise(cfgOf(i), choices[i.id])) * cart[i.id], 0);
+  // Tent houses: the package covers includedDays (setup to removal); each extra day is added. Mirrors EventDetails.tentDays.
+  const tentDays = isTent && startDate ? rentalDays(startDate, endDate || startDate) : 0;
+  const tentIncluded = Math.max(1, listing?.tentHouse?.includedDays ?? 1);
+  const tentExtraDays = Math.max(0, tentDays - tentIncluded);
+  const tentExtraPaise = tentExtraDays * Math.max(0, listing?.tentHouse?.extraDayRupees ?? 0) * 100;
+  const totalPaise = itemsPaise + tentExtraPaise;
   const rentalAdvancePaise = Math.round(totalPaise * 0.1);   // 10% advance, keep in step with StorefrontPricing.ADVANCE_PCT
   // Appliance rentals: refundable deposit per item × qty (not per day), paid with the advance.
   const depositPaise = isRental ? lines.reduce((n, i) => n + (i.depositPaise ?? 0) * cart[i.id], 0) : 0;
@@ -214,8 +232,14 @@ export default function StorefrontBookPage() {
       return;
     }
     if (lines.length === 0) { setError('Your cart is empty'); return; }
-    if (!startDate) { setError(isRental ? 'Pick a delivery date' : 'Pick a date'); return; }
+    if (!startDate) { setError(isRental ? 'Pick a delivery date' : isTent ? 'Pick the setup date' : 'Pick a date'); return; }
     if (isRental && endDate && endDate < startDate) { setError('Pickup date must be on or after the delivery date'); return; }
+    if (isTent) {
+      if (endDate && endDate < startDate) { setError('Removal date must be on or after the setup date'); return; }
+      if (tentDays > 10) { setError('A tent booking can cover at most 10 days'); return; }
+      if (functions.length === 0) { setError('Pick the functions the tent is for'); return; }
+      if (!siteType) { setError('Tell us where the tent goes'); return; }
+    }
     if (!address.trim()) { setError('Enter the delivery / venue address'); return; }
     if (!/^[1-9][0-9]{5}$/.test(pincode.trim())) { setError('Enter a valid 6-digit pincode'); return; }
     if (!name.trim() || !phone.trim()) { setError('Enter your name and phone number'); return; }
@@ -240,7 +264,13 @@ export default function StorefrontBookPage() {
           return { itemId: i.id, qty: cart[i.id], choices: sent };
         }),
         startDate,
-        endDate: isRental ? (endDate || startDate) : undefined,
+        endDate: multiDay ? (endDate || startDate) : undefined,
+        occasion: occasion || (isTent ? functions[0] : undefined) || undefined,
+        functions: isTent ? functions : undefined,
+        site: isTent ? Object.fromEntries(Object.entries({
+          siteType, groundType, power,
+          areaSqft: areaSqft ? Number(areaSqft) : '', guests: guests ? Number(guests) : '',
+        }).filter(([, v]) => v !== '')) as Record<string, string | number> : undefined,
         eventTime,
         venueAddress: address.trim(),
         city: city.trim(),
@@ -339,15 +369,15 @@ export default function StorefrontBookPage() {
         {/* Form */}
         <div className="lg:col-span-3 space-y-5">
           <section className="bg-white border border-gray-200 rounded-2xl p-5 space-y-4">
-            <h2 className="font-semibold text-gray-900">{isRental ? 'Rental dates' : 'Date & time'}</h2>
+            <h2 className="font-semibold text-gray-900">{isRental ? 'Rental dates' : isTent ? 'Tent dates' : 'Date & time'}</h2>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <label className="block">
-                <span className="text-sm font-medium text-gray-700">{isRental ? 'Delivery date' : 'Date'} *</span>
+                <span className="text-sm font-medium text-gray-700">{isRental ? 'Delivery date' : isTent ? 'Setup date' : 'Date'} *</span>
                 <input type="date" min={minDate} value={startDate} onChange={e => setStartDate(e.target.value)} className={input} />
               </label>
-              {isRental ? (
+              {multiDay ? (
                 <label className="block">
-                  <span className="text-sm font-medium text-gray-700">Pickup date</span>
+                  <span className="text-sm font-medium text-gray-700">{isTent ? 'Removal date' : 'Pickup date'}</span>
                   <input type="date" min={startDate || minDate} value={endDate} onChange={e => setEndDate(e.target.value)} className={input} />
                 </label>
               ) : (
@@ -358,7 +388,75 @@ export default function StorefrontBookPage() {
               )}
             </div>
             {leadHours > 0 && <p className="text-xs text-gray-500">Needs {leadHours}h notice, so the earliest date is {minDate}.</p>}
+            {isTent && (
+              <p className="text-xs text-gray-500">
+                From the day the tent goes up to the day it comes down. The package covers {tentIncluded} day{tentIncluded > 1 ? 's' : ''}
+                {listing.tentHouse?.extraDayRupees ? `; each extra day is ₹${listing.tentHouse.extraDayRupees.toLocaleString('en-IN')}` : ''}.
+              </p>
+            )}
+            <label className="block max-w-xs">
+              <span className="text-sm font-medium text-gray-700">Occasion</span>
+              <select value={occasion} onChange={e => setOccasion(e.target.value)} className={input}>
+                <option value="">{isTent ? 'Same as the first function' : 'Choose (optional)'}</option>
+                {BOOKING_OCCASIONS.map(o => <option key={o.key} value={o.key}>{o.icon} {o.label}</option>)}
+              </select>
+            </label>
           </section>
+
+          {isTent && (
+            <section className="bg-white border border-gray-200 rounded-2xl p-5 space-y-4">
+              <h2 className="font-semibold text-gray-900">⛺ About your function</h2>
+              <div>
+                <span className="text-sm font-medium text-gray-700">The tent is for *</span>
+                <div className="mt-2 flex flex-wrap gap-2">
+                  {TENT_FUNCTIONS.map(f => {
+                    const on = functions.includes(f.key);
+                    return (
+                      <button key={f.key} type="button"
+                        onClick={() => setFunctions(on ? functions.filter(x => x !== f.key) : [...functions, f.key])}
+                        className={`px-3 py-1.5 rounded-full border text-sm ${on ? 'border-orange-500 bg-orange-50 text-orange-700' : 'border-gray-300 text-gray-600 hover:border-orange-300'}`}>
+                        {f.icon} {f.label}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <label className="block">
+                  <span className="text-sm font-medium text-gray-700">Where does the tent go? *</span>
+                  <select value={siteType} onChange={e => setSiteType(e.target.value)} className={input}>
+                    <option value="">Choose</option>
+                    {SITE_TYPES.map(o => <option key={o.key} value={o.key}>{o.label}</option>)}
+                  </select>
+                </label>
+                <label className="block">
+                  <span className="text-sm font-medium text-gray-700">Ground</span>
+                  <select value={groundType} onChange={e => setGroundType(e.target.value)} className={input}>
+                    <option value="">Not sure</option>
+                    {GROUND_TYPES.map(o => <option key={o.key} value={o.key}>{o.label}</option>)}
+                  </select>
+                </label>
+                <label className="block">
+                  <span className="text-sm font-medium text-gray-700">Approx. area (sq ft)</span>
+                  <input inputMode="numeric" value={areaSqft} onChange={e => setAreaSqft(e.target.value.replace(/\D/g, '').slice(0, 6))}
+                    className={input} placeholder="e.g. 3000 (60 × 50 ft)" />
+                </label>
+                <label className="block">
+                  <span className="text-sm font-medium text-gray-700">Guests</span>
+                  <input inputMode="numeric" value={guests} onChange={e => setGuests(e.target.value.replace(/\D/g, '').slice(0, 5))}
+                    className={input} placeholder="e.g. 300" />
+                </label>
+                <label className="block sm:col-span-2">
+                  <span className="text-sm font-medium text-gray-700">Power</span>
+                  <select value={power} onChange={e => setPower(e.target.value)} className={input}>
+                    <option value="">Choose (optional)</option>
+                    {POWER_OPTIONS.map(o => <option key={o.key} value={o.key}>{o.label}</option>)}
+                  </select>
+                </label>
+              </div>
+              <p className="text-xs text-gray-500">These help the tent house confirm the right size and price before you pay anything.</p>
+            </section>
+          )}
 
           {lines.filter(i => cfgOf(i).enabled).map(i => (
             <ItemChoicesCard key={i.id} item={i} cfg={cfgOf(i)} value={choices[i.id] ?? {}} eventTime={eventTime}
@@ -451,6 +549,10 @@ export default function StorefrontBookPage() {
 
             <div className="border-t border-gray-100 pt-3 space-y-1 text-sm">
               {isRental && <div className="flex justify-between text-gray-600"><span>Rental days</span><span>{days}</span></div>}
+              {isTent && tentDays > 0 && <div className="flex justify-between text-gray-600"><span>Tent days</span><span>{tentDays}</span></div>}
+              {tentExtraPaise > 0 && (
+                <div className="flex justify-between text-gray-600"><span>{tentExtraDays} extra day{tentExtraDays > 1 ? 's' : ''}</span><span>{rupees(tentExtraPaise)}</span></div>
+              )}
               {requestFirst ? (
                 <>
                   <div className="flex justify-between font-semibold text-gray-900"><span>Estimated total</span><span>{rupees(totalPaise)}</span></div>

@@ -98,6 +98,15 @@ const VERTICALS: Vertical[] = [
     cta: 'Register your tent house',
     badge: 'New',
   },
+  {
+    emoji: '🌿',
+    title: 'Mehndi Artist',
+    tagline: 'Bridal and guest mehndi for weddings, sangeet, Karva Chauth and festivals',
+    earnings: '₹2,000 – ₹50,000 / event',
+    href: '/vendor/onboard/mehndi',
+    cta: 'Register as a mehndi artist',
+    badge: 'New',
+  },
 ];
 
 const HOW_IT_WORKS = [

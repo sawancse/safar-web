@@ -2624,6 +2624,9 @@ export const api = {
     startDate: string; endDate?: string; eventTime?: string;
     venueAddress: string; city?: string; pincode?: string;
     customerName: string; customerPhone: string; customerEmail?: string; notes?: string;
+    occasion?: string;
+    functions?: string[];                 // TENT_HOUSE
+    site?: Record<string, string | number>; // TENT_HOUSE: siteType, groundType, areaSqft, guests, power
   }, token: string) =>
     apiFetch<any>(`/api/v1/services/listings/${listingId}/book`, {
       method: 'POST',

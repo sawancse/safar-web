@@ -76,6 +76,8 @@ export const OCCASIONS = [
   { key: 'WEDDING',      label: 'Wedding',         icon: '💍' },
   { key: 'RECEPTION',    label: 'Reception',       icon: '🥂' },
   { key: 'SANGEET',      label: 'Sangeet',         icon: '🎶' },
+  { key: 'MEHENDI',      label: 'Mehndi',          icon: '🌿' },
+  { key: 'HALDI',        label: 'Haldi',           icon: '💛' },
   { key: 'BIRTHDAY',     label: 'Birthday',        icon: '🎂' },
   { key: 'ANNIVERSARY',  label: 'Anniversary',     icon: '💝' },
   { key: 'HOUSEWARMING', label: 'Housewarming',    icon: '🏠' },

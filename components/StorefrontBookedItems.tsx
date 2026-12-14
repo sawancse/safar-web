@@ -6,6 +6,8 @@
  * addonPaise?, linePaise, choices? }] }.
  */
 
+import { optionLabel, tentRows } from '@/lib/occasions';
+
 export type StorefrontLine = {
   itemId?: string;
   label?: string;
@@ -67,7 +69,19 @@ export function storefrontChoiceTags(md: any): string[] {
 export default function StorefrontBookedItems({ md, compact = false }: { md: any; compact?: boolean }) {
   const lines = storefrontLines(md);
   if (!lines.length) return null;
+  // Occasion (any vendor) + tent house details (functions, dates, site, extra days).
+  const details: [string, string | null][] = [
+    ['Occasion', md?.occasion ? optionLabel(md.occasion) : null],
+    ...tentRows(md),
+  ];
+  const shown = details.filter(([, v]) => v);
   return (
+    <>
+    {shown.length > 0 && (
+      <dl className={`grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 ${compact ? 'text-xs mb-2' : 'text-sm bg-white border rounded-xl p-4 mb-3'}`}>
+        {shown.map(([k, v]) => <div key={k} className="contents"><dt className="text-gray-500">{k}</dt><dd className="text-gray-900">{v}</dd></div>)}
+      </dl>
+    )}
     <ul className={compact ? 'space-y-2' : 'space-y-3'}>
       {lines.map((l, i) => {
         const c = l.choices;
@@ -92,5 +106,6 @@ export default function StorefrontBookedItems({ md, compact = false }: { md: any
         );
       })}
     </ul>
+    </>
   );
 }

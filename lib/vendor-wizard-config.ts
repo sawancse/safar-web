@@ -587,6 +587,17 @@ export const WIZARD_CONFIGS: Record<string, WizardConfig> = {
           { key: 'crewSizeDefault', label: 'Default crew size', type: 'number', target: 'typeAttributes', placeholder: '8' },
         ],
       },
+      {
+        key: 'days',
+        title: 'Days & pricing',
+        description: 'Customers pick a setup date and a removal date. Your package prices cover the days below; longer bookings add your extra-day charge. You confirm the final price on every request before the customer pays.',
+        fields: [
+          { key: 'includedDays', label: 'Days your package price covers', type: 'number', target: 'typeAttributes', placeholder: '2',
+            helpText: 'From the day the tent goes up to the day it comes down. Most tent houses include 2 days.' },
+          { key: 'extraDayRupees', label: 'Charge per extra day (₹)', type: 'number', target: 'typeAttributes', placeholder: '3000',
+            helpText: 'Leave empty if you prefer to quote extra days yourself when you accept the request.' },
+        ],
+      },
       { key: 'coverage', title: 'Service area', fields: COMMON_COVERAGE_FIELDS },
       {
         key: 'kyc',
@@ -598,6 +609,56 @@ export const WIZARD_CONFIGS: Record<string, WizardConfig> = {
             helpText: 'Required if your turnover crosses ₹20L.' },
           { key: 'insurance', label: 'Liability insurance (optional)', type: 'kyc-doc', documentType: 'INSURANCE',
             helpText: 'Recommended: tents, wiring and generators carry risk.' },
+        ],
+      },
+    ],
+  },
+
+  // ────────────────── MEHENDI ────────────────────────────
+  MEHENDI: {
+    serviceType: 'MEHENDI',
+    displayName: 'Mehndi Artist',
+    hero: { emoji: '🌿', tagline: 'Bridal and guest mehndi for weddings, sangeet and festivals' },
+    pricingPattern: 'FLAT_PER_ITEM',
+    calendarMode: 'DAY_GRAIN',
+    defaultLeadTimeHours: 48,
+    requiredKyc: ['AADHAAR', 'PAN'],
+    steps: [
+      { key: 'business', title: 'About you', fields: COMMON_BUSINESS_FIELDS },
+      {
+        key: 'styles',
+        title: 'Styles & team',
+        description: 'After approval, add your packages from your vendor dashboard, e.g. "Bridal: full hands + feet" with a fixed price, and "Guest mehndi, per hand" that customers book by quantity.',
+        fields: [
+          {
+            key: 'mehendiStyles', label: 'Styles you do', type: 'multiselect', target: 'typeAttributes', required: true,
+            options: [
+              { value: 'BRIDAL',      label: 'Bridal' },
+              { value: 'ARABIC',      label: 'Arabic' },
+              { value: 'RAJASTHANI',  label: 'Rajasthani' },
+              { value: 'INDO_ARABIC', label: 'Indo-Arabic' },
+              { value: 'MARWARI',     label: 'Marwari' },
+              { value: 'PORTRAIT',    label: 'Portrait / figure' },
+              { value: 'MINIMAL',     label: 'Minimal' },
+              { value: 'GLITTER',     label: 'Glitter / colour' },
+            ],
+          },
+          { key: 'organicHenna',      label: 'You use natural / organic henna cones?', type: 'boolean', target: 'typeAttributes' },
+          { key: 'teamSize',          label: 'Artists you can send to one event', type: 'number', target: 'typeAttributes', placeholder: '3' },
+          { key: 'guestHandsPerHour', label: 'Guest hands per hour (per artist, simple designs)', type: 'number', target: 'typeAttributes', placeholder: '8' },
+          { key: 'experienceYears',   label: 'Years of experience', type: 'number', target: 'typeAttributes', placeholder: '5' },
+          { key: 'travelsToVenue',    label: 'You come to the customer\'s home / venue?', type: 'boolean', target: 'typeAttributes' },
+        ],
+      },
+      { key: 'coverage', title: 'Service area', fields: COMMON_COVERAGE_FIELDS },
+      {
+        key: 'kyc',
+        title: 'KYC documents',
+        fields: [
+          { key: 'aadhaar', label: 'Aadhaar', type: 'kyc-doc', documentType: 'AADHAAR', required: true },
+          { key: 'pan',     label: 'PAN',     type: 'kyc-doc', documentType: 'PAN',     required: true },
+          { key: 'gst',     label: 'GST (optional)', type: 'kyc-doc', documentType: 'GST',
+            helpText: 'Required if your turnover crosses ₹20L.' },
         ],
       },
     ],

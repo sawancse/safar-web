@@ -8,6 +8,10 @@ import {
   getService, ServiceTemplate,
   DEFAULT_HOW_IT_WORKS, DEFAULT_TESTIMONIALS, DEFAULT_FAQ,
 } from '../_templates';
+import LocalVendors from '../_LocalVendors';
+
+// Template slugs that also have self-onboarded storefront vendors.
+const VENDOR_TYPE: Record<string, string> = { mehndi: 'MEHENDI', mehendi: 'MEHENDI' };
 
 // Generic L2 landing for "simple" partner services (photographer, DJ,
 // makeup, etc.). Driven entirely by ../_templates.ts and live pricing
@@ -124,6 +128,12 @@ export default function GenericServicePage() {
           </div>
         </div>
       </section>
+
+      {/* Verified vendors who self-onboarded for this service (renders nothing when there are none). */}
+      {VENDOR_TYPE[slug] && (
+        <LocalVendors serviceType={VENDOR_TYPE[slug]} heading={`${svc!.label}s near you`}
+          sub="Book a verified artist directly from their storefront." accentText="text-green-700" />
+      )}
 
       {/* Gallery */}
       <section id="gallery" className="max-w-6xl mx-auto px-4 py-12 sm:py-16">

@@ -27,6 +27,8 @@ export default function VendorOnboardPage() {
     venues: 'VENUE',
     'tent-house': 'TENT_HOUSE',
     tent: 'TENT_HOUSE',
+    mehendi: 'MEHENDI',
+    mehndi: 'MEHENDI',
   };
 
   const slug = String(params?.type ?? '').toLowerCase();
