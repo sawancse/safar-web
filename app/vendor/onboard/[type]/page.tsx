@@ -25,6 +25,8 @@ export default function VendorOnboardPage() {
     'driver-hire': 'DRIVER_HIRE',
     venue: 'VENUE',
     venues: 'VENUE',
+    'tent-house': 'TENT_HOUSE',
+    tent: 'TENT_HOUSE',
   };
 
   const slug = String(params?.type ?? '').toLowerCase();

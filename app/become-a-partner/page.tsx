@@ -89,6 +89,15 @@ const VERTICALS: Vertical[] = [
     cta: 'List your venue',
     badge: 'New',
   },
+  {
+    emoji: '⛺',
+    title: 'Tent House',
+    tagline: 'Shamiana, waterproof pandal, German hanger, mandap, plus chairs, lighting and generators for weddings',
+    earnings: '₹10,000 – ₹5,00,000 / event',
+    href: '/vendor/onboard/tent-house',
+    cta: 'Register your tent house',
+    badge: 'New',
+  },
 ];
 
 const HOW_IT_WORKS = [

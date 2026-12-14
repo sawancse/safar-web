@@ -539,6 +539,70 @@ export const WIZARD_CONFIGS: Record<string, WizardConfig> = {
     ],
   },
 
+  // ────────────────── TENT_HOUSE ─────────────────────────
+  TENT_HOUSE: {
+    serviceType: 'TENT_HOUSE',
+    displayName: 'Tent House',
+    hero: { emoji: '⛺', tagline: 'Shamiana, pandal and tent setups for weddings and functions' },
+    pricingPattern: 'FLAT_PER_ITEM',
+    calendarMode: 'DAY_GRAIN',
+    defaultLeadTimeHours: 72,
+    requiredKyc: ['AADHAAR', 'PAN'],
+    steps: [
+      { key: 'business', title: 'About your tent house', fields: COMMON_BUSINESS_FIELDS },
+      {
+        key: 'capabilities',
+        title: 'Tents & supplies',
+        description: 'After approval, add each package from your vendor dashboard (e.g. "Waterproof pandal 40×60 ft, 2 days, with 200 chairs") with its price per event.',
+        fields: [
+          {
+            key: 'tentTypes', label: 'Tents you set up', type: 'multiselect', target: 'typeAttributes', required: true,
+            options: [
+              { value: 'WATERPROOF_PANDAL', label: 'Waterproof pandal' },
+              { value: 'SHAMIANA',          label: 'Shamiana' },
+              { value: 'GERMAN_HANGER',     label: 'German hanger / aluminium structure' },
+              { value: 'DOME',              label: 'Dome tent' },
+              { value: 'CANOPY',            label: 'Canopy / gazebo' },
+              { value: 'MANDAP',            label: 'Mandap' },
+            ],
+          },
+          {
+            key: 'supplies', label: 'What else you supply', type: 'multiselect', target: 'typeAttributes',
+            options: [
+              { value: 'CHAIRS',            label: 'Chairs' },
+              { value: 'TABLES',            label: 'Tables' },
+              { value: 'SOFAS',             label: 'Sofas / stage seating' },
+              { value: 'STAGE',             label: 'Stage' },
+              { value: 'LIGHTING',          label: 'Lighting' },
+              { value: 'GENERATOR',         label: 'Generator' },
+              { value: 'COOLERS_FANS',      label: 'Coolers / fans / heaters' },
+              { value: 'CARPETS',           label: 'Carpets / flooring' },
+              { value: 'CROCKERY',          label: 'Crockery' },
+              { value: 'CATERING_COUNTERS', label: 'Catering counters' },
+            ],
+          },
+          { key: 'setupIncluded', label: 'Your crew sets up and takes down the tent?', type: 'boolean', target: 'typeAttributes' },
+          { key: 'maxCoveredAreaSqft', label: 'Largest area you can cover (sq ft)', type: 'number', target: 'typeAttributes', placeholder: '5000' },
+          { key: 'largestEventHandledPax', label: 'Largest event handled (guests)', type: 'number', target: 'typeAttributes', placeholder: '800' },
+          { key: 'crewSizeDefault', label: 'Default crew size', type: 'number', target: 'typeAttributes', placeholder: '8' },
+        ],
+      },
+      { key: 'coverage', title: 'Service area', fields: COMMON_COVERAGE_FIELDS },
+      {
+        key: 'kyc',
+        title: 'KYC documents',
+        fields: [
+          { key: 'aadhaar', label: 'Aadhaar', type: 'kyc-doc', documentType: 'AADHAAR', required: true },
+          { key: 'pan',     label: 'PAN',     type: 'kyc-doc', documentType: 'PAN',     required: true },
+          { key: 'gst',     label: 'GST (optional)', type: 'kyc-doc', documentType: 'GST',
+            helpText: 'Required if your turnover crosses ₹20L.' },
+          { key: 'insurance', label: 'Liability insurance (optional)', type: 'kyc-doc', documentType: 'INSURANCE',
+            helpText: 'Recommended: tents, wiring and generators carry risk.' },
+        ],
+      },
+    ],
+  },
+
   // ────────────────── APPLIANCE_RENTAL ──────────────────────
   APPLIANCE_RENTAL: {
     serviceType: 'APPLIANCE_RENTAL',

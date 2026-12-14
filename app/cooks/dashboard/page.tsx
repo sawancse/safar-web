@@ -79,6 +79,7 @@ function eventServiceLabel(e: any): string {
         case 'APPLIANCE_RENTAL': return 'Appliance Rental';
         case 'DRIVER_HIRE':      return driverHeading(md);
         case 'VENUE':            return venueHeading(md);
+        case 'TENT_HOUSE':       return 'Tent House';
       }
     } catch { /* fall through */ }
   }

@@ -290,7 +290,7 @@ export default function ChefBookingDetailPage() {
           const isServiceBooking = (() => {
             try {
               const t = booking.menuDescription ? JSON.parse(booking.menuDescription)?.type : null;
-              return ['LIVE_MUSIC', 'EVENT_DECOR', 'DESIGNER_CAKE', 'CAKE_DESIGNER', 'PANDIT_PUJA', 'STAFF_HIRE', 'APPLIANCE_RENTAL', 'DRIVER_HIRE', 'VENUE'].includes(t);
+              return ['LIVE_MUSIC', 'EVENT_DECOR', 'DESIGNER_CAKE', 'CAKE_DESIGNER', 'PANDIT_PUJA', 'STAFF_HIRE', 'APPLIANCE_RENTAL', 'DRIVER_HIRE', 'VENUE', 'TENT_HOUSE'].includes(t);
             } catch { return false; }
           })();
           const visibleTabs = TABS
@@ -494,6 +494,9 @@ function ServiceBookingDetails({ md }: { md: any }) {
       rows.push(['Delivery',    md.deliveryDate]);
       rows.push(['Pickup',      md.pickupDate]);
       break;
+    case 'TENT_HOUSE':
+      title = 'Tent House'; icon = '⛺';
+      break;
     case 'VENUE':
       title = 'Venue Booking'; icon = '🏛️';
       for (const r of venueRows(md)) rows.push(r);
@@ -618,7 +621,7 @@ function IngredientsTab({ menuItems, shoppingList, guests, menuName, menuDescrip
   // instead of the empty cooking-themed sections.
   let parsedMd: any = null;
   try { if (menuDescription) parsedMd = JSON.parse(menuDescription); } catch {}
-  const SERVICE_TYPES = new Set(['LIVE_MUSIC', 'EVENT_DECOR', 'DESIGNER_CAKE', 'CAKE_DESIGNER', 'PANDIT_PUJA', 'STAFF_HIRE', 'APPLIANCE_RENTAL', 'DRIVER_HIRE', 'VENUE']);
+  const SERVICE_TYPES = new Set(['LIVE_MUSIC', 'EVENT_DECOR', 'DESIGNER_CAKE', 'CAKE_DESIGNER', 'PANDIT_PUJA', 'STAFF_HIRE', 'APPLIANCE_RENTAL', 'DRIVER_HIRE', 'VENUE', 'TENT_HOUSE']);
   if (parsedMd?.type && SERVICE_TYPES.has(parsedMd.type)) {
     return <ServiceBookingDetails md={parsedMd} />;
   }
@@ -867,6 +870,7 @@ function partnerNounFromBooking(booking: any): string {
       case 'APPLIANCE_RENTAL': return 'rental partner';
       case 'DRIVER_HIRE':      return 'driver';
       case 'VENUE':            return 'venue';
+      case 'TENT_HOUSE':       return 'tent house';
       case 'COOK':
       case 'CHEF':             return 'cook';
       default:                  return 'cook';
@@ -1259,6 +1263,7 @@ function TrackingPanel({ bookingId, booking, bookingKind, chef, onBookingUpdated
           case 'APPLIANCE_RENTAL': return { label: 'In use',     icon: '🍳' };
           case 'DRIVER_HIRE':      return { label: 'On the road', icon: '🚗' };
           case 'VENUE':            return { label: 'Event on',    icon: '🏛️' };
+          case 'TENT_HOUSE':       return { label: 'Setting up',  icon: '⛺' };
         }
       } catch { /* ignore */ }
     }
@@ -1293,6 +1298,7 @@ function TrackingPanel({ bookingId, booking, bookingKind, chef, onBookingUpdated
           case 'APPLIANCE_RENTAL': return 'The team';
           case 'DRIVER_HIRE':      return 'Your driver';
           case 'VENUE':            return 'The venue';
+          case 'TENT_HOUSE':       return 'The tent house';
         }
       } catch { /* ignore */ }
     }

@@ -339,7 +339,7 @@ function ItemDetail({ item, isRental, serviceType, onClose, footer }: {
 
 const TYPE_EMOJI: Record<string, string> = {
   CAKE_DESIGNER: '🎂', SINGER: '🎤', PANDIT: '🪔', DECORATOR: '🌸',
-  STAFF_HIRE: '🧑‍🍳', COOK: '👨‍🍳', APPLIANCE_RENTAL: '🍳', DRIVER_HIRE: '🚗', VENUE: '🏛️',
+  STAFF_HIRE: '🧑‍🍳', COOK: '👨‍🍳', APPLIANCE_RENTAL: '🍳', DRIVER_HIRE: '🚗', VENUE: '🏛️', TENT_HOUSE: '⛺',
 };
 
 const TRUST_BADGE: Record<string, { label: string; class: string }> = {

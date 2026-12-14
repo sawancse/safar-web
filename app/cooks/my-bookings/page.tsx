@@ -155,6 +155,7 @@ export default function MyChefBookingsPage() {
           case 'APPLIANCE_RENTAL': return 'our team';
           case 'DRIVER_HIRE':      return 'the driver';
           case 'VENUE':            return 'the venue';
+          case 'TENT_HOUSE':       return 'the tent house';
         }
       } catch { /* fall through */ }
     }
@@ -211,6 +212,7 @@ export default function MyChefBookingsPage() {
           case 'APPLIANCE_RENTAL': return 'Appliance Rental';
           case 'DRIVER_HIRE':      return driverHeading(md);
           case 'VENUE':            return `${e.chefName || 'Venue'} · ${venueHeading(md)}`;
+          case 'TENT_HOUSE':       return `Tent House${md.businessName ? ` · ${md.businessName}` : ''}`;
         }
       } catch { /* fall through to default */ }
     }
@@ -1528,7 +1530,7 @@ function MenuDescriptionEditor({ value, onChange }: { value: string; onChange: (
   // Service-only bookings (singer, decor, cake, pandit, staff, appliances)
   // don't have a cooking menu — render their selection as a read-only summary.
   // Customers can still edit date/time/venue/special-requests above.
-  const SERVICE_TYPES = ['LIVE_MUSIC', 'EVENT_DECOR', 'DESIGNER_CAKE', 'PANDIT_PUJA', 'STAFF_HIRE', 'APPLIANCE_RENTAL', 'DRIVER_HIRE', 'VENUE'];
+  const SERVICE_TYPES = ['LIVE_MUSIC', 'EVENT_DECOR', 'DESIGNER_CAKE', 'PANDIT_PUJA', 'STAFF_HIRE', 'APPLIANCE_RENTAL', 'DRIVER_HIRE', 'VENUE', 'TENT_HOUSE'];
   // Local patch helper — defined before the SERVICE_TYPES early return because
   // the regular `update` further down isn't in scope yet.
   const patchMenu = (patch: Record<string, any>) => onChange(JSON.stringify({ ...parsed, ...patch }));
@@ -1615,6 +1617,10 @@ function MenuDescriptionEditor({ value, onChange }: { value: string; onChange: (
       case 'VENUE':
         rows.push({ label: 'Service', render: () => 'Venue booking' });
         for (const [label, value] of venueRows(parsed)) rows.push({ label, render: () => value });
+        break;
+      case 'TENT_HOUSE':
+        rows.push({ label: 'Service', render: () => 'Tent house' });
+        if (Array.isArray(parsed.items))  rows.push({ label: 'Items',       render: () => parsed.items.map((i: any) => `${i.qty}× ${i.label}`).join(', ') });
         break;
     }
     return (

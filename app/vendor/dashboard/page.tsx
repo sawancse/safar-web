@@ -75,6 +75,7 @@ const SERVICE_LABELS: Record<string, { label: string; emoji: string }> = {
   STAFF_HIRE:       { label: 'Staff Hire',     emoji: '🧑‍🍳' },
   DRIVER_HIRE:      { label: 'Driver',         emoji: '🚗' },
   VENUE:            { label: 'Venue',          emoji: '🏛️' },
+  TENT_HOUSE:       { label: 'Tent House',     emoji: '⛺' },
   APPLIANCE_RENTAL: { label: 'Appliance',      emoji: '📦' },
 };
 
