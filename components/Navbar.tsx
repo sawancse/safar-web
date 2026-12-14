@@ -104,8 +104,11 @@ export default function Navbar() {
     { href: '/messages', icon: '\u{1F4AC}', label: 'Messages', badge: unreadCount },
     { href: '/notifications', icon: '\u{1F514}', label: 'Notifications' },
     { href: '/dashboard', icon: '\u{1F9F3}', label: 'Bookings & Trips' },
-    { href: '/flights', icon: '\u{2708}', label: 'Flights' },
-    { href: '/dashboard/flights', icon: '\u{1F6EB}', label: 'My Flights' },
+    // Flights are switched off for now (see next.config.mjs redirects)
+    ...(process.env.NEXT_PUBLIC_FLIGHTS_ENABLED === 'true' ? [
+      { href: '/flights', icon: '\u{2708}', label: 'Flights' },
+      { href: '/dashboard/flights', icon: '\u{1F6EB}', label: 'My Flights' },
+    ] : []),
     { href: '/pg-dashboard', icon: '\u{1F3E0}', label: 'PG / Rent' },
     { href: '/dashboard/miles', icon: '\u{1F381}', label: 'Rewards & Wallet' },
     { href: '/dashboard/reviews', icon: '\u{2B50}', label: 'Reviews' },

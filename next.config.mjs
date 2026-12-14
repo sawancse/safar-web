@@ -24,7 +24,18 @@ const nextConfig = {
     ];
   },
   async redirects() {
+    // Flights are switched off for now (no live supplier yet). Set
+    // NEXT_PUBLIC_FLIGHTS_ENABLED=true at build time to bring the pages back.
+    const flightsOff = process.env.NEXT_PUBLIC_FLIGHTS_ENABLED !== 'true'
+      ? [
+          { source: '/flights',                  destination: '/', permanent: false },
+          { source: '/flights/:path*',           destination: '/', permanent: false },
+          { source: '/dashboard/flights',        destination: '/dashboard', permanent: false },
+          { source: '/dashboard/flights/:path*', destination: '/dashboard', permanent: false },
+        ]
+      : [];
     return [
+      ...flightsOff,
       // Old celebrations marketplace landing → new events landing under /services
       { source: '/cooks/services',         destination: '/services/events', permanent: true },
       // Bespoke + dynamic-template pages moved 1:1 from /cooks/services/* to /services/*
