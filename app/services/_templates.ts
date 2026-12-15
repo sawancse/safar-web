@@ -206,7 +206,7 @@ export const SERVICES: Record<string, ServiceTemplate> = {
     heroTagline: 'Arabic · Indian · Moroccan · Minimal',
     heroSubheading: 'Intricate mehndi designs — for the bride, family or guests. Organic cones only, stain guarantee.',
     heroChips: ['✓ 100% organic cones', '✓ Bridal to minimal styles', '✓ Travels to your venue'],
-    heroPhoto: 'https://images.unsplash.com/photo-1615716174835-7ba6bf7a0562?w=1000&auto=format&fit=crop',
+    heroPhoto: 'https://images.pexels.com/photos/13102907/pexels-photo-13102907.jpeg?auto=compress&cs=tinysrgb&w=1000',
     heroBadge: '80+ artists',
     heroGradient: 'from-lime-100 via-green-50 to-emerald-50',
     ctaBg:    'bg-emerald-600 hover:bg-emerald-700',
@@ -215,10 +215,10 @@ export const SERVICES: Record<string, ServiceTemplate> = {
     galleryTitle: 'Our work',
     gallerySubtitle: 'Bridal, arabic and light minimal styles.',
     gallery: [
-      { label: 'Full bridal',    photoUrl: 'https://images.unsplash.com/photo-1615716174835-7ba6bf7a0562?w=600&auto=format&fit=crop' },
-      { label: 'Arabic',         photoUrl: 'https://images.unsplash.com/photo-1617102918907-e50e4c9db9ed?w=600&auto=format&fit=crop' },
+      { label: 'Full bridal',    photoUrl: 'https://images.pexels.com/photos/30868058/pexels-photo-30868058.jpeg?auto=compress&cs=tinysrgb&w=600' },
+      { label: 'Arabic',         photoUrl: 'https://images.pexels.com/photos/34245192/pexels-photo-34245192.jpeg?auto=compress&cs=tinysrgb&w=600' },
       { label: 'Minimal hand',   photoUrl: 'https://images.unsplash.com/photo-1605649487212-47bdab064df7?w=600&auto=format&fit=crop' },
-      { label: 'Guests quick',   photoUrl: 'https://images.unsplash.com/photo-1615716174835-7ba6bf7a0562?w=600&auto=format&fit=crop&sat=-30' },
+      { label: 'Guests quick',   photoUrl: 'https://images.pexels.com/photos/6197905/pexels-photo-6197905.jpeg?auto=compress&cs=tinysrgb&w=600' },
     ],
   },
 

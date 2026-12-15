@@ -48,7 +48,7 @@ const ADDONS = [
   { pricingKey: 'dj',             label: 'DJ & Sound',        icon: '🎧', photoUrl: 'https://images.unsplash.com/photo-1571266028243-d220c6a3a6b2?w=600&auto=format&fit=crop',  href: '/services/dj' },
   { pricingKey: 'pandit',         label: 'Pandit / Puja',     icon: '🪔', photoUrl: 'https://images.unsplash.com/photo-1609152867693-e7fd58b18b93?w=600&auto=format&fit=crop',  href: '/services/pandit' },
   { pricingKey: 'makeup',         label: 'Makeup Artist',     icon: '💄', photoUrl: 'https://images.unsplash.com/photo-1487412947147-5cebf100ffc2?w=600&auto=format&fit=crop',  href: '/services/makeup' },
-  { pricingKey: 'mehndi',         label: 'Mehndi Artist',     icon: '🎨', photoUrl: 'https://images.unsplash.com/photo-1615716174835-7ba6bf7a0562?w=600&auto=format&fit=crop',  href: '/services/mehndi' },
+  { pricingKey: 'mehndi',         label: 'Mehndi Artist',     icon: '🎨', photoUrl: 'https://images.pexels.com/photos/34245192/pexels-photo-34245192.jpeg?auto=compress&cs=tinysrgb&w=600',  href: '/services/mehndi' },
   { pricingKey: 'bouquet',        label: 'Bouquet & Gifts',   icon: '💐', photoUrl: 'https://images.unsplash.com/photo-1487070183336-b863922373d4?w=600&auto=format&fit=crop',  href: '/services/bouquet' },
   { pricingKey: 'valet',          label: 'Valet / Parking',   icon: '🚗', photoUrl: 'https://images.unsplash.com/photo-1542282088-fe8426682b8f?w=600&auto=format&fit=crop',    href: '/services/valet' },
 ];
