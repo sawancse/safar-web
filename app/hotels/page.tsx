@@ -166,11 +166,11 @@ function HotelsInner() {
 
           <form onSubmit={submit} className="mt-5 bg-white rounded-2xl p-3 md:p-4 shadow-lg grid grid-cols-2 md:grid-cols-12 gap-3 text-gray-800">
             <label className="col-span-2 md:col-span-4">
-              <span className="block text-xs font-semibold text-gray-500 mb-1">City or hotel name</span>
+              <span className="block text-xs font-semibold text-gray-500 mb-1">City, area or hotel</span>
               <input
                 value={city}
                 onChange={(e) => { setCity(e.target.value); setHotelName(''); }}
-                placeholder="e.g. Hyderabad, or Taj Krishna"
+                placeholder="e.g. Hyderabad, Gachibowli or Taj Krishna"
                 className="w-full border rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-orange-400"
                 required
               />
@@ -239,7 +239,7 @@ function HotelsInner() {
 
       <div className="max-w-6xl mx-auto px-4 py-6">
         {!sp.get('city') && !sp.get('hotel') && !loading && (
-          <p className="text-gray-500 text-center py-16">Type a city or a hotel name, pick your dates and see available rooms.</p>
+          <p className="text-gray-500 text-center py-16">Type a city, an area or a hotel name, pick your dates and see available rooms.</p>
         )}
 
         {loading && (
@@ -272,7 +272,7 @@ function HotelsInner() {
               <p className="text-sm text-gray-700 font-medium mr-auto">
                 {hotels.length} hotel{hotels.length === 1 ? '' : 's'}
                 {data.hotelName ? <> matching “{data.hotelName}”</> : null}
-                {data.city ? <> in {data.city}</> : data.hotelName ? <> across India</> : null}
+                {data.area ? <> near {data.area}</> : data.city ? <> in {data.city}</> : data.hotelName ? <> across India</> : null}
                 {' '}· {nights} night{nights === 1 ? '' : 's'}
               </p>
               {data.city && (

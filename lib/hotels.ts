@@ -42,6 +42,8 @@ export interface HotelSearchResponse {
   hotelName?: string | null;
   /** City the search was limited to, or null when it ran across India. */
   city?: string | null;
+  /** Area or landmark searched around, e.g. "Gachibowli, Hyderabad"; null otherwise. */
+  area?: string | null;
 }
 
 // ── booking ───────────────────────────────────────────────────────────────
