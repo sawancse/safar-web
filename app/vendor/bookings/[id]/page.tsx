@@ -11,6 +11,8 @@ import AcceptRequestModal from '@/components/vendor/AcceptRequestModal';
 import { storefrontRequestInfo } from '@/components/StorefrontBookedItems';
 import DriverTripPanel from '@/components/vendor/DriverTripPanel';
 import DepositCard from '@/components/DepositCard';
+import SiteVisitPanel, { JobSummary } from '@/components/vendor/SiteVisitPanel';
+import { isSiteVisitType, siteVisitOf, visitDateLabel } from '@/lib/site-visit';
 
 const STATUS_BADGE: Record<string, { label: string; color: string }> = {
   INQUIRY:         { label: 'Inquiry',         color: 'bg-gray-100 text-gray-700' },
@@ -33,6 +35,8 @@ const SERVICE_LABELS: Record<string, { label: string; emoji: string }> = {
   TENT_HOUSE:       { label: 'Tent House',     emoji: '⛺' },
   MEHENDI:          { label: 'Mehndi',         emoji: '🌿' },
   MAKEUP_ARTIST:    { label: 'Makeup',         emoji: '💄' },
+  CARPENTER:        { label: 'Carpentry',      emoji: '🪚' },
+  INTERIOR_DESIGNER: { label: 'Interiors',     emoji: '🛋️' },
   APPLIANCE_RENTAL: { label: 'Appliance',      emoji: '📦' },
 };
 
@@ -372,6 +376,10 @@ export default function VendorBookingDetailPage() {
     ? Math.round((rentalAdvancePaise / booking.totalAmountPaise) * 100)
     : 0;
   const request = storefrontRequestInfo(booking);   // REQUEST_FIRST storefront booking
+  let mdType: string | undefined;
+  try { mdType = booking.menuDescription ? JSON.parse(booking.menuDescription)?.type : undefined; } catch { /* legacy */ }
+  const siteVisit = isSiteVisitType(mdType);          // carpenter / interior designer: visit → quote
+  const visit = siteVisitOf(booking.menuDescription);
 
   return (
     <div className="min-h-screen bg-gray-50">
@@ -401,7 +409,43 @@ export default function VendorBookingDetailPage() {
         )}
 
         {/* Booking request: review the price, accept → customer gets a payment link */}
-        {request && booking.status === 'INQUIRY' && (
+        {request && booking.status === 'INQUIRY' && siteVisit && (
+          <div className="bg-amber-50 border border-amber-300 rounded-xl p-5 mb-4 space-y-3">
+            <div>
+              <h2 className="text-sm font-bold text-amber-900">📬 Job request. Nothing paid yet</h2>
+              <p className="text-xs text-amber-800 mt-1">
+                1. Fix a visit time with the customer. 2. Measure on site. 3. Send your quote. The customer pays the 10% advance once they accept it.
+                The customer asked for <strong>{booking.eventDate}{booking.eventTime ? `, ${booking.eventTime}` : ''}</strong>.
+              </p>
+            </div>
+            <JobSummary menuDescription={booking.menuDescription} />
+            {booking.specialRequests && (
+              <p className="text-sm text-gray-800 whitespace-pre-line bg-white rounded-lg border border-amber-200 px-3 py-2">{booking.specialRequests}</p>
+            )}
+            <SiteVisitPanel booking={booking} onScheduled={updated => {
+              setBooking((prev: any) => ({ ...prev, ...updated }));
+              setActionMsg('✓ Visit scheduled. The customer has been told.');
+            }} />
+            <div className="flex gap-2">
+              <button onClick={declineRequest} disabled={declining}
+                className="text-sm font-semibold px-4 py-2 rounded-lg border border-gray-300 bg-white text-gray-700 hover:bg-gray-50 disabled:opacity-50">
+                Decline
+              </button>
+              <button onClick={() => setQuoteOpen(true)}
+                className="text-sm font-semibold px-4 py-2 rounded-lg bg-green-600 text-white hover:bg-green-700">
+                {visit.date ? '✓ Send quote' : 'Send quote without a visit'}
+              </button>
+            </div>
+          </div>
+        )}
+        {request && booking.status !== 'INQUIRY' && siteVisit && (visit.date || visit.workStartDate) && (
+          <div className="bg-white border border-gray-200 rounded-xl px-4 py-3 mb-4 text-sm text-gray-700 space-y-1">
+            {visit.date && <p>📏 Site visit: {visitDateLabel(visit.date)}{visit.time ? `, ${visit.time}` : ''}</p>}
+            {visit.workStartDate && <p>🛠️ Work starts: {visitDateLabel(visit.workStartDate)}</p>}
+            <JobSummary menuDescription={booking.menuDescription} />
+          </div>
+        )}
+        {request && booking.status === 'INQUIRY' && !siteVisit && (
           <div className="bg-amber-50 border border-amber-300 rounded-xl p-5 mb-4">
             <h2 className="text-sm font-bold text-amber-900">📬 Booking request. Nothing paid yet</h2>
             <p className="text-xs text-amber-800 mt-1">

@@ -38,6 +38,7 @@ const ONBOARD_SLUG: Record<string, string> = {
   CAKE_DESIGNER: 'cake', SINGER: 'singer', PANDIT: 'pandit', DECORATOR: 'decor',
   STAFF_HIRE: 'staff-hire', APPLIANCE_RENTAL: 'appliance-rental', DRIVER_HIRE: 'driver-hire',
   VENUE: 'venue', TENT_HOUSE: 'tent-house', MEHENDI: 'mehendi', MAKEUP_ARTIST: 'makeup-artist',
+  CARPENTER: 'carpenter', INTERIOR_DESIGNER: 'interior-designer',
 };
 
 const STATUS_BADGE: Record<string, { color: string; label: string }> = {
@@ -85,6 +86,8 @@ const SERVICE_LABELS: Record<string, { label: string; emoji: string }> = {
   TENT_HOUSE:       { label: 'Tent House',     emoji: '⛺' },
   MEHENDI:          { label: 'Mehndi',         emoji: '🌿' },
   MAKEUP_ARTIST:    { label: 'Makeup',         emoji: '💄' },
+  CARPENTER:        { label: 'Carpentry',      emoji: '🪚' },
+  INTERIOR_DESIGNER: { label: 'Interiors',     emoji: '🛋️' },
   APPLIANCE_RENTAL: { label: 'Appliance',      emoji: '📦' },
 };
 

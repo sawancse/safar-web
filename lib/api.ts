@@ -2634,6 +2634,7 @@ export const api = {
     occasion?: string;
     functions?: string[];                 // TENT_HOUSE
     site?: Record<string, string | number>; // TENT_HOUSE: siteType, groundType, areaSqft, guests, power
+    job?: { propertyType?: string; bhk?: number; workTypes?: string[] }; // CARPENTER / INTERIOR_DESIGNER
   }, token: string) =>
     apiFetch<any>(`/api/v1/services/listings/${listingId}/book`, {
       method: 'POST',
@@ -2681,11 +2682,19 @@ export const api = {
       body: JSON.stringify(body),
     }),
 
-  acceptVendorBooking: (eventId: string, token: string, quote?: { totalPaise?: number; note?: string }) =>
+  acceptVendorBooking: (eventId: string, token: string, quote?: { totalPaise?: number; note?: string; startDate?: string }) =>
     apiFetch<any>(`/api/v1/chef-events/${eventId}/vendor-accept`, {
       method: 'POST',
       headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
       body: JSON.stringify(quote ?? {}),
+    }),
+
+  /** Carpenter / interior designer fixes (or moves) the site visit for a request. */
+  scheduleVendorSiteVisit: (eventId: string, token: string, body: { date: string; time: string; note?: string }) =>
+    apiFetch<any>(`/api/v1/chef-events/${eventId}/vendor-visit`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
     }),
 
   /** Appliance rentals: vendor confirms the items came back, optionally keeping part of the deposit. */

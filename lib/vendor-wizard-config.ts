@@ -725,6 +725,150 @@ export const WIZARD_CONFIGS: Record<string, WizardConfig> = {
     ],
   },
 
+  // ────────────────── CARPENTER (V44) ──────────────────────
+  // Priced after a site visit: listings start as REQUEST_FIRST; the vendor schedules
+  // a visit, measures, then sends the quote (POST /chef-events/{id}/vendor-visit).
+  CARPENTER: {
+    serviceType: 'CARPENTER',
+    displayName: 'Carpenter',
+    hero: { emoji: '🪚', tagline: 'Furniture, wardrobes, modular kitchens and repairs: get local jobs' },
+    pricingPattern: 'FLAT_PER_ITEM',
+    calendarMode: 'DAY_GRAIN',
+    defaultLeadTimeHours: 24,
+    requiredKyc: ['AADHAAR', 'PAN'],
+    steps: [
+      { key: 'business', title: 'About you', fields: COMMON_BUSINESS_FIELDS },
+      {
+        key: 'work',
+        title: 'Your work',
+        description: 'After approval, add your services from your vendor dashboard with a starting price, e.g. "Site visit & measurement ₹199", "Sliding wardrobe, per running ft, from ₹1,400", "Furniture repair visit ₹499". Customers send a request, you visit and measure, then send the final price.',
+        fields: [
+          {
+            key: 'workTypes', label: 'Work you take on', type: 'multiselect', target: 'typeAttributes', required: true,
+            options: [
+              { value: 'FURNITURE',       label: 'Custom furniture' },
+              { value: 'WARDROBE',        label: 'Wardrobes' },
+              { value: 'MODULAR_KITCHEN', label: 'Modular kitchen' },
+              { value: 'BED',             label: 'Beds & storage' },
+              { value: 'TV_UNIT',         label: 'TV units & shelves' },
+              { value: 'DOOR_WINDOW',     label: 'Doors & windows' },
+              { value: 'PARTITION',       label: 'Partitions & panelling' },
+              { value: 'FALSE_CEILING',   label: 'False ceiling' },
+              { value: 'POLISHING',       label: 'Polishing' },
+              { value: 'ASSEMBLY',        label: 'Furniture assembly' },
+              { value: 'REPAIR',          label: 'Repairs' },
+            ],
+          },
+          {
+            key: 'materials', label: 'Materials you work with', type: 'multiselect', target: 'typeAttributes',
+            options: [
+              { value: 'PLYWOOD',    label: 'Plywood' },
+              { value: 'MDF',        label: 'MDF' },
+              { value: 'HDHMR',      label: 'HDHMR' },
+              { value: 'SOLID_WOOD', label: 'Solid wood' },
+              { value: 'LAMINATE',   label: 'Laminate' },
+              { value: 'VENEER',     label: 'Veneer' },
+              { value: 'ACRYLIC',    label: 'Acrylic' },
+            ],
+          },
+          { key: 'teamSize',         label: 'Carpenters in your team', type: 'number', target: 'typeAttributes', placeholder: '3' },
+          { key: 'experienceYears',  label: 'Years of experience', type: 'number', target: 'typeAttributes', placeholder: '8' },
+          { key: 'hasWorkshop',      label: 'You have your own workshop?', type: 'boolean', target: 'typeAttributes' },
+          { key: 'doesSmallRepairs', label: 'You take small repair jobs too?', type: 'boolean', target: 'typeAttributes' },
+          { key: 'warrantyMonths',   label: 'Warranty on your work (months)', type: 'number', target: 'typeAttributes', placeholder: '12' },
+        ],
+      },
+      { key: 'coverage', title: 'Service area', fields: COMMON_COVERAGE_FIELDS },
+      {
+        key: 'kyc',
+        title: 'KYC documents',
+        fields: [
+          { key: 'aadhaar', label: 'Aadhaar', type: 'kyc-doc', documentType: 'AADHAAR', required: true },
+          { key: 'pan',     label: 'PAN',     type: 'kyc-doc', documentType: 'PAN',     required: true },
+          { key: 'gst',     label: 'GST (optional)', type: 'kyc-doc', documentType: 'GST',
+            helpText: 'Required if your turnover crosses ₹20L.' },
+        ],
+      },
+    ],
+  },
+
+  // ────────────────── INTERIOR_DESIGNER (V44) ──────────────────
+  INTERIOR_DESIGNER: {
+    serviceType: 'INTERIOR_DESIGNER',
+    displayName: 'Interior Designer',
+    hero: { emoji: '🛋️', tagline: 'Home and office interiors: get project enquiries from homeowners near you' },
+    pricingPattern: 'FLAT_PER_ITEM',
+    calendarMode: 'DAY_GRAIN',
+    defaultLeadTimeHours: 24,
+    requiredKyc: ['AADHAAR', 'PAN'],
+    steps: [
+      { key: 'business', title: 'About your studio', fields: COMMON_BUSINESS_FIELDS },
+      {
+        key: 'practice',
+        title: 'Your practice',
+        description: 'After approval, add your services from your vendor dashboard with a starting price, e.g. "Design consultation ₹999", "2BHK full interiors, from ₹3,50,000", "Modular kitchen, from ₹1,20,000". Customers send a request, you visit the site, then send the final quote.',
+        fields: [
+          {
+            key: 'designStyles', label: 'Styles you design in', type: 'multiselect', target: 'typeAttributes', required: true,
+            options: [
+              { value: 'MODERN',       label: 'Modern' },
+              { value: 'CONTEMPORARY', label: 'Contemporary' },
+              { value: 'MINIMAL',      label: 'Minimal' },
+              { value: 'TRADITIONAL',  label: 'Traditional Indian' },
+              { value: 'SCANDINAVIAN', label: 'Scandinavian' },
+              { value: 'INDUSTRIAL',   label: 'Industrial' },
+              { value: 'LUXURY',       label: 'Luxury' },
+              { value: 'BOHO',         label: 'Boho' },
+            ],
+          },
+          {
+            key: 'servicesOffered', label: 'What you take on', type: 'multiselect', target: 'typeAttributes', required: true,
+            options: [
+              { value: 'FULL_HOME',       label: 'Full home interiors' },
+              { value: 'MODULAR_KITCHEN', label: 'Modular kitchen' },
+              { value: 'WARDROBES',       label: 'Wardrobes & storage' },
+              { value: 'LIVING_ROOM',     label: 'Living room' },
+              { value: 'BEDROOM',         label: 'Bedrooms' },
+              { value: 'FALSE_CEILING',   label: 'False ceiling & lighting' },
+              { value: 'OFFICE',          label: 'Office interiors' },
+              { value: 'RENOVATION',      label: 'Renovation' },
+              { value: 'CONSULTATION',    label: 'Design consultation only' },
+            ],
+          },
+          {
+            key: 'projectTypes', label: 'Property types', type: 'multiselect', target: 'typeAttributes',
+            options: [
+              { value: 'APARTMENT',         label: 'Apartments' },
+              { value: 'VILLA',             label: 'Villas' },
+              { value: 'INDEPENDENT_HOUSE', label: 'Independent houses' },
+              { value: 'OFFICE',            label: 'Offices' },
+              { value: 'RETAIL',            label: 'Shops & retail' },
+            ],
+          },
+          { key: 'minProjectBudgetRupees', label: 'Smallest project you take (₹)', type: 'number', target: 'typeAttributes', placeholder: '150000' },
+          { key: 'executionIncluded', label: 'You also build it (design + execution)?', type: 'boolean', target: 'typeAttributes',
+            helpText: 'Leave off if you only design and the customer hires the contractor.' },
+          { key: 'provides3dDesigns', label: 'You share 3D designs before work starts?', type: 'boolean', target: 'typeAttributes' },
+          { key: 'warrantyYears',     label: 'Warranty on your work (years)', type: 'number', target: 'typeAttributes', placeholder: '5' },
+          { key: 'teamSize',          label: 'People in your team', type: 'number', target: 'typeAttributes', placeholder: '6' },
+          { key: 'experienceYears',   label: 'Years of experience', type: 'number', target: 'typeAttributes', placeholder: '7' },
+          { key: 'iiidMember',        label: 'IIID member?', type: 'boolean', target: 'typeAttributes' },
+        ],
+      },
+      { key: 'coverage', title: 'Service area', fields: COMMON_COVERAGE_FIELDS },
+      {
+        key: 'kyc',
+        title: 'KYC documents',
+        fields: [
+          { key: 'aadhaar', label: 'Aadhaar', type: 'kyc-doc', documentType: 'AADHAAR', required: true },
+          { key: 'pan',     label: 'PAN',     type: 'kyc-doc', documentType: 'PAN',     required: true },
+          { key: 'gst',     label: 'GST certificate (optional)', type: 'kyc-doc', documentType: 'GST',
+            helpText: 'Most design studios have one. Required if your turnover crosses ₹20L.' },
+        ],
+      },
+    ],
+  },
+
   // ────────────────── APPLIANCE_RENTAL ──────────────────────
   APPLIANCE_RENTAL: {
     serviceType: 'APPLIANCE_RENTAL',

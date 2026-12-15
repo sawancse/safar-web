@@ -7,6 +7,7 @@ import { api } from '@/lib/api';
 import { formatPaise } from '@/lib/utils';
 import PeopleAlsoBooked from '@/components/PeopleAlsoBooked';
 import StorefrontBookedItems, { storefrontLines, storefrontRequestInfo } from '@/components/StorefrontBookedItems';
+import { isSiteVisitType, siteVisitOf, visitDateLabel } from '@/lib/site-visit';
 import { driverRows } from '@/lib/driver-hire';
 import { venueRows } from '@/lib/venue';
 import DriverTripPanel from '@/components/vendor/DriverTripPanel';
@@ -236,6 +237,27 @@ export default function ChefBookingDetailPage() {
         {(() => {
           const sq = storefrontRequestInfo(booking);
           if (!sq) return null;
+          const sv = siteVisitOf(booking.menuDescription);
+          let svType: string | undefined;
+          try { svType = JSON.parse(booking.menuDescription || '{}')?.type; } catch { /* legacy */ }
+          if (booking.status === 'INQUIRY' && isSiteVisitType(svType)) {
+            return (
+              <div className="mb-4 rounded-xl border border-yellow-200 bg-yellow-50 px-4 py-3 text-sm text-yellow-800">
+                {sv.date ? (
+                  <>
+                    <p className="font-semibold">📏 {sq.vendor} will visit on {visitDateLabel(sv.date)}{sv.time ? ` at ${sv.time}` : ''}</p>
+                    {sv.note && <p className="text-xs mt-0.5">“{sv.note}”</p>}
+                    <p className="text-xs mt-0.5">After measuring, they&apos;ll send you the final price. You pay the 10% advance only if you accept it.</p>
+                  </>
+                ) : (
+                  <>
+                    <p className="font-semibold">Request sent to {sq.vendor}</p>
+                    <p className="text-xs mt-0.5">They&apos;ll call to fix a site visit, measure, then send you the final price. Nothing to pay yet.</p>
+                  </>
+                )}
+              </div>
+            );
+          }
           if (booking.status === 'INQUIRY') {
             return (
               <div className="mb-4 rounded-xl border border-yellow-200 bg-yellow-50 px-4 py-3 text-sm text-yellow-800">
@@ -253,6 +275,9 @@ export default function ChefBookingDetailPage() {
                     {sq.vendor} accepted your request{changed ? <> at {formatPaise(sq.quote.quotedPaise)} <span className="line-through text-gray-400 font-normal">{formatPaise(sq.quote.listedPaise)}</span></> : null}
                   </p>
                   {sq.quote.note && <p className="text-xs text-gray-700 mt-0.5">Vendor&apos;s note: “{sq.quote.note}”</p>}
+                  {siteVisitOf(booking.menuDescription).workStartDate && (
+                    <p className="text-xs text-gray-700 mt-0.5">🛠️ Work starts {visitDateLabel(siteVisitOf(booking.menuDescription).workStartDate)}</p>
+                  )}
                 </div>
                 <Link href={`/cooks/my-bookings?pay=${booking.id}`}
                   className="shrink-0 text-sm font-semibold bg-green-600 hover:bg-green-700 text-white px-4 py-2 rounded-lg">
@@ -290,7 +315,7 @@ export default function ChefBookingDetailPage() {
           const isServiceBooking = (() => {
             try {
               const t = booking.menuDescription ? JSON.parse(booking.menuDescription)?.type : null;
-              return ['LIVE_MUSIC', 'EVENT_DECOR', 'DESIGNER_CAKE', 'CAKE_DESIGNER', 'PANDIT_PUJA', 'STAFF_HIRE', 'APPLIANCE_RENTAL', 'DRIVER_HIRE', 'VENUE', 'TENT_HOUSE', 'MEHENDI', 'MAKEUP_ARTIST'].includes(t);
+              return ['LIVE_MUSIC', 'EVENT_DECOR', 'DESIGNER_CAKE', 'CAKE_DESIGNER', 'PANDIT_PUJA', 'STAFF_HIRE', 'APPLIANCE_RENTAL', 'DRIVER_HIRE', 'VENUE', 'TENT_HOUSE', 'MEHENDI', 'MAKEUP_ARTIST', 'CARPENTER', 'INTERIOR_DESIGNER'].includes(t);
             } catch { return false; }
           })();
           const visibleTabs = TABS
@@ -503,6 +528,12 @@ function ServiceBookingDetails({ md }: { md: any }) {
     case 'MAKEUP_ARTIST':
       title = 'Makeup'; icon = '💄';
       break;
+    case 'CARPENTER':
+      title = 'Carpentry'; icon = '🪚';
+      break;
+    case 'INTERIOR_DESIGNER':
+      title = 'Interiors'; icon = '🛋️';
+      break;
     case 'VENUE':
       title = 'Venue Booking'; icon = '🏛️';
       for (const r of venueRows(md)) rows.push(r);
@@ -627,7 +658,7 @@ function IngredientsTab({ menuItems, shoppingList, guests, menuName, menuDescrip
   // instead of the empty cooking-themed sections.
   let parsedMd: any = null;
   try { if (menuDescription) parsedMd = JSON.parse(menuDescription); } catch {}
-  const SERVICE_TYPES = new Set(['LIVE_MUSIC', 'EVENT_DECOR', 'DESIGNER_CAKE', 'CAKE_DESIGNER', 'PANDIT_PUJA', 'STAFF_HIRE', 'APPLIANCE_RENTAL', 'DRIVER_HIRE', 'VENUE', 'TENT_HOUSE', 'MEHENDI', 'MAKEUP_ARTIST']);
+  const SERVICE_TYPES = new Set(['LIVE_MUSIC', 'EVENT_DECOR', 'DESIGNER_CAKE', 'CAKE_DESIGNER', 'PANDIT_PUJA', 'STAFF_HIRE', 'APPLIANCE_RENTAL', 'DRIVER_HIRE', 'VENUE', 'TENT_HOUSE', 'MEHENDI', 'MAKEUP_ARTIST', 'CARPENTER', 'INTERIOR_DESIGNER']);
   if (parsedMd?.type && SERVICE_TYPES.has(parsedMd.type)) {
     return <ServiceBookingDetails md={parsedMd} />;
   }
@@ -879,6 +910,8 @@ function partnerNounFromBooking(booking: any): string {
       case 'TENT_HOUSE':       return 'tent house';
       case 'MEHENDI':          return 'mehndi artist';
       case 'MAKEUP_ARTIST':    return 'makeup artist';
+      case 'CARPENTER':        return 'carpenter';
+      case 'INTERIOR_DESIGNER': return 'interior designer';
       case 'COOK':
       case 'CHEF':             return 'cook';
       default:                  return 'cook';
@@ -1274,6 +1307,8 @@ function TrackingPanel({ bookingId, booking, bookingKind, chef, onBookingUpdated
           case 'TENT_HOUSE':       return { label: 'Setting up',  icon: '⛺' };
           case 'MEHENDI':          return { label: 'Applying',    icon: '🌿' };
           case 'MAKEUP_ARTIST':    return { label: 'Getting ready', icon: '💄' };
+          case 'CARPENTER':        return { label: 'Work in progress', icon: '🪚' };
+          case 'INTERIOR_DESIGNER': return { label: 'Work in progress', icon: '🛋️' };
         }
       } catch { /* ignore */ }
     }
@@ -1311,6 +1346,8 @@ function TrackingPanel({ bookingId, booking, bookingKind, chef, onBookingUpdated
           case 'TENT_HOUSE':       return 'The tent house';
           case 'MEHENDI':          return 'The mehndi artist';
           case 'MAKEUP_ARTIST':    return 'The makeup artist';
+          case 'CARPENTER':        return 'The carpenter';
+          case 'INTERIOR_DESIGNER': return 'The interior designer';
         }
       } catch { /* ignore */ }
     }

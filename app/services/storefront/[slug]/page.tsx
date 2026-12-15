@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { useParams } from 'next/navigation';
 import Link from 'next/link';
 import { api } from '@/lib/api';
+import { isSiteVisitType } from '@/lib/site-visit';
 import { readCart, writeCart, MAX_QTY, rupees, type StorefrontCart } from '@/lib/storefront-cart';
 import { carRateLine, type RateCard } from '@/lib/driver-rates';
 import StorefrontSuggestions from '@/components/StorefrontSuggestions';
@@ -222,6 +223,7 @@ function ItemDetail({ item, isRental, serviceType, onClose, footer }: {
             )}
           </div>
           <p className="mt-1 text-lg font-bold text-gray-900">
+            {isSiteVisitType(serviceType) && <span className="text-sm font-normal text-gray-500">from </span>}
             ₹{(item.basePricePaise / 100).toLocaleString('en-IN')}
             {isRental && <span className="text-sm font-normal text-gray-500">/day</span>}
             {!!item.leadTimeHours && <span className="ml-2 text-xs font-normal text-gray-500">· {item.leadTimeHours}h notice</span>}
@@ -339,7 +341,7 @@ function ItemDetail({ item, isRental, serviceType, onClose, footer }: {
 
 const TYPE_EMOJI: Record<string, string> = {
   CAKE_DESIGNER: '🎂', SINGER: '🎤', PANDIT: '🪔', DECORATOR: '🌸',
-  STAFF_HIRE: '🧑‍🍳', COOK: '👨‍🍳', APPLIANCE_RENTAL: '🍳', DRIVER_HIRE: '🚗', VENUE: '🏛️', TENT_HOUSE: '⛺', MEHENDI: '🌿', MAKEUP_ARTIST: '💄',
+  STAFF_HIRE: '🧑‍🍳', COOK: '👨‍🍳', APPLIANCE_RENTAL: '🍳', DRIVER_HIRE: '🚗', VENUE: '🏛️', TENT_HOUSE: '⛺', MEHENDI: '🌿', MAKEUP_ARTIST: '💄', CARPENTER: '🪚', INTERIOR_DESIGNER: '🛋️',
 };
 
 const TRUST_BADGE: Record<string, { label: string; class: string }> = {
@@ -413,6 +415,7 @@ export default function StorefrontPage() {
 
   const trust = TRUST_BADGE[listing.trustTier ?? 'LISTED'] ?? TRUST_BADGE.LISTED;
   const isRental = listing.serviceType === 'APPLIANCE_RENTAL';
+  const siteVisit = isSiteVisitType(listing.serviceType);   // carpenter / interiors: priced after a visit
   const bookable = listing.status === 'VERIFIED';
   const cartLines = items.filter(i => cart[i.id] > 0);
   const cartCount = cartLines.reduce((n, i) => n + cart[i.id], 0);
@@ -487,6 +490,13 @@ export default function StorefrontPage() {
       )}
 
       {listing.serviceType === 'DRIVER_HIRE' && <DriverRatesSection listing={listing} />}
+
+      {siteVisit && bookable && (
+        <div className="mb-6 rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-900">
+          📏 <strong>Free request.</strong> {listing.businessName} visits, measures and sends you the final price.
+          You pay a 10% advance only after you accept it. Prices below are starting prices.
+        </div>
+      )}
 
       {/* Items grid (Etsy shop pattern) */}
       {listing.serviceType !== 'DRIVER_HIRE' && <section className="mb-10">
@@ -563,6 +573,7 @@ export default function StorefrontPage() {
                   )}
                   <div className="mt-3 flex items-center justify-between">
                     <span className="font-bold text-gray-900">
+                      {siteVisit && <span className="text-xs font-normal text-gray-500">from </span>}
                       ₹{(item.basePricePaise / 100).toLocaleString('en-IN')}
                       {isRental && <span className="text-xs font-normal text-gray-500">/day</span>}
                       {isRental && !!item.depositPaise && (
@@ -665,13 +676,13 @@ export default function StorefrontPage() {
           <div className="max-w-5xl mx-auto px-4 py-3 flex items-center justify-between gap-3">
             <div className="min-w-0">
               <p className="text-sm font-semibold text-gray-900">
-                {cartCount} item{cartCount > 1 ? 's' : ''} · {rupees(cartPaise)}{isRental ? '/day' : ''}
+                {cartCount} item{cartCount > 1 ? 's' : ''} · {siteVisit ? 'from ' : ''}{rupees(cartPaise)}{isRental ? '/day' : ''}
               </p>
               <p className="text-[11px] text-gray-500">Booked directly with {listing.businessName}</p>
             </div>
             <Link href={bookHref}
               className="shrink-0 px-5 py-2.5 rounded-xl bg-orange-500 hover:bg-orange-600 text-white font-semibold text-sm">
-              Continue to book →
+              {siteVisit ? 'Request a site visit →' : 'Continue to book →'}
             </Link>
           </div>
         </div>

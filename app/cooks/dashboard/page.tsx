@@ -82,6 +82,8 @@ function eventServiceLabel(e: any): string {
         case 'TENT_HOUSE':       return 'Tent House';
         case 'MEHENDI':          return 'Mehndi';
         case 'MAKEUP_ARTIST':    return 'Makeup';
+        case 'CARPENTER':        return 'Carpentry';
+        case 'INTERIOR_DESIGNER': return 'Interiors';
       }
     } catch { /* fall through */ }
   }

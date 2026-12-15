@@ -11,6 +11,7 @@ import {
   MAX_SONG_REQUESTS_CHARS, bookingConfig, choicesAddonPaise, choicesProblem,
   type BookingChoices, type BookingConfig,
 } from '@/lib/item-extras';
+import { isSiteVisitType, PROPERTY_TYPES, WORK_CHIPS } from '@/lib/site-visit';
 
 type Listing = {
   id: string; businessName: string; vendorSlug: string; serviceType: string; status: string;
@@ -121,6 +122,10 @@ export default function StorefrontBookPage() {
   const [power, setPower] = useState('');
   const [areaSqft, setAreaSqft] = useState('');
   const [guests, setGuests] = useState('');
+  // Carpenter / interior designer only: about the job (site visit → quote)
+  const [propertyType, setPropertyType] = useState('');
+  const [bhk, setBhk] = useState('');
+  const [workTypes, setWorkTypes] = useState<string[]>([]);
   const [coverage, setCoverage] = useState<Coverage | null>(null);
   // Per-item booking choices (singer: genre, sound, arrival time, song requests)
   const [choices, setChoices] = useState<Record<string, BookingChoices>>({});
@@ -177,6 +182,7 @@ export default function StorefrontBookPage() {
 
   const isRental = listing?.serviceType === 'APPLIANCE_RENTAL';
   const isTent = listing?.serviceType === 'TENT_HOUSE';
+  const siteVisit = isSiteVisitType(listing?.serviceType);
   const multiDay = isRental || isTent;
   const lines = items.filter(i => cart[i.id] > 0 && i.status === 'ACTIVE');
   const leadHours = Math.max(listing?.defaultLeadTimeHours ?? 0, ...lines.map(i => i.leadTimeHours ?? 0));
@@ -232,7 +238,8 @@ export default function StorefrontBookPage() {
       return;
     }
     if (lines.length === 0) { setError('Your cart is empty'); return; }
-    if (!startDate) { setError(isRental ? 'Pick a delivery date' : isTent ? 'Pick the setup date' : 'Pick a date'); return; }
+    if (!startDate) { setError(isRental ? 'Pick a delivery date' : isTent ? 'Pick the setup date' : siteVisit ? 'Pick a day for the site visit' : 'Pick a date'); return; }
+    if (siteVisit && notes.trim().length < 10) { setError('Describe the work in a sentence or two, so they know what to measure'); return; }
     if (isRental && endDate && endDate < startDate) { setError('Pickup date must be on or after the delivery date'); return; }
     if (isTent) {
       if (endDate && endDate < startDate) { setError('Removal date must be on or after the setup date'); return; }
@@ -271,6 +278,11 @@ export default function StorefrontBookPage() {
           siteType, groundType, power,
           areaSqft: areaSqft ? Number(areaSqft) : '', guests: guests ? Number(guests) : '',
         }).filter(([, v]) => v !== '')) as Record<string, string | number> : undefined,
+        job: siteVisit ? {
+          propertyType: propertyType || undefined,
+          bhk: bhk ? Number(bhk) : undefined,
+          workTypes: workTypes.length ? workTypes : undefined,
+        } : undefined,
         eventTime,
         venueAddress: address.trim(),
         city: city.trim(),
@@ -369,10 +381,10 @@ export default function StorefrontBookPage() {
         {/* Form */}
         <div className="lg:col-span-3 space-y-5">
           <section className="bg-white border border-gray-200 rounded-2xl p-5 space-y-4">
-            <h2 className="font-semibold text-gray-900">{isRental ? 'Rental dates' : isTent ? 'Tent dates' : 'Date & time'}</h2>
+            <h2 className="font-semibold text-gray-900">{isRental ? 'Rental dates' : isTent ? 'Tent dates' : siteVisit ? 'When can they visit?' : 'Date & time'}</h2>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <label className="block">
-                <span className="text-sm font-medium text-gray-700">{isRental ? 'Delivery date' : isTent ? 'Setup date' : 'Date'} *</span>
+                <span className="text-sm font-medium text-gray-700">{isRental ? 'Delivery date' : isTent ? 'Setup date' : siteVisit ? 'Preferred visit date' : 'Date'} *</span>
                 <input type="date" min={minDate} value={startDate} onChange={e => setStartDate(e.target.value)} className={input} />
               </label>
               {multiDay ? (
@@ -382,7 +394,7 @@ export default function StorefrontBookPage() {
                 </label>
               ) : (
                 <label className="block">
-                  <span className="text-sm font-medium text-gray-700">Time</span>
+                  <span className="text-sm font-medium text-gray-700">{siteVisit ? 'Preferred time' : 'Time'}</span>
                   <input type="time" value={eventTime} onChange={e => setEventTime(e.target.value)} className={input} />
                 </label>
               )}
@@ -394,14 +406,65 @@ export default function StorefrontBookPage() {
                 {listing.tentHouse?.extraDayRupees ? `; each extra day is ₹${listing.tentHouse.extraDayRupees.toLocaleString('en-IN')}` : ''}.
               </p>
             )}
-            <label className="block max-w-xs">
-              <span className="text-sm font-medium text-gray-700">Occasion</span>
-              <select value={occasion} onChange={e => setOccasion(e.target.value)} className={input}>
-                <option value="">{isTent ? 'Same as the first function' : 'Choose (optional)'}</option>
-                {BOOKING_OCCASIONS.map(o => <option key={o.key} value={o.key}>{o.icon} {o.label}</option>)}
-              </select>
-            </label>
+            {siteVisit ? (
+              <p className="text-xs text-gray-500">
+                {listing.businessName} confirms the visit day and time with you. They measure on site, then send you the final price.
+              </p>
+            ) : (
+              <label className="block max-w-xs">
+                <span className="text-sm font-medium text-gray-700">Occasion</span>
+                <select value={occasion} onChange={e => setOccasion(e.target.value)} className={input}>
+                  <option value="">{isTent ? 'Same as the first function' : 'Choose (optional)'}</option>
+                  {BOOKING_OCCASIONS.map(o => <option key={o.key} value={o.key}>{o.icon} {o.label}</option>)}
+                </select>
+              </label>
+            )}
           </section>
+
+          {siteVisit && (
+            <section className="bg-white border border-gray-200 rounded-2xl p-5 space-y-4">
+              <h2 className="font-semibold text-gray-900">📏 About the job</h2>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <label className="block">
+                  <span className="text-sm font-medium text-gray-700">Property</span>
+                  <select value={propertyType} onChange={e => setPropertyType(e.target.value)} className={input}>
+                    <option value="">Choose (optional)</option>
+                    {PROPERTY_TYPES.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
+                  </select>
+                </label>
+                <label className="block">
+                  <span className="text-sm font-medium text-gray-700">Size</span>
+                  <select value={bhk} onChange={e => setBhk(e.target.value)} className={input}>
+                    <option value="">Choose (optional)</option>
+                    <option value="0">1 RK / studio</option>
+                    {[1, 2, 3, 4, 5].map(n => <option key={n} value={n}>{n} BHK{n === 5 ? '+' : ''}</option>)}
+                  </select>
+                </label>
+              </div>
+              <div>
+                <span className="text-sm font-medium text-gray-700">What needs doing</span>
+                <div className="mt-2 flex flex-wrap gap-2">
+                  {(WORK_CHIPS[listing.serviceType] ?? []).map(w => {
+                    const on = workTypes.includes(w);
+                    return (
+                      <button key={w} type="button"
+                        onClick={() => setWorkTypes(on ? workTypes.filter(x => x !== w) : [...workTypes, w])}
+                        className={`px-3 py-1.5 rounded-full border text-sm ${on ? 'border-orange-500 bg-orange-50 text-orange-700' : 'border-gray-300 text-gray-600 hover:border-orange-300'}`}>
+                        {w}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+              <label className="block">
+                <span className="text-sm font-medium text-gray-700">Describe the work *</span>
+                <textarea rows={3} value={notes} onChange={e => setNotes(e.target.value)} className={input}
+                  placeholder={listing.serviceType === 'CARPENTER'
+                    ? 'e.g. Two 7-ft sliding wardrobes in bedroom 2, laminate finish. Also fix a loose kitchen cabinet door.'
+                    : 'e.g. New 3BHK, need modular kitchen, wardrobes in 3 bedrooms and a TV wall. Budget around ₹6 lakh.'} />
+              </label>
+            </section>
+          )}
 
           {isTent && (
             <section className="bg-white border border-gray-200 rounded-2xl p-5 space-y-4">
@@ -464,7 +527,7 @@ export default function StorefrontBookPage() {
           ))}
 
           <section className="bg-white border border-gray-200 rounded-2xl p-5 space-y-4">
-            <h2 className="font-semibold text-gray-900">{isRental ? 'Delivery address' : 'Venue'}</h2>
+            <h2 className="font-semibold text-gray-900">{isRental ? 'Delivery address' : siteVisit ? 'Site address' : 'Venue'}</h2>
             <div>
               <span className="text-sm font-medium text-gray-700">Search your location</span>
               <p className="text-xs text-gray-500 mb-2">Search an area or landmark, tap 📍 for your current location, or drag the pin.</p>
@@ -509,10 +572,12 @@ export default function StorefrontBookPage() {
               <span className="text-sm font-medium text-gray-700">Email</span>
               <input type="email" value={email} onChange={e => setEmail(e.target.value)} className={input} />
             </label>
-            <label className="block">
-              <span className="text-sm font-medium text-gray-700">Notes for the vendor</span>
-              <textarea rows={2} value={notes} onChange={e => setNotes(e.target.value)} className={input} placeholder="Gate code, preferred delivery slot, …" />
-            </label>
+            {!siteVisit && (
+              <label className="block">
+                <span className="text-sm font-medium text-gray-700">Notes for the vendor</span>
+                <textarea rows={2} value={notes} onChange={e => setNotes(e.target.value)} className={input} placeholder="Gate code, preferred delivery slot, …" />
+              </label>
+            )}
           </section>
         </div>
 
@@ -555,9 +620,15 @@ export default function StorefrontBookPage() {
               )}
               {requestFirst ? (
                 <>
-                  <div className="flex justify-between font-semibold text-gray-900"><span>Estimated total</span><span>{rupees(totalPaise)}</span></div>
+                  <div className="flex justify-between font-semibold text-gray-900">
+                    <span>{siteVisit ? 'Starting from' : 'Estimated total'}</span><span>{rupees(totalPaise)}</span>
+                  </div>
                   <div className="flex justify-between text-green-700"><span>Pay now</span><span>₹0</span></div>
-                  <div className="flex justify-between text-gray-500 text-xs"><span>10% advance after the vendor accepts</span><span>~{rupees(rentalAdvancePaise)}</span></div>
+                  {siteVisit ? (
+                    <div className="text-gray-500 text-xs">Final price after the site visit. You pay a 10% advance only if you accept it.</div>
+                  ) : (
+                    <div className="flex justify-between text-gray-500 text-xs"><span>10% advance after the vendor accepts</span><span>~{rupees(rentalAdvancePaise)}</span></div>
+                  )}
                   {depositPaise > 0 && (
                     <div className="flex justify-between text-gray-500 text-xs"><span>+ refundable deposit, paid with the advance</span><span>{rupees(depositPaise)}</span></div>
                   )}
@@ -591,9 +662,14 @@ export default function StorefrontBookPage() {
 
             <button onClick={submit} disabled={processing || lines.length === 0 || listing.status !== 'VERIFIED' || blocked}
               className="w-full py-3 rounded-xl bg-orange-500 hover:bg-orange-600 disabled:opacity-50 text-white font-semibold">
-              {processing ? 'Processing…' : requestFirst ? 'Send booking request' : `Pay ${rupees(advancePaise)} & book`}
+              {processing ? 'Processing…' : siteVisit && requestFirst ? 'Send request (free)' : requestFirst ? 'Send booking request' : `Pay ${rupees(advancePaise)} & book`}
             </button>
-            {requestFirst ? (
+            {siteVisit && requestFirst ? (
+              <p className="text-[11px] text-gray-500 leading-relaxed">
+                {listing.businessName} will fix a visit time with you, measure, and send the final price. You&apos;ll see it
+                in My bookings (and by email and SMS) and pay the 10% advance only if you accept. Nothing is charged now.
+              </p>
+            ) : requestFirst ? (
               <p className="text-[11px] text-gray-500 leading-relaxed">
                 {listing.businessName} reviews your request and confirms the final price. You&apos;ll get a link
                 (email, SMS and My bookings) to pay the advance once they accept. Nothing is charged now.

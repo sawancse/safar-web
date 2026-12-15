@@ -31,6 +31,11 @@ export default function VendorOnboardPage() {
     mehndi: 'MEHENDI',
     'makeup-artist': 'MAKEUP_ARTIST',
     makeup: 'MAKEUP_ARTIST',
+    carpenter: 'CARPENTER',
+    carpentry: 'CARPENTER',
+    'interior-designer': 'INTERIOR_DESIGNER',
+    interiors: 'INTERIOR_DESIGNER',
+    interior: 'INTERIOR_DESIGNER',
   };
 
   const slug = String(params?.type ?? '').toLowerCase();

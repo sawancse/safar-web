@@ -6,7 +6,7 @@ import { api } from '@/lib/api';
 
 const TYPE_EMOJI: Record<string, string> = {
   CAKE_DESIGNER: '🎂', SINGER: '🎤', PANDIT: '🪔', DECORATOR: '🌸',
-  STAFF_HIRE: '🧑‍🍳', COOK: '👨‍🍳', APPLIANCE_RENTAL: '🍳', DRIVER_HIRE: '🚗', VENUE: '🏛️', TENT_HOUSE: '⛺', MEHENDI: '🌿', MAKEUP_ARTIST: '💄',
+  STAFF_HIRE: '🧑‍🍳', COOK: '👨‍🍳', APPLIANCE_RENTAL: '🍳', DRIVER_HIRE: '🚗', VENUE: '🏛️', TENT_HOUSE: '⛺', MEHENDI: '🌿', MAKEUP_ARTIST: '💄', CARPENTER: '🪚', INTERIOR_DESIGNER: '🛋️',
 };
 
 type Props = {

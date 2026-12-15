@@ -116,6 +116,24 @@ const VERTICALS: Vertical[] = [
     cta: 'Register as a makeup artist',
     badge: 'New',
   },
+  {
+    emoji: '🪚',
+    title: 'Carpenter',
+    tagline: 'Wardrobes, modular kitchens, custom furniture and repairs for homes near you',
+    earnings: '₹2,000 – ₹3,00,000 / job',
+    href: '/vendor/onboard/carpenter',
+    cta: 'Register as a carpenter',
+    badge: 'New',
+  },
+  {
+    emoji: '🛋️',
+    title: 'Interior Designer',
+    tagline: 'Full-home and office interiors. Get project enquiries, visit, quote and get paid on BhramanKaro',
+    earnings: '₹50,000 – ₹25,00,000 / project',
+    href: '/vendor/onboard/interior-designer',
+    cta: 'Register as an interior designer',
+    badge: 'New',
+  },
 ];
 
 const HOW_IT_WORKS = [

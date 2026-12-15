@@ -11,6 +11,7 @@ import DateField from '@/components/DateField';
 import PeopleAlsoBooked from '@/components/PeopleAlsoBooked';
 import { GENRES as SINGER_GENRES } from '@/app/services/live-music/catalog';
 import StorefrontBookedItems, { storefrontChoiceTags, storefrontLines, storefrontRequestInfo } from '@/components/StorefrontBookedItems';
+import { siteVisitOf, visitDateLabel } from '@/lib/site-visit';
 import { driverHeading, driverRows } from '@/lib/driver-hire';
 import { venueHeading, venueRows } from '@/lib/venue';
 
@@ -158,6 +159,8 @@ export default function MyChefBookingsPage() {
           case 'TENT_HOUSE':       return 'the tent house';
           case 'MEHENDI':          return 'the mehndi artist';
           case 'MAKEUP_ARTIST':    return 'the makeup artist';
+          case 'CARPENTER':        return 'the carpenter';
+          case 'INTERIOR_DESIGNER': return 'the interior designer';
         }
       } catch { /* fall through */ }
     }
@@ -222,6 +225,8 @@ export default function MyChefBookingsPage() {
           case 'TENT_HOUSE':       return `Tent House${md.businessName ? ` · ${md.businessName}` : ''}`;
           case 'MEHENDI':          return `Mehndi${md.businessName ? ` · ${md.businessName}` : ''}`;
           case 'MAKEUP_ARTIST':    return `Makeup${md.businessName ? ` · ${md.businessName}` : ''}`;
+          case 'CARPENTER':        return `Carpentry${md.businessName ? ` · ${md.businessName}` : ''}`;
+          case 'INTERIOR_DESIGNER': return `Interiors${md.businessName ? ` · ${md.businessName}` : ''}`;
         }
       } catch { /* fall through to default */ }
     }
@@ -792,6 +797,14 @@ export default function MyChefBookingsPage() {
                   {/* Status info banners */}
                   {(() => {
                     const sq = storefrontRequestInfo(e);
+                    const sv = siteVisitOf(e.menuDescription);
+                    if (sq && e.status === 'INQUIRY' && sv.date) {
+                      return (
+                        <div className="mt-2 bg-yellow-50 border border-yellow-200 rounded-lg px-3 py-2 text-xs text-yellow-800">
+                          📏 <strong>{sq.vendor}</strong> will visit on <strong>{visitDateLabel(sv.date)}{sv.time ? ` at ${sv.time}` : ''}</strong> to measure, then send the final price. <strong>Nothing to pay yet.</strong>
+                        </div>
+                      );
+                    }
                     if (sq && e.status === 'INQUIRY') {
                       return (
                         <div className="mt-2 bg-yellow-50 border border-yellow-200 rounded-lg px-3 py-2 text-xs text-yellow-800">
@@ -1539,7 +1552,7 @@ function MenuDescriptionEditor({ value, onChange }: { value: string; onChange: (
   // Service-only bookings (singer, decor, cake, pandit, staff, appliances)
   // don't have a cooking menu — render their selection as a read-only summary.
   // Customers can still edit date/time/venue/special-requests above.
-  const SERVICE_TYPES = ['LIVE_MUSIC', 'EVENT_DECOR', 'DESIGNER_CAKE', 'PANDIT_PUJA', 'STAFF_HIRE', 'APPLIANCE_RENTAL', 'DRIVER_HIRE', 'VENUE', 'TENT_HOUSE', 'MEHENDI', 'MAKEUP_ARTIST'];
+  const SERVICE_TYPES = ['LIVE_MUSIC', 'EVENT_DECOR', 'DESIGNER_CAKE', 'PANDIT_PUJA', 'STAFF_HIRE', 'APPLIANCE_RENTAL', 'DRIVER_HIRE', 'VENUE', 'TENT_HOUSE', 'MEHENDI', 'MAKEUP_ARTIST', 'CARPENTER', 'INTERIOR_DESIGNER'];
   // Local patch helper — defined before the SERVICE_TYPES early return because
   // the regular `update` further down isn't in scope yet.
   const patchMenu = (patch: Record<string, any>) => onChange(JSON.stringify({ ...parsed, ...patch }));
@@ -1629,7 +1642,9 @@ function MenuDescriptionEditor({ value, onChange }: { value: string; onChange: (
         break;
       case 'MEHENDI':
       case 'MAKEUP_ARTIST':
-        rows.push({ label: 'Service', render: () => parsed.type === 'MEHENDI' ? 'Mehndi artist' : 'Makeup artist' });
+      case 'CARPENTER':
+      case 'INTERIOR_DESIGNER':
+        rows.push({ label: 'Service', render: () => ({ MEHENDI: 'Mehndi artist', MAKEUP_ARTIST: 'Makeup artist', CARPENTER: 'Carpenter', INTERIOR_DESIGNER: 'Interior designer' } as Record<string, string>)[parsed.type] });
         if (Array.isArray(parsed.items))  rows.push({ label: 'Items',       render: () => parsed.items.map((i: any) => `${i.qty}× ${i.label}`).join(', ') });
         break;
       case 'TENT_HOUSE':
