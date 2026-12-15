@@ -38,6 +38,10 @@ export interface HotelSearchResponse {
   nights: number;
   suppliers: string[];
   supplierErrors: string[];
+  /** Hotel name that was matched, or null for a plain city search. */
+  hotelName?: string | null;
+  /** City the search was limited to, or null when it ran across India. */
+  city?: string | null;
 }
 
 // ── booking ───────────────────────────────────────────────────────────────

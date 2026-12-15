@@ -26,6 +26,7 @@ function HotelsInner() {
   const defaultIn = addDays(today, 7);
 
   const [city, setCity] = useState(sp.get('city') || '');
+  const [hotelName, setHotelName] = useState(sp.get('hotel') || '');
   const [checkin, setCheckin] = useState(sp.get('checkin') || defaultIn);
   const [checkout, setCheckout] = useState(sp.get('checkout') || addDays(sp.get('checkin') || defaultIn, 2));
   const [rooms, setRooms] = useState(Number(sp.get('rooms') || 1));
@@ -58,7 +59,7 @@ function HotelsInner() {
         rooms: Number(sp.get('rooms') || rooms),
         adults: Number(sp.get('adults') || adults),
         hotelName: h.name || undefined,
-        city: sp.get('city') || undefined,
+        city: h.city || sp.get('city') || undefined,
       }, token);
       const changed = [v.priceChanged && 'price', v.cancellationChanged && 'cancellation', v.boardChanged && 'board']
         .filter(Boolean).join(',');
@@ -69,8 +70,8 @@ function HotelsInner() {
     }
   }
 
-  const runSearch = useCallback(async (q: { city: string; checkin: string; checkout: string; rooms: number; adults: number }) => {
-    if (!q.city.trim()) return;
+  const runSearch = useCallback(async (q: { city: string; hotel: string; checkin: string; checkout: string; rooms: number; adults: number }) => {
+    if (!q.city.trim() && !q.hotel.trim()) return;
     setLoading(true);
     setError(null);
     setData(null);
@@ -78,6 +79,7 @@ function HotelsInner() {
     try {
       const res = await api.searchHotels({
         city: q.city.trim(),
+        hotelName: q.hotel.trim(),
         checkin: q.checkin,
         checkout: q.checkout,
         rooms: String(q.rooms),
@@ -96,11 +98,15 @@ function HotelsInner() {
   // Run the search whenever the URL query changes (shareable links, back button).
   const urlKey = sp.toString();
   useEffect(() => {
-    const c = sp.get('city');
-    if (!c) return;
+    const c = sp.get('city') || '';
+    const h = sp.get('hotel') || '';
+    setCity(c);
+    setHotelName(h);
+    if (!c && !h) return;
     const ci = sp.get('checkin') || defaultIn;
     runSearch({
       city: c,
+      hotel: h,
       checkin: ci,
       checkout: sp.get('checkout') || addDays(ci, 2),
       rooms: Number(sp.get('rooms') || 1),
@@ -109,11 +115,12 @@ function HotelsInner() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [urlKey]);
 
-  function submit(e?: React.FormEvent, cityOverride?: string) {
+  /** cityOverride alone = a popular-city chip (drops any hotel name); with hotelOverride = the results-bar name filter. */
+  function submit(e?: React.FormEvent, cityOverride?: string, hotelOverride?: string) {
     e?.preventDefault();
     const c = (cityOverride ?? city).trim();
-    if (!c) return;
-    if (cityOverride) setCity(cityOverride);
+    const h = (hotelOverride ?? (cityOverride !== undefined ? '' : hotelName)).trim();
+    if (!c && !h) return;
     let co = checkout;
     if (co <= checkin) {
       co = addDays(checkin, 1);
@@ -121,7 +128,9 @@ function HotelsInner() {
     }
     const adultsOk = Math.max(adults, rooms);
     if (adultsOk !== adults) setAdults(adultsOk);
-    const qs = new URLSearchParams({ city: c, checkin, checkout: co, rooms: String(rooms), adults: String(adultsOk) });
+    const qs = new URLSearchParams({ checkin, checkout: co, rooms: String(rooms), adults: String(adultsOk) });
+    if (c) qs.set('city', c);
+    if (h) qs.set('hotel', h);
     if (sp.get('beta') === '1') qs.set('beta', '1');
     router.push(`/hotels?${qs.toString()}`);
   }
@@ -157,11 +166,11 @@ function HotelsInner() {
 
           <form onSubmit={submit} className="mt-5 bg-white rounded-2xl p-3 md:p-4 shadow-lg grid grid-cols-2 md:grid-cols-12 gap-3 text-gray-800">
             <label className="col-span-2 md:col-span-4">
-              <span className="block text-xs font-semibold text-gray-500 mb-1">City</span>
+              <span className="block text-xs font-semibold text-gray-500 mb-1">City or hotel name</span>
               <input
                 value={city}
-                onChange={(e) => setCity(e.target.value)}
-                placeholder="Where are you going?"
+                onChange={(e) => { setCity(e.target.value); setHotelName(''); }}
+                placeholder="e.g. Hyderabad, or Taj Krishna"
                 className="w-full border rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-orange-400"
                 required
               />
@@ -229,8 +238,8 @@ function HotelsInner() {
       </section>
 
       <div className="max-w-6xl mx-auto px-4 py-6">
-        {!sp.get('city') && !loading && (
-          <p className="text-gray-500 text-center py-16">Pick a city and your dates to see available hotels.</p>
+        {!sp.get('city') && !sp.get('hotel') && !loading && (
+          <p className="text-gray-500 text-center py-16">Type a city or a hotel name, pick your dates and see available rooms.</p>
         )}
 
         {loading && (
@@ -261,8 +270,29 @@ function HotelsInner() {
           <>
             <div className="flex flex-wrap items-center gap-3 mb-4">
               <p className="text-sm text-gray-700 font-medium mr-auto">
-                {hotels.length} hotel{hotels.length === 1 ? '' : 's'} in {sp.get('city')} · {nights} night{nights === 1 ? '' : 's'}
+                {hotels.length} hotel{hotels.length === 1 ? '' : 's'}
+                {data.hotelName ? <> matching “{data.hotelName}”</> : null}
+                {data.city ? <> in {data.city}</> : data.hotelName ? <> across India</> : null}
+                {' '}· {nights} night{nights === 1 ? '' : 's'}
               </p>
+              {data.city && (
+                <form
+                  onSubmit={(e) => { e.preventDefault(); submit(undefined, data.city!, hotelName); }}
+                  className="flex items-center gap-1 bg-white border rounded-lg pl-2 pr-1 py-1"
+                >
+                  <input
+                    value={hotelName}
+                    onChange={(e) => setHotelName(e.target.value)}
+                    placeholder={`Hotel name in ${data.city}`}
+                    className="text-sm w-40 md:w-48 focus:outline-none"
+                    aria-label="Search by hotel name"
+                  />
+                  {sp.get('hotel') && (
+                    <button type="button" onClick={() => submit(undefined, data.city!, '')} className="text-gray-400 hover:text-gray-600 text-sm px-1" title="Clear hotel name">✕</button>
+                  )}
+                  <button type="submit" className="text-sm font-semibold text-orange-600 hover:text-orange-700 px-2">Find</button>
+                </form>
+              )}
               <select value={minStars} onChange={(e) => setMinStars(Number(e.target.value))} className="border rounded-lg px-2 py-1.5 text-sm bg-white">
                 <option value={0}>Any stars</option>
                 <option value={3}>3★ and up</option>
