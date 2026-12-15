@@ -44,6 +44,8 @@ export interface HotelSearchResponse {
   city?: string | null;
   /** Area or landmark searched around, e.g. "Gachibowli, Hyderabad"; null otherwise. */
   area?: string | null;
+  /** State or district searched as a whole, e.g. "Goa"; null otherwise. */
+  region?: string | null;
 }
 
 // ── booking ───────────────────────────────────────────────────────────────

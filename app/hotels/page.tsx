@@ -272,7 +272,10 @@ function HotelsInner() {
               <p className="text-sm text-gray-700 font-medium mr-auto">
                 {hotels.length} hotel{hotels.length === 1 ? '' : 's'}
                 {data.hotelName ? <> matching “{data.hotelName}”</> : null}
-                {data.area ? <> near {data.area}</> : data.city ? <> in {data.city}</> : data.hotelName ? <> across India</> : null}
+                {data.region ? <> across {data.region}</>
+                  : data.area ? <> near {data.area}</>
+                  : data.city ? <> in {data.city}</>
+                  : data.hotelName ? <> across India</> : null}
                 {' '}· {nights} night{nights === 1 ? '' : 's'}
               </p>
               {data.city && (
