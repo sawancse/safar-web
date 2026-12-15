@@ -4,10 +4,13 @@
  * Only item ids + quantities are stored — prices are always re-read from the
  * server (and re-priced server-side at booking time).
  */
-export type StorefrontCart = Record<string, number>; // itemId → qty
+export type StorefrontCart = Record<string, number>; // itemId → qty (or sq ft / running ft, see price-unit.ts)
 
 const key = (listingId: string) => `bk_sf_cart_${listingId}`;
 export const MAX_QTY = 50;
+// Storage cap: per-sq-ft lines hold an area, so they can go far above MAX_QTY.
+// Pages clamp each line to its own unit's max (price-unit.ts); the server re-checks.
+const MAX_STORED = 10_000;
 
 export function readCart(listingId: string): StorefrontCart {
   if (typeof window === 'undefined') return {};
@@ -16,7 +19,7 @@ export function readCart(listingId: string): StorefrontCart {
     const out: StorefrontCart = {};
     Object.entries(raw).forEach(([id, q]) => {
       const n = Math.floor(Number(q));
-      if (n > 0) out[id] = Math.min(n, MAX_QTY);
+      if (n > 0) out[id] = Math.min(n, MAX_STORED);
     });
     return out;
   } catch {
@@ -27,7 +30,7 @@ export function readCart(listingId: string): StorefrontCart {
 export function writeCart(listingId: string, cart: StorefrontCart) {
   if (typeof window === 'undefined') return;
   const clean: StorefrontCart = {};
-  Object.entries(cart).forEach(([id, q]) => { if (q > 0) clean[id] = Math.min(q, MAX_QTY); });
+  Object.entries(cart).forEach(([id, q]) => { if (q > 0) clean[id] = Math.min(q, MAX_STORED); });
   if (Object.keys(clean).length === 0) localStorage.removeItem(key(listingId));
   else localStorage.setItem(key(listingId), JSON.stringify(clean));
 }

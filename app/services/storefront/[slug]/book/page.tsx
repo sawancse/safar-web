@@ -12,6 +12,8 @@ import {
   type BookingChoices, type BookingConfig,
 } from '@/lib/item-extras';
 import { isSiteVisitType, PROPERTY_TYPES, WORK_CHIPS } from '@/lib/site-visit';
+import { isMeasured, maxQty, perSuffix, priceUnitFor, qtyLabel } from '@/lib/price-unit';
+import SizeInput from '@/components/SizeInput';
 
 type Listing = {
   id: string; businessName: string; vendorSlug: string; serviceType: string; status: string;
@@ -191,6 +193,8 @@ export default function StorefrontBookPage() {
   }, [leadHours]);
   const days = isRental ? rentalDays(startDate, endDate || startDate) : 1;
   const cfgOf = (i: Item) => bookingConfig(i.options, listing?.serviceType);
+  const unitOf = (i: Item) => priceUnitFor(i.options, listing?.serviceType);
+  const anyMeasured = lines.some(i => isMeasured(unitOf(i)));
   // Mirrors StorefrontPricing: (price × days + addon) × qty. Server re-prices.
   const itemsPaise = lines.reduce((n, i) =>
     n + (i.basePricePaise * days + choicesAddonPaise(cfgOf(i), choices[i.id])) * cart[i.id], 0);
@@ -222,7 +226,9 @@ export default function StorefrontBookPage() {
 
   function setQty(itemId: string, qty: number) {
     if (!listing) return;
-    const next = { ...cart, [itemId]: Math.max(0, Math.min(MAX_QTY, qty)) };
+    const it = items.find(i => i.id === itemId);
+    const cap = it ? maxQty(priceUnitFor(it.options, listing.serviceType)) : MAX_QTY;
+    const next = { ...cart, [itemId]: Math.max(0, Math.min(cap, qty)) };
     if (next[itemId] === 0) delete next[itemId];
     setCart(next);
     writeCart(listing.id, next);
@@ -596,17 +602,29 @@ export default function StorefrontBookPage() {
                     {i.heroPhotoUrl && <img src={i.heroPhotoUrl} alt="" className="w-12 h-12 rounded-lg object-cover shrink-0" />}
                     <div className="flex-1 min-w-0">
                       <p className="text-sm font-medium text-gray-900 truncate">{i.title}</p>
-                      <p className="text-xs text-gray-500">{rupees(i.basePricePaise)}{isRental ? '/day' : ''}</p>
+                      <p className="text-xs text-gray-500">
+                        {rupees(i.basePricePaise)}{isRental ? '/day' : ''}{perSuffix(unitOf(i))}
+                        {isMeasured(unitOf(i)) && <> · ≈ {rupees(i.basePricePaise * cart[i.id])}</>}
+                      </p>
                       {choicesAddonPaise(cfgOf(i), choices[i.id]) > 0 && (
                         <p className="text-xs text-orange-700">+ {rupees(choicesAddonPaise(cfgOf(i), choices[i.id]))} sound equipment</p>
                       )}
                       {choices[i.id]?.genre && <p className="text-[11px] text-gray-500 truncate">🎵 {choices[i.id]!.genre}</p>}
                     </div>
+                    {isMeasured(unitOf(i)) ? (
+                      <div className="flex items-center gap-1 text-xs text-gray-600 shrink-0">
+                        <SizeInput value={cart[i.id]} unit={unitOf(i)} onChange={n => setQty(i.id, n)}
+                          label={`Approximate size for ${i.title}`} className="w-16" />
+                        <span>{qtyLabel(cart[i.id], unitOf(i)).replace(/^[\d,]+ /, '')}</span>
+                        <button onClick={() => setQty(i.id, 0)} aria-label={`Remove ${i.title}`} className="ml-1 text-gray-400 hover:text-gray-700">✕</button>
+                      </div>
+                    ) : (
                     <div className="flex items-center rounded-lg border border-gray-300">
                       <button onClick={() => setQty(i.id, cart[i.id] - 1)} className="px-2 py-0.5 text-gray-700" aria-label="Decrease">−</button>
                       <span className="px-2 text-sm">{cart[i.id]}</span>
                       <button onClick={() => setQty(i.id, cart[i.id] + 1)} className="px-2 py-0.5 text-gray-700" aria-label="Increase">+</button>
                     </div>
+                    )}
                   </li>
                 ))}
               </ul>
@@ -621,11 +639,14 @@ export default function StorefrontBookPage() {
               {requestFirst ? (
                 <>
                   <div className="flex justify-between font-semibold text-gray-900">
-                    <span>{siteVisit ? 'Starting from' : 'Estimated total'}</span><span>{rupees(totalPaise)}</span>
+                    <span>{siteVisit ? (anyMeasured ? 'Rough estimate' : 'Starting from') : 'Estimated total'}</span><span>{rupees(totalPaise)}</span>
                   </div>
                   <div className="flex justify-between text-green-700"><span>Pay now</span><span>₹0</span></div>
                   {siteVisit ? (
-                    <div className="text-gray-500 text-xs">Final price after the site visit. You pay a 10% advance only if you accept it.</div>
+                    <div className="text-gray-500 text-xs">
+                      {anyMeasured && 'Rate × your approximate size. '}
+                      Final price after the site visit. You pay a 10% advance only if you accept it.
+                    </div>
                   ) : (
                     <div className="flex justify-between text-gray-500 text-xs"><span>10% advance after the vendor accepts</span><span>~{rupees(rentalAdvancePaise)}</span></div>
                   )}

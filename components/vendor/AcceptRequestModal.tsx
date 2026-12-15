@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { api } from '@/lib/api';
 import { isSiteVisitType } from '@/lib/site-visit';
+import { isMeasured, maxQty, perSuffix, qtyLabel, readPriceUnit, type PriceUnit } from '@/lib/price-unit';
 
 const MAX_MULTIPLE = 5;                      // mirrors SiteVisitRules.DEFAULT_QUOTE_MULTIPLE (other types)
 const MAX_SITE_VISIT_PAISE = 25_00_000 * 100; // mirrors SiteVisitRules.MAX_QUOTE_PAISE (₹25 lakh)
@@ -11,6 +12,15 @@ const rupees = (p: number) => `₹${(p / 100).toLocaleString('en-IN')}`;
 
 function typeOf(menuDescription?: string): string | undefined {
   try { return menuDescription ? JSON.parse(menuDescription)?.type : undefined; } catch { return undefined; }
+}
+
+type BookedLine = { itemId?: string; label?: string; qty?: number; unitPaise?: number; linePaise?: number; priceUnit?: string };
+
+function linesOf(menuDescription?: string): BookedLine[] {
+  try {
+    const items = menuDescription ? JSON.parse(menuDescription)?.items : null;
+    return Array.isArray(items) ? items : [];
+  } catch { return []; }
 }
 
 function isoToday() {
@@ -37,6 +47,31 @@ export default function AcceptRequestModal({ booking, onClose, onAccepted }: {
   const [startDate, setStartDate] = useState('');
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // Per-sq-ft / per-running-ft lines: the vendor enters what they measured; the quote = Σ rate × size.
+  const lines = linesOf(booking.menuDescription);
+  const measuredLines = siteVisit
+    ? lines.map((l, i) => ({ l, i, u: readPriceUnit({ priceUnit: l.priceUnit }) as PriceUnit })).filter(x => isMeasured(x.u))
+    : [];
+  const [measured, setMeasured] = useState<Record<number, string>>(
+    () => Object.fromEntries(measuredLines.map(x => [x.i, String(x.l.qty ?? '')])));
+
+  function applyMeasurements() {
+    let sum = 0;
+    const parts: string[] = [];
+    lines.forEach((l, i) => {
+      const u = readPriceUnit({ priceUnit: l.priceUnit });
+      if (isMeasured(u)) {
+        const size = Math.min(maxQty(u), Math.max(0, Math.floor(Number(measured[i]) || 0)));
+        const line = (l.unitPaise ?? 0) * size;
+        sum += line;
+        if (size > 0) parts.push(`${l.label}: ${qtyLabel(size, u)} × ${rupees(l.unitPaise ?? 0)}${perSuffix(u)} = ${rupees(line)}`);
+      } else {
+        sum += l.linePaise ?? 0;
+      }
+    });
+    setRupeesInput(String(Math.round(sum / 100)));
+    if (parts.length && !note.trim()) setNote(parts.join('\n').slice(0, 500));
+  }
 
   const totalPaise = Math.round((Number(rupeesInput) || 0) * 100);
   const changed = totalPaise !== listed;
@@ -82,6 +117,26 @@ export default function AcceptRequestModal({ booking, onClose, onAccepted }: {
           <span className="text-gray-600">{siteVisit ? 'At your starting prices' : 'At your listed prices'}</span>
           <span className="font-semibold">{rupees(listed)}</span>
         </div>
+
+        {measuredLines.length > 0 && (
+          <div className="mt-4 rounded-xl border border-orange-200 bg-orange-50 px-3 py-2">
+            <p className="text-sm font-medium text-gray-800">What you measured</p>
+            <p className="text-[11px] text-gray-500 mb-2">The customer&apos;s sizes were a guess. Enter the real ones and tap Work it out.</p>
+            <div className="space-y-1.5">
+              {measuredLines.map(({ l, i, u }) => (
+                <label key={i} className="flex items-center gap-2 text-sm">
+                  <span className="flex-1 min-w-0 truncate text-gray-800">{l.label} <span className="text-gray-500">({rupees(l.unitPaise ?? 0)}{perSuffix(u)})</span></span>
+                  <input inputMode="numeric" value={measured[i] ?? ''} aria-label={`Measured size for ${l.label}`}
+                    onChange={e => setMeasured(m => ({ ...m, [i]: e.target.value.replace(/[^\d]/g, '').slice(0, 5) }))}
+                    className="w-20 rounded-lg border border-gray-300 px-2 py-1 text-sm bg-white" />
+                  <span className="text-xs text-gray-600 w-16">{qtyLabel(1, u).replace(/^[\d,]+ /, '')}</span>
+                </label>
+              ))}
+            </div>
+            <button type="button" onClick={applyMeasurements}
+              className="mt-2 text-sm font-semibold text-orange-700 hover:text-orange-800">Work it out →</button>
+          </div>
+        )}
 
         <label className="block mt-4">
           <span className="text-sm font-medium text-gray-700">Your quote (total, ₹)</span>

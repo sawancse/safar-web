@@ -5,6 +5,8 @@ import { useParams } from 'next/navigation';
 import Link from 'next/link';
 import { api } from '@/lib/api';
 import { isSiteVisitType } from '@/lib/site-visit';
+import { DEFAULT_SIZE, isMeasured, maxQty, perSuffix, priceUnitFor, qtyLabel } from '@/lib/price-unit';
+import SizeInput from '@/components/SizeInput';
 import { readCart, writeCart, MAX_QTY, rupees, type StorefrontCart } from '@/lib/storefront-cart';
 import { carRateLine, type RateCard } from '@/lib/driver-rates';
 import StorefrontSuggestions from '@/components/StorefrontSuggestions';
@@ -226,6 +228,9 @@ function ItemDetail({ item, isRental, serviceType, onClose, footer }: {
             {isSiteVisitType(serviceType) && <span className="text-sm font-normal text-gray-500">from </span>}
             ₹{(item.basePricePaise / 100).toLocaleString('en-IN')}
             {isRental && <span className="text-sm font-normal text-gray-500">/day</span>}
+            {perSuffix(priceUnitFor(item.options, serviceType)) && (
+              <span className="text-sm font-normal text-gray-500">{perSuffix(priceUnitFor(item.options, serviceType))}</span>
+            )}
             {!!item.leadTimeHours && <span className="ml-2 text-xs font-normal text-gray-500">· {item.leadTimeHours}h notice</span>}
           </p>
           {isRental && !!item.depositPaise && (
@@ -366,7 +371,9 @@ export default function StorefrontPage() {
 
   function setQty(itemId: string, qty: number) {
     if (!listing) return;
-    const next = { ...cart, [itemId]: Math.max(0, Math.min(MAX_QTY, qty)) };
+    const it = items.find(i => i.id === itemId);
+    const cap = it ? maxQty(priceUnitFor(it.options, listing.serviceType)) : MAX_QTY;
+    const next = { ...cart, [itemId]: Math.max(0, Math.min(cap, qty)) };
     if (next[itemId] === 0) delete next[itemId];
     setCart(next);
     writeCart(listing.id, next);
@@ -418,13 +425,38 @@ export default function StorefrontPage() {
   const siteVisit = isSiteVisitType(listing.serviceType);   // carpenter / interiors: priced after a visit
   const bookable = listing.status === 'VERIFIED';
   const cartLines = items.filter(i => cart[i.id] > 0);
-  const cartCount = cartLines.reduce((n, i) => n + cart[i.id], 0);
+  const unitOf = (i: Item) => priceUnitFor(i.options, listing.serviceType);
+  // A per-sq-ft line holds an area, so it counts as one item, not 120.
+  const cartCount = cartLines.reduce((n, i) => n + (isMeasured(unitOf(i)) ? 1 : cart[i.id]), 0);
   const cartPaise = cartLines.reduce((n, i) => n + i.basePricePaise * cart[i.id], 0);
   const bookHref = `/services/storefront/${listing.vendorSlug}/book`;
   const openItem = items.find(i => i.id === openItemId) ?? null;
 
-  const cartControl = (item: Item) => bookable && (
-    cart[item.id] > 0 ? (
+  const cartControl = (item: Item) => {
+    if (!bookable) return false;
+    const u = unitOf(item);
+    if (isMeasured(u)) {
+      return cart[item.id] > 0 ? (
+        <div className="mt-3 rounded-xl border border-orange-300 bg-orange-50 px-3 py-2">
+          <div className="flex items-center gap-2 text-sm text-orange-800">
+            <span className="shrink-0">Approx.</span>
+            <SizeInput value={cart[item.id]} unit={u} onChange={n => setQty(item.id, n)} label={`Approximate size for ${item.title}`} />
+            <span className="shrink-0">{qtyLabel(cart[item.id], u).replace(/^[\d,]+ /, '')}</span>
+            <button onClick={() => setQty(item.id, 0)} aria-label={`Remove ${item.title}`}
+              className="ml-auto text-orange-700 hover:text-orange-900 text-sm">✕</button>
+          </div>
+          <p className="text-[11px] text-orange-700 mt-1">
+            ≈ {rupees(item.basePricePaise * cart[item.id])}. A rough size is fine; they measure at the visit.
+          </p>
+        </div>
+      ) : (
+        <button onClick={() => setQty(item.id, DEFAULT_SIZE[u])}
+          className="mt-3 w-full rounded-xl border border-orange-500 text-orange-600 hover:bg-orange-50 py-1.5 text-sm font-semibold">
+          Add &amp; enter size
+        </button>
+      );
+    }
+    return cart[item.id] > 0 ? (
       <div className="mt-3 flex items-center justify-between rounded-xl border border-orange-300 bg-orange-50">
         <button onClick={() => setQty(item.id, cart[item.id] - 1)} aria-label={`Remove one ${item.title}`}
           className="px-3 py-1.5 text-orange-700 font-bold">−</button>
@@ -438,8 +470,8 @@ export default function StorefrontPage() {
         className="mt-3 w-full rounded-xl border border-orange-500 text-orange-600 hover:bg-orange-50 py-1.5 text-sm font-semibold">
         Add
       </button>
-    )
-  );
+    );
+  };
 
   return (
     <div className={`max-w-5xl mx-auto px-4 py-8 ${cartCount > 0 ? 'pb-28' : ''}`}>
@@ -576,6 +608,7 @@ export default function StorefrontPage() {
                       {siteVisit && <span className="text-xs font-normal text-gray-500">from </span>}
                       ₹{(item.basePricePaise / 100).toLocaleString('en-IN')}
                       {isRental && <span className="text-xs font-normal text-gray-500">/day</span>}
+                      {perSuffix(unitOf(item)) && <span className="text-xs font-normal text-gray-500">{perSuffix(unitOf(item))}</span>}
                       {isRental && !!item.depositPaise && (
                         <span className="block text-[11px] font-normal text-emerald-700">
                           + ₹{(item.depositPaise / 100).toLocaleString('en-IN')} refundable deposit
@@ -676,7 +709,7 @@ export default function StorefrontPage() {
           <div className="max-w-5xl mx-auto px-4 py-3 flex items-center justify-between gap-3">
             <div className="min-w-0">
               <p className="text-sm font-semibold text-gray-900">
-                {cartCount} item{cartCount > 1 ? 's' : ''} · {siteVisit ? 'from ' : ''}{rupees(cartPaise)}{isRental ? '/day' : ''}
+                {cartCount} item{cartCount > 1 ? 's' : ''} · {siteVisit ? (cartLines.some(i => isMeasured(unitOf(i))) ? 'about ' : 'from ') : ''}{rupees(cartPaise)}{isRental ? '/day' : ''}
               </p>
               <p className="text-[11px] text-gray-500">Booked directly with {listing.businessName}</p>
             </div>

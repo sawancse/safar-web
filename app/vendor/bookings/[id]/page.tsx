@@ -13,6 +13,7 @@ import DriverTripPanel from '@/components/vendor/DriverTripPanel';
 import DepositCard from '@/components/DepositCard';
 import SiteVisitPanel, { JobSummary } from '@/components/vendor/SiteVisitPanel';
 import { isSiteVisitType, siteVisitOf, visitDateLabel } from '@/lib/site-visit';
+import { isMeasured, qtyLabel, readPriceUnit } from '@/lib/price-unit';
 
 const STATUS_BADGE: Record<string, { label: string; color: string }> = {
   INQUIRY:         { label: 'Inquiry',         color: 'bg-gray-100 text-gray-700' },
@@ -185,7 +186,9 @@ function MenuDescription({ raw }: { raw: string }) {
                 <li key={i} className="border-b border-gray-100 last:border-0 py-1">
                   <div className="flex justify-between">
                     <span>{it.label || it.key}</span>
-                    <span className="text-gray-500">× {it.qty}</span>
+                    <span className="text-gray-500">
+                      {isMeasured(readPriceUnit(it)) ? `${qtyLabel(it.qty, readPriceUnit(it))} (customer's estimate)` : `× ${it.qty}`}
+                    </span>
                   </div>
                   {ch && (
                     <dl className="mt-1 mb-1 ml-2 grid grid-cols-[auto_1fr] gap-x-3 gap-y-0.5 text-xs">

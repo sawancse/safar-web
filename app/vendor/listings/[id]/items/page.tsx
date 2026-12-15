@@ -11,6 +11,40 @@ import {
   readLinks, readVideos, safeUrl,
   type Artist, type ItemLink, type LinkType, type SoundMode,
 } from '@/lib/item-extras';
+import { isSiteVisitType } from '@/lib/site-visit';
+import { PRICE_UNITS, isMeasured, perSuffix, readPriceUnit, type PriceUnit } from '@/lib/price-unit';
+
+/** Example text per vendor type, so a carpenter isn't shown a cake. */
+const ITEM_COPY: Record<string, { title: string; desc: string; includes: string }> = {
+  CAKE_DESIGNER:     { title: '3-tier Chocolate Truffle Birthday Cake', desc: 'Flavours, weight, design, eggless option…', includes: 'Fondant topper\nName on cake\nDelivery within city' },
+  DECORATOR:         { title: 'Balloon & flower birthday decor', desc: 'Theme, colours, size of the setup…', includes: 'Balloon arch\nBackdrop with name\nSetup & removal' },
+  PANDIT:            { title: 'Griha Pravesh puja', desc: 'Rituals covered, duration, language…', includes: 'Puja samagri\n2 hours\nHavan' },
+  SINGER:            { title: 'Bollywood night, 3 hours with sound', desc: 'What makes this item special?', includes: 'Sound system & 2 mics\n3-hour performance\nTravel within city' },
+  STAFF_HIRE:        { title: 'Waiter, 6-hour shift', desc: 'Uniform, experience, what they handle…', includes: 'Uniform\nServing & clearing\n6 hours' },
+  APPLIANCE_RENTAL:  { title: 'Gas tandoor rental', desc: 'Size, fuel, condition…', includes: 'Delivery & pickup\nGas regulator\nDemo on delivery' },
+  TENT_HOUSE:        { title: 'Shamiana 40×60 ft with chairs', desc: 'Size, fabric, lighting…', includes: '100 chairs\nSide walls\nSetup & removal' },
+  MEHENDI:           { title: 'Bridal mehndi, full hands & feet', desc: 'Design style, time taken, cone type…', includes: 'Organic henna\nUp to elbows\nFeet up to ankles' },
+  MAKEUP_ARTIST:     { title: 'Bridal HD makeup', desc: 'Products used, hair styling, trial…', includes: 'HD makeup\nHair styling\nDraping' },
+  CARPENTER:         { title: 'Sliding wardrobe, laminate finish', desc: 'Board, finish, hardware, how long it takes…', includes: '18 mm BWP plywood\nLaminate finish, soft-close hinges\nInstallation & cleanup' },
+  INTERIOR_DESIGNER: { title: '2BHK full home interiors', desc: 'Design style, what you handle, timeline…', includes: '3D designs for every room\nModular kitchen & wardrobes\nSite supervision' },
+};
+const DEFAULT_COPY = { title: 'Name of the item or package', desc: 'What makes this item special?', includes: 'What the customer gets\nOne per line' };
+
+/** One-tap starters for carpenters / designers: fills the title and unit, the vendor adds the rate. */
+const STARTERS: Record<string, { title: string; unit: PriceUnit }[]> = {
+  CARPENTER: [
+    { title: 'Wardrobe', unit: 'SQFT' }, { title: 'Modular kitchen', unit: 'SQFT' },
+    { title: 'Kitchen counter / loft', unit: 'RFT' }, { title: 'TV unit', unit: 'SQFT' },
+    { title: 'Wall panelling', unit: 'SQFT' }, { title: 'False ceiling', unit: 'SQFT' },
+    { title: 'Bed with storage', unit: 'PIECE' }, { title: 'Door with frame', unit: 'PIECE' },
+    { title: 'Repair visit', unit: 'JOB' },
+  ],
+  INTERIOR_DESIGNER: [
+    { title: 'Full home interiors', unit: 'SQFT' }, { title: 'Modular kitchen', unit: 'SQFT' },
+    { title: 'Wardrobes', unit: 'SQFT' }, { title: 'False ceiling & lighting', unit: 'SQFT' },
+    { title: '3D design, per room', unit: 'PIECE' }, { title: 'Design consultation', unit: 'JOB' },
+  ],
+};
 
 /** Vendor-side setup of what the customer chooses at booking (singer items). */
 type ChoiceSetup = {
@@ -56,13 +90,14 @@ type FormState = {
   links: LinkRow[];
   artists: ArtistRow[];
   choices: ChoiceSetup;
+  priceUnit: PriceUnit;        // carpenters / designers: per sq ft, running ft, piece or job → options.priceUnit
   otherOptions: Record<string, any>; // option keys this page doesn't edit — preserved on save
 };
 
 const empty: FormState = {
   title: '', photos: [], videos: [], descriptionMd: '',
   basePriceRupees: '', leadTimeHours: '', depositRupees: '', occasionTags: '',
-  includes: '', links: [], artists: [], choices: defaultChoiceSetup, otherOptions: {},
+  includes: '', links: [], artists: [], choices: defaultChoiceSetup, priceUnit: 'JOB', otherOptions: {},
 };
 
 export default function VendorItemsPage() {
@@ -78,6 +113,8 @@ export default function VendorItemsPage() {
   const [serviceType, setServiceType] = useState<string>('');
   const isSinger = serviceType === 'SINGER';
   const isRental = serviceType === 'APPLIANCE_RENTAL';
+  const siteVisit = isSiteVisitType(serviceType);   // carpenter / interior designer
+  const copy = ITEM_COPY[serviceType] ?? DEFAULT_COPY;
   // Count of in-flight uploads (gallery + artist photos can upload at the same time).
   const [uploadCount, setUploadCount] = useState(0);
   const uploading = uploadCount > 0;
@@ -168,7 +205,11 @@ export default function VendorItemsPage() {
         // 0 clears it on the backend (null would mean "unchanged")
         ...(isRental ? { depositPaise: form.depositRupees ? Math.round(Number(form.depositRupees) * 100) : 0 } : {}),
         occasionTags: form.occasionTags.split(',').map(t => t.trim()).filter(Boolean),
-        options: { ...form.otherOptions, links, includes, artists, videos: form.videos.map(url => ({ url })), ...(booking ? { booking } : {}) },
+        options: {
+          ...form.otherOptions, links, includes, artists, videos: form.videos.map(url => ({ url })),
+          ...(booking ? { booking } : {}),
+          ...(siteVisit ? { priceUnit: form.priceUnit } : {}),
+        },
       };
       if (editing) {
         await api.updateServiceItem(editing, body, token());
@@ -198,6 +239,7 @@ export default function VendorItemsPage() {
 
   function startEdit(item: Item) {
     const { links: _l, includes: _i, artists: _a, videos: _v, ...otherOptions } = item.options ?? {};
+    if (siteVisit) delete (otherOptions as any).priceUnit;   // edited below as form.priceUnit
     // Keep options.booking in otherOptions for non-singer listings (not edited here); singer form owns it.
     if (isSinger) delete (otherOptions as any).booking;
     const raw = item.options?.booking;
@@ -227,6 +269,7 @@ export default function VendorItemsPage() {
         name: a.name, role: a.role ?? '', photoUrl: a.photoUrl ?? '', link: a.link ?? '',
       })),
       choices,
+      priceUnit: readPriceUnit(item.options),
       otherOptions,
     });
     window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -251,7 +294,22 @@ export default function VendorItemsPage() {
           {editing ? 'Edit item' : 'Add a new item'}
         </h2>
         <div className="space-y-4">
-          <Input label="Title" value={form.title} onChange={v => set('title', v)} placeholder='e.g. "3-tier Chocolate Truffle Birthday Cake"' />
+          {siteVisit && !editing && STARTERS[serviceType] && (
+            <div>
+              <p className="text-sm font-medium text-gray-800 mb-1">Quick start <span className="font-normal text-gray-500">(tap one, then add your rate)</span></p>
+              <div className="flex flex-wrap gap-1.5">
+                {STARTERS[serviceType].map(st => (
+                  <button key={st.title} type="button"
+                    onClick={() => setForm(s => ({ ...s, title: st.title, priceUnit: st.unit }))}
+                    className={`text-xs px-2.5 py-1 rounded-full border ${form.title === st.title ? 'border-orange-500 bg-orange-50 text-orange-700' : 'border-gray-300 text-gray-700 hover:border-orange-400'}`}>
+                    {st.title} <span className="text-gray-400">{perSuffix(st.unit).replace(' / ', '/ ') || '· fixed'}</span>
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+
+          <Input label="Title" value={form.title} onChange={v => set('title', v)} placeholder={`e.g. "${copy.title}"`} />
 
           <div>
             <label className="block text-sm font-medium text-gray-800 mb-1">
@@ -276,12 +334,35 @@ export default function VendorItemsPage() {
               onChange={e => set('descriptionMd', e.target.value)}
               rows={3}
               className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm"
-              placeholder="What makes this item special?"
+              placeholder={copy.desc}
             />
           </div>
 
+          {siteVisit && (
+            <div>
+              <label className="block text-sm font-medium text-gray-800 mb-1">How do you charge for this?</label>
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                {PRICE_UNITS.map(pu => (
+                  <button key={pu.value} type="button" onClick={() => set('priceUnit', pu.value)} title={pu.hint}
+                    className={`text-left rounded-xl border px-3 py-2 ${form.priceUnit === pu.value ? 'border-orange-500 bg-orange-50' : 'border-gray-300 hover:border-orange-400'}`}>
+                    <span className="block text-sm font-semibold text-gray-900">{pu.label}</span>
+                    <span className="block text-[11px] text-gray-500 leading-snug">{pu.hint}</span>
+                  </button>
+                ))}
+              </div>
+              <p className="text-xs text-gray-500 mt-1">
+                {isMeasured(form.priceUnit)
+                  ? 'Customers enter a rough size and see rate × size as an estimate. You measure at the site visit and send the final price.'
+                  : 'Shown as a starting price. You send the final price after the site visit.'}
+              </p>
+            </div>
+          )}
+
           <div className="grid grid-cols-2 gap-3">
-            <Input label="Price (₹)" value={form.basePriceRupees} onChange={v => set('basePriceRupees', v)} placeholder="2499" type="number" />
+            <Input
+              label={siteVisit && form.priceUnit !== 'JOB' ? `Rate (₹${perSuffix(form.priceUnit)})` : 'Price (₹)'}
+              value={form.basePriceRupees} onChange={v => set('basePriceRupees', v)}
+              placeholder={form.priceUnit === 'SQFT' ? '250' : form.priceUnit === 'RFT' ? '1800' : '2499'} type="number" />
             <Input label="Lead time (hours)" value={form.leadTimeHours} onChange={v => set('leadTimeHours', v)} placeholder="48" type="number" />
           </div>
 
@@ -306,23 +387,25 @@ export default function VendorItemsPage() {
               onChange={e => set('includes', e.target.value)}
               rows={3}
               className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm"
-              placeholder={'Sound system & 2 mics\n3-hour performance\nTravel within city'}
+              placeholder={copy.includes}
             />
           </div>
 
-          <div>
+          {!siteVisit && <div>
             <label className="block text-sm font-medium text-gray-800 mb-1">
               Artists / line-up <span className="font-normal text-gray-500">(optional — singers, musicians, performers in this package)</span>
             </label>
             <ArtistsEditor artists={form.artists} onBusy={setUploading}
               onChange={fn => setForm(s => ({ ...s, artists: fn(s.artists) }))} />
-          </div>
+          </div>}
 
           {isSinger && (
             <ChoiceSetupEditor value={form.choices} onChange={c => set('choices', c)} />
           )}
 
-          <Input label="Occasion tags (comma-separated)" value={form.occasionTags} onChange={v => set('occasionTags', v)} placeholder="BIRTHDAY, ANNIVERSARY, WEDDING" />
+          {!siteVisit && (
+            <Input label="Occasion tags (comma-separated)" value={form.occasionTags} onChange={v => set('occasionTags', v)} placeholder="BIRTHDAY, ANNIVERSARY, WEDDING" />
+          )}
 
           <div>
             <label className="block text-sm font-medium text-gray-800 mb-1">
@@ -376,7 +459,7 @@ export default function VendorItemsPage() {
               <div className="flex-1 min-w-0">
                 <p className="font-semibold text-gray-900 truncate">{item.title}</p>
                 <p className="text-xs text-gray-500">
-                  ₹{(item.basePricePaise / 100).toLocaleString('en-IN')}
+                  ₹{(item.basePricePaise / 100).toLocaleString('en-IN')}{siteVisit ? perSuffix(readPriceUnit(item.options)) : ''}
                   {item.leadTimeHours && ` · ${item.leadTimeHours}h lead`}
                   {!!item.depositPaise && ` · ₹${(item.depositPaise / 100).toLocaleString('en-IN')} refundable deposit`}
                   {item.occasionTags && item.occasionTags.length > 0 && ` · ${item.occasionTags.slice(0,3).join(', ')}`}

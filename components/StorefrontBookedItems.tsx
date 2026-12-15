@@ -7,6 +7,7 @@
  */
 
 import { optionLabel, tentRows } from '@/lib/occasions';
+import { isMeasured, perSuffix, qtyLabel, readPriceUnit } from '@/lib/price-unit';
 
 export type StorefrontLine = {
   itemId?: string;
@@ -14,6 +15,7 @@ export type StorefrontLine = {
   qty?: number;
   unitPaise?: number;
   units?: number;
+  priceUnit?: string;          // SQFT / RFT / PIECE (missing = per job)
   addonPaise?: number;
   linePaise?: number;
   choices?: { genre?: string; sound?: string; soundPricePaise?: number; arrivalTime?: string; songRequests?: string };
@@ -90,7 +92,12 @@ export default function StorefrontBookedItems({ md, compact = false }: { md: any
           <li key={l.itemId ?? i} className={compact ? 'text-xs' : 'bg-white border rounded-xl p-4'}>
             <div className="flex justify-between gap-3">
               <span className={`font-semibold text-gray-900 ${compact ? '' : 'text-sm'}`}>
-                {l.label || 'Item'}{(l.qty ?? 1) > 1 && <span className="text-gray-500 font-normal"> × {l.qty}</span>}
+                {l.label || 'Item'}
+                {(() => {
+                  const u = readPriceUnit({ priceUnit: l.priceUnit });
+                  if (isMeasured(u)) return <span className="text-gray-500 font-normal"> · {qtyLabel(l.qty ?? 1, u)} × {rupees(l.unitPaise)}{perSuffix(u)}</span>;
+                  return (l.qty ?? 1) > 1 && <span className="text-gray-500 font-normal"> × {l.qty}</span>;
+                })()}
               </span>
               {l.linePaise != null && <span className={`font-medium text-gray-800 ${compact ? '' : 'text-sm'}`}>{rupees(l.linePaise)}</span>}
             </div>

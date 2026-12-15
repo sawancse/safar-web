@@ -14,6 +14,7 @@ import StorefrontBookedItems, { storefrontChoiceTags, storefrontLines, storefron
 import { siteVisitOf, visitDateLabel } from '@/lib/site-visit';
 import { driverHeading, driverRows } from '@/lib/driver-hire';
 import { venueHeading, venueRows } from '@/lib/venue';
+import { isMeasured, qtyLabel, readPriceUnit } from '@/lib/price-unit';
 
 const STATUS_COLORS: Record<string, string> = {
   PENDING_PAYMENT: 'bg-amber-100 text-amber-700',
@@ -1645,7 +1646,8 @@ function MenuDescriptionEditor({ value, onChange }: { value: string; onChange: (
       case 'CARPENTER':
       case 'INTERIOR_DESIGNER':
         rows.push({ label: 'Service', render: () => ({ MEHENDI: 'Mehndi artist', MAKEUP_ARTIST: 'Makeup artist', CARPENTER: 'Carpenter', INTERIOR_DESIGNER: 'Interior designer' } as Record<string, string>)[parsed.type] });
-        if (Array.isArray(parsed.items))  rows.push({ label: 'Items',       render: () => parsed.items.map((i: any) => `${i.qty}× ${i.label}`).join(', ') });
+        if (Array.isArray(parsed.items))  rows.push({ label: 'Items',       render: () => parsed.items.map((i: any) =>
+          isMeasured(readPriceUnit(i)) ? `${i.label} (${qtyLabel(i.qty, readPriceUnit(i))})` : `${i.qty}× ${i.label}`).join(', ') });
         break;
       case 'TENT_HOUSE':
         rows.push({ label: 'Service', render: () => 'Tent house' });
