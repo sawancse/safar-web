@@ -4,6 +4,7 @@ import { useEffect, useState, useRef, useCallback } from 'react';
 import { useParams, useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import { api } from '@/lib/api';
+import { Stars, StarInput } from "@/components/reviews/Stars";
 import { formatPaise } from '@/lib/utils';
 import PeopleAlsoBooked from '@/components/PeopleAlsoBooked';
 import StorefrontBookedItems, { storefrontLines, storefrontRequestInfo } from '@/components/StorefrontBookedItems';
@@ -1149,6 +1150,7 @@ function RatingTab({ booking, bookingKind, token, onRefresh }: {
 }) {
   const [rating, setRating] = useState(5);
   const [comment, setComment] = useState('');
+  const [aspects, setAspects] = useState({ quality: 0, punctuality: 0, value: 0 });
   const [submitting, setSubmitting] = useState(false);
   const bookingId = booking.id;
   const existing = booking.ratingGiven;
@@ -1158,7 +1160,9 @@ function RatingTab({ booking, bookingKind, token, onRefresh }: {
     setSubmitting(true);
     try {
       if (bookingKind === 'chef') await api.rateChefBooking(bookingId, rating, comment, token);
-      else                        await api.rateEventBooking(bookingId, rating, comment, token);
+      else                        await api.rateEventBooking(bookingId, rating, comment, token, {
+        quality: aspects.quality || undefined, punctuality: aspects.punctuality || undefined, value: aspects.value || undefined,
+      });
       onRefresh();
     } catch (e: any) {
       alert(e.message || 'Rating failed');
@@ -1169,8 +1173,14 @@ function RatingTab({ booking, bookingKind, token, onRefresh }: {
     return (
       <div className="text-center py-8">
         <p className="text-sm text-gray-500 mb-2">You rated this booking</p>
-        <div className="text-4xl mb-3">{'⭐'.repeat(existing)}{'☆'.repeat(5 - existing)}</div>
+        <div className="mb-3 flex justify-center"><Stars value={existing} size="lg" /></div>
         {booking.reviewComment && <p className="text-sm text-gray-700 italic max-w-md mx-auto">"{booking.reviewComment}"</p>}
+        {booking.vendorReply && (
+          <div className="mt-4 max-w-md mx-auto text-left border-l-2 border-gray-300 pl-4">
+            <p className="text-xs font-semibold text-gray-900">Partner's response</p>
+            <p className="text-sm text-gray-700 mt-1 whitespace-pre-wrap">{booking.vendorReply}</p>
+          </div>
+        )}
       </div>
     );
   }
@@ -1210,17 +1220,15 @@ function RatingTab({ booking, bookingKind, token, onRefresh }: {
   return (
     <div className="max-w-md mx-auto py-4">
       <p className="text-center text-sm text-gray-600 mb-3">How was your experience?</p>
-      <div className="flex items-center justify-center gap-2 mb-5">
-        {[1, 2, 3, 4, 5].map(n => (
-          <button
-            key={n}
-            onClick={() => setRating(n)}
-            className={`text-4xl transition ${n <= rating ? 'text-yellow-400' : 'text-gray-300'}`}
-          >
-            ★
-          </button>
-        ))}
-      </div>
+      <div className="flex justify-center mb-5"><StarInput value={rating} onChange={setRating} /></div>
+      {bookingKind === 'event' && (
+        <div className="space-y-2 mb-5 border-t border-b border-gray-100 py-3">
+          <p className="text-xs font-semibold text-gray-500 uppercase tracking-wide">Optional</p>
+          <StarInput size="md" showWord={false} label="Quality of work" value={aspects.quality} onChange={v => setAspects(a => ({ ...a, quality: v }))} />
+          <StarInput size="md" showWord={false} label="Punctuality" value={aspects.punctuality} onChange={v => setAspects(a => ({ ...a, punctuality: v }))} />
+          <StarInput size="md" showWord={false} label="Value for money" value={aspects.value} onChange={v => setAspects(a => ({ ...a, value: v }))} />
+        </div>
+      )}
       <textarea
         value={comment}
         onChange={e => setComment(e.target.value)}

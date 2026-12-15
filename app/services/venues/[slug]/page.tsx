@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useParams, useRouter, useSearchParams } from 'next/navigation';
 import PhoneInput from '@/components/PhoneInput';
 import { api } from '@/lib/api';
+import ReviewsSection from '@/components/reviews/ReviewsSection';
 import { isValidPhone } from '@/lib/phone';
 import {
   OCCASIONS, SESSIONS, VENUE_AMENITIES, VENUE_TYPES, VenueInfo, VenuePricing, VenueSession,
@@ -362,20 +363,7 @@ function VenueDetail() {
               {v?.address && <p className="text-sm text-gray-600 mt-4">📍 {v.address}</p>}
             </section>
 
-            {reviews.length > 0 && (
-              <section className="mb-8">
-                <h2 className="text-lg font-semibold text-gray-900 mb-3">Reviews</h2>
-                <div className="space-y-3">
-                  {reviews.slice(0, 6).map((r: any, i: number) => (
-                    <div key={i} className="border border-gray-200 rounded-xl p-4">
-                      <p className="text-sm font-semibold">{'★'.repeat(r.rating ?? 0)}<span className="text-gray-300">{'★'.repeat(5 - (r.rating ?? 0))}</span></p>
-                      {r.comment && <p className="text-sm text-gray-700 mt-1">{r.comment}</p>}
-                      {r.reviewerName && <p className="text-xs text-gray-400 mt-1">{r.reviewerName}{r.date ? ` · ${r.date}` : ''}</p>}
-                    </div>
-                  ))}
-                </div>
-              </section>
-            )}
+            <ReviewsSection reviews={reviews} avgRating={listing.avgRating} ratingCount={listing.ratingCount} businessName={listing.businessName} />
           </div>
 
           {/* Request card */}

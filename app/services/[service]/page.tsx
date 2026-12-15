@@ -9,6 +9,7 @@ import {
   DEFAULT_HOW_IT_WORKS, DEFAULT_TESTIMONIALS, DEFAULT_FAQ,
 } from '../_templates';
 import LocalVendors from '../_LocalVendors';
+import NearYouStrip from "@/components/search/NearYouStrip";
 
 // Template slugs that also have self-onboarded storefront vendors.
 const VENDOR_TYPE: Record<string, string> = { mehndi: 'MEHENDI', mehendi: 'MEHENDI', makeup: 'MAKEUP_ARTIST' };
@@ -130,6 +131,7 @@ export default function GenericServicePage() {
       </section>
 
       {/* Verified vendors who self-onboarded for this service (renders nothing when there are none). */}
+      {VENDOR_TYPE[slug] && <NearYouStrip type={VENDOR_TYPE[slug]} />}
       {VENDOR_TYPE[slug] && (
         <LocalVendors serviceType={VENDOR_TYPE[slug]} heading={`${svc!.label}s near you`}
           sub="Book a verified artist directly from their storefront." accentText="text-green-700" />

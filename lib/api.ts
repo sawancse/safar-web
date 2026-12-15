@@ -2530,11 +2530,17 @@ export const api = {
       headers: { Authorization: `Bearer ${token}` },
     }),
 
-  rateEventBooking: (id: string, rating: number, comment: string, token: string) =>
-    apiFetch<any>(`/api/v1/chef-events/${id}/rate?rating=${rating}&comment=${encodeURIComponent(comment)}`, {
+  rateEventBooking: (id: string, rating: number, comment: string, token: string,
+                     aspects?: { quality?: number; punctuality?: number; value?: number }) => {
+    const qs = new URLSearchParams({ rating: String(rating), comment: comment ?? '' });
+    if (aspects?.quality) qs.set('quality', String(aspects.quality));
+    if (aspects?.punctuality) qs.set('punctuality', String(aspects.punctuality));
+    if (aspects?.value) qs.set('value', String(aspects.value));
+    return apiFetch<any>(`/api/v1/chef-events/${id}/rate?${qs.toString()}`, {
       method: 'POST',
       headers: { Authorization: `Bearer ${token}` },
-    }),
+    });
+  },
 
   getChefReviews: (chefId: string) =>
     apiFetch<any[]>(`/api/v1/chefs/${chefId}/reviews`),
@@ -3285,6 +3291,30 @@ export const api = {
     if (params.availableOn) qs.set('availableOn', params.availableOn);
     return apiFetch<any[]>(`/api/v1/services/listings?${qs.toString()}`);
   },
+  /** Location-first search across all service types (/services/search). */
+  searchServices: (params: Record<string, string | number | boolean | undefined | null>) => {
+    const qs = new URLSearchParams();
+    Object.entries(params).forEach(([k, v]) => {
+      if (v !== undefined && v !== null && v !== '') qs.set(k, String(v));
+    });
+    return apiFetch<any>(`/api/v1/services/listings/search?${qs.toString()}`);
+  },
+  /** Phone GPS → { label, area, city, state, pincode } (204/empty when unknown). */
+  locateServicesArea: (lat: number, lng: number) =>
+    apiFetch<any>(`/api/v1/services/listings/locate?lat=${lat}&lng=${lng}`),
+  /** Average stars per service type: [{ serviceType, avgRating, reviewCount, vendorCount }]. */
+  getServiceRatingsByType: () =>
+    apiFetch<{ serviceType: string; avgRating: number | null; reviewCount: number; vendorCount: number }[]>(
+      `/api/v1/services/listings/ratings-by-type`),
+  /** Vendor: reviews on all my listings (with bookingId to reply). */
+  getMyListingReviews: () => apiFetch<any[]>(`/api/v1/services/listings/me/reviews`),
+  replyToListingReview: (bookingId: string, reply: string) =>
+    apiFetch<any>(`/api/v1/services/listings/me/reviews/${bookingId}/reply`, {
+      method: 'POST',
+      body: JSON.stringify({ reply }),
+    }),
+  getServiceCities: () =>
+    apiFetch<{ city: string; vendors: number }[]>(`/api/v1/services/listings/cities`),
   getServiceListingBySlug: (slug: string) =>
     apiFetch<any>(`/api/v1/services/listings/by-slug/${slug}`),
   getServiceListingItems: (listingId: string) =>

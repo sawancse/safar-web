@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { api } from '@/lib/api';
+import NearYouStrip from "@/components/search/NearYouStrip";
 import { CATEGORIES, cakesForCategory } from './catalog';
 
 // Landing: coox.in/cake-style gallery grouped by occasion. CATEGORIES +
@@ -166,6 +167,8 @@ export default function DesignerCakeLandingPage() {
           </Link>
         </div>
       </section>
+
+      <NearYouStrip type="CAKE_DESIGNER" />
 
       {/* Local cake makers — live onboarded CAKE_DESIGNER vendors */}
       {vendors.length > 0 && (

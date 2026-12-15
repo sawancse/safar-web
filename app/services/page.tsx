@@ -1,7 +1,33 @@
 'use client';
 
 import Link from 'next/link';
+import { useEffect, useState } from 'react';
 import LocalVendors from './_LocalVendors';
+import ServiceSearchBar from '@/components/search/ServiceSearchBar';
+import CategoryRating from '@/components/reviews/CategoryRating';
+import { loadSavedLocation, searchHref, SearchLocation } from '@/lib/service-search';
+
+function Tick() {
+  return (
+    <svg className="w-4 h-4 text-emerald-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={3}>
+      <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
+    </svg>
+  );
+}
+
+/** Popular-search chip; carries the visitor's last location so results open "near me". */
+function PopularSearch({ label, type }: { label: string; type: string }) {
+  const [loc, setLoc] = useState<SearchLocation | null>(null);
+  useEffect(() => { setLoc(loadSavedLocation()); }, []);
+  return (
+    <Link
+      href={searchHref({ type, ...(loc ?? {}) })}
+      className="rounded-full border border-slate-300 bg-white px-3.5 py-1.5 text-sm text-slate-700 hover:border-slate-900 hover:text-slate-900 transition"
+    >
+      {label}
+    </Link>
+  );
+}
 
 const services = [
   {
@@ -94,22 +120,42 @@ const steps = [
 export default function ServicesPage() {
   return (
     <div className="min-h-screen bg-gray-50">
-      {/* Hero */}
-      <section className="bg-[#003B95] text-white">
-        <div className="max-w-3xl mx-auto px-4 py-16 md:py-24 text-center">
-          <h1 className="text-4xl md:text-5xl font-bold mb-4">BhramanKaro Services</h1>
-          <p className="text-base md:text-lg text-white/80 leading-relaxed">
-            Property paperwork, home loans, legal verification, interiors, carpenters &mdash; and everything
-            you need for celebrations: cooks, cake, decor, pandit, music, staff.
+      {/* Hero — search first: what + where */}
+      <section className="relative bg-white border-b border-slate-200">
+        <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top,_#fff7ed_0%,_#ffffff_60%)]" />
+        <div className="relative max-w-4xl mx-auto px-4 pt-12 pb-10 md:pt-20 md:pb-14 text-center">
+          <p className="text-xs md:text-sm font-semibold tracking-[0.2em] uppercase text-orange-600 mb-3">BhramanKaro Services</p>
+          <h1 className="text-[2rem] leading-[1.1] md:text-6xl font-extrabold tracking-tight text-slate-900">
+            Find trusted local pros,<br className="hidden sm:block" /> right where you are.
+          </h1>
+          <p className="mt-4 text-base md:text-lg text-slate-600 max-w-2xl mx-auto">
+            Cakes, decor, pandits, makeup, venues, carpenters and more. Verified partners who serve your city or pincode.
           </p>
-          <p className="mt-3 inline-block text-xs md:text-sm font-semibold tracking-[0.25em] uppercase text-white/70 border border-white/30 rounded-full px-4 py-1.5">
-            Under one roof
-          </p>
+          <div className="mt-8 text-left">
+            <ServiceSearchBar size="hero" />
+          </div>
+          <div className="mt-5 flex flex-wrap justify-center gap-2">
+            {[
+              { l: 'Birthday cake', t: 'CAKE_DESIGNER' },
+              { l: 'Griha pravesh puja', t: 'PANDIT' },
+              { l: 'Bridal makeup', t: 'MAKEUP_ARTIST' },
+              { l: 'Wedding venue', t: 'VENUE' },
+              { l: 'Wardrobe carpenter', t: 'CARPENTER' },
+              { l: 'Tent house', t: 'TENT_HOUSE' },
+            ].map(p => (
+              <PopularSearch key={p.l} label={p.l} type={p.t} />
+            ))}
+          </div>
+          <div className="mt-8 flex flex-wrap justify-center gap-x-8 gap-y-2 text-sm text-slate-600">
+            <span className="inline-flex items-center gap-1.5"><Tick /> KYC-verified partners</span>
+            <span className="inline-flex items-center gap-1.5"><Tick /> Secure payments</span>
+            <span className="inline-flex items-center gap-1.5"><Tick /> Real reviews from customers</span>
+          </div>
         </div>
       </section>
 
       {/* Property Service Cards */}
-      <section className="max-w-7xl mx-auto px-4 -mt-12 relative z-10 pb-10">
+      <section className="max-w-7xl mx-auto px-4 pt-10 relative z-10 pb-10">
         <h2 className="text-xl md:text-2xl font-bold text-slate-900 mb-5 px-1">Property Services</h2>
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-5">
           {services.map((s) => (
@@ -150,8 +196,8 @@ export default function ServicesPage() {
         </div>
         <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
           {[
-            { href: '/services/carpenter', label: 'Carpenter', note: 'Wardrobes, kitchens, furniture, repairs', emoji: '🪚', tint: 'from-amber-100 to-orange-100', img: 'https://images.pexels.com/photos/18947392/pexels-photo-18947392.jpeg?auto=compress&cs=tinysrgb&w=600' },
-            { href: '/services/interiors', label: 'Interior Designer', note: 'Full home, kitchen & room design', emoji: '🛋️', tint: 'from-stone-100 to-amber-50', img: 'https://images.unsplash.com/photo-1618221195710-dd6b41faaea6?w=600&auto=format&fit=crop&q=70' },
+            { type: 'CARPENTER', href: '/services/carpenter', label: 'Carpenter', note: 'Wardrobes, kitchens, furniture, repairs', emoji: '🪚', tint: 'from-amber-100 to-orange-100', img: 'https://images.pexels.com/photos/18947392/pexels-photo-18947392.jpeg?auto=compress&cs=tinysrgb&w=600' },
+            { type: 'INTERIOR_DESIGNER', href: '/services/interiors', label: 'Interior Designer', note: 'Full home, kitchen & room design', emoji: '🛋️', tint: 'from-stone-100 to-amber-50', img: 'https://images.unsplash.com/photo-1618221195710-dd6b41faaea6?w=600&auto=format&fit=crop&q=70' },
           ].map((c) => (
             <Link
               key={c.href}
@@ -176,6 +222,7 @@ export default function ServicesPage() {
                   {c.label}
                 </h3>
                 <p className="text-xs text-gray-500 mt-0.5">{c.note}</p>
+                <div className="mt-1.5"><CategoryRating type={c.type} compact /></div>
               </div>
             </Link>
           ))}
@@ -192,17 +239,17 @@ export default function ServicesPage() {
         </div>
         <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-8 gap-4">
           {[
-            { href: '/services/cake',       label: 'Designer Cake', emoji: '🎂',  tint: 'from-rose-100 to-pink-100',     img: 'https://images.unsplash.com/photo-1578985545062-69928b1d9587?w=600&auto=format&fit=crop&q=70' },
-            { href: '/services/decor',      label: 'Event Decor',   emoji: '🌸',  tint: 'from-rose-100 to-orange-100',   img: 'https://images.unsplash.com/photo-1519741497674-611481863552?w=600&auto=format&fit=crop&q=70' },
-            { href: '/services/pandit',     label: 'Pandit / Puja', emoji: '🪔',  tint: 'from-amber-100 to-yellow-100',  img: 'https://images.unsplash.com/photo-1604580864964-0462f5d5b1a8?w=600&auto=format&fit=crop&q=70' },
-            { href: '/services/live-music', label: 'Live Singer',   emoji: '🎤',  tint: 'from-amber-100 to-orange-100',  img: 'https://images.unsplash.com/photo-1470229722913-7c0e2dbbafd3?w=600&auto=format&fit=crop&q=70' },
-            { href: '/services/appliances', label: 'Appliances',    emoji: '🍳',  tint: 'from-slate-100 to-gray-200',    img: 'https://images.unsplash.com/photo-1556910633-5099dc3971e4?w=600&auto=format&fit=crop&q=70' },
-            { href: '/services/staff-hire', label: 'Hire Staff',    emoji: '🧑‍🍳', tint: 'from-blue-100 to-sky-100',      img: 'https://images.unsplash.com/photo-1559329007-40df8a9345d8?w=600&auto=format&fit=crop&q=70' },
-            { href: '/services/venues',     label: 'Wedding Venues', emoji: '🏛️', tint: 'from-rose-100 to-amber-100',   img: 'https://images.unsplash.com/photo-1519167758481-83f550bb49b3?w=600&auto=format&fit=crop&q=70' },
-            { href: '/services/tent-house', label: 'Tent House',   emoji: '⛺', tint: 'from-orange-100 to-amber-100',  img: 'https://images.unsplash.com/photo-1464366400600-7168b8af9bc3?w=600&auto=format&fit=crop&q=70' },
-            { href: '/services/makeup',     label: 'Makeup Artist', emoji: '💄', tint: 'from-pink-100 to-rose-100',     img: 'https://images.unsplash.com/photo-1487412947147-5cebf100ffc2?w=600&auto=format&fit=crop&q=70' },
-            { href: '/services/mehndi',     label: 'Mehndi Artist', emoji: '🌿', tint: 'from-green-100 to-emerald-50',  img: 'https://images.pexels.com/photos/34245192/pexels-photo-34245192.jpeg?auto=compress&cs=tinysrgb&w=600' },
-            { href: '/services/driver-hire', label: 'Hire a Driver', emoji: '🚗', tint: 'from-indigo-100 to-slate-100',  img: 'https://images.unsplash.com/photo-1449965408869-eaa3f722e40d?w=600&auto=format&fit=crop&q=70' },
+            { type: 'CAKE_DESIGNER', href: '/services/cake',       label: 'Designer Cake', emoji: '🎂',  tint: 'from-rose-100 to-pink-100',     img: 'https://images.unsplash.com/photo-1578985545062-69928b1d9587?w=600&auto=format&fit=crop&q=70' },
+            { type: 'DECORATOR', href: '/services/decor',      label: 'Event Decor',   emoji: '🌸',  tint: 'from-rose-100 to-orange-100',   img: 'https://images.unsplash.com/photo-1519741497674-611481863552?w=600&auto=format&fit=crop&q=70' },
+            { type: 'PANDIT', href: '/services/pandit',     label: 'Pandit / Puja', emoji: '🪔',  tint: 'from-amber-100 to-yellow-100',  img: 'https://images.unsplash.com/photo-1604580864964-0462f5d5b1a8?w=600&auto=format&fit=crop&q=70' },
+            { type: 'SINGER', href: '/services/live-music', label: 'Live Singer',   emoji: '🎤',  tint: 'from-amber-100 to-orange-100',  img: 'https://images.unsplash.com/photo-1470229722913-7c0e2dbbafd3?w=600&auto=format&fit=crop&q=70' },
+            { type: 'APPLIANCE_RENTAL', href: '/services/appliances', label: 'Appliances',    emoji: '🍳',  tint: 'from-slate-100 to-gray-200',    img: 'https://images.unsplash.com/photo-1556910633-5099dc3971e4?w=600&auto=format&fit=crop&q=70' },
+            { type: 'STAFF_HIRE', href: '/services/staff-hire', label: 'Hire Staff',    emoji: '🧑‍🍳', tint: 'from-blue-100 to-sky-100',      img: 'https://images.unsplash.com/photo-1559329007-40df8a9345d8?w=600&auto=format&fit=crop&q=70' },
+            { type: 'VENUE', href: '/services/venues',     label: 'Wedding Venues', emoji: '🏛️', tint: 'from-rose-100 to-amber-100',   img: 'https://images.unsplash.com/photo-1519167758481-83f550bb49b3?w=600&auto=format&fit=crop&q=70' },
+            { type: 'TENT_HOUSE', href: '/services/tent-house', label: 'Tent House',   emoji: '⛺', tint: 'from-orange-100 to-amber-100',  img: 'https://images.unsplash.com/photo-1464366400600-7168b8af9bc3?w=600&auto=format&fit=crop&q=70' },
+            { type: 'MAKEUP_ARTIST', href: '/services/makeup',     label: 'Makeup Artist', emoji: '💄', tint: 'from-pink-100 to-rose-100',     img: 'https://images.unsplash.com/photo-1487412947147-5cebf100ffc2?w=600&auto=format&fit=crop&q=70' },
+            { type: 'MEHENDI', href: '/services/mehndi',     label: 'Mehndi Artist', emoji: '🌿', tint: 'from-green-100 to-emerald-50',  img: 'https://images.pexels.com/photos/34245192/pexels-photo-34245192.jpeg?auto=compress&cs=tinysrgb&w=600' },
+            { type: 'DRIVER_HIRE', href: '/services/driver-hire', label: 'Hire a Driver', emoji: '🚗', tint: 'from-indigo-100 to-slate-100',  img: 'https://images.unsplash.com/photo-1449965408869-eaa3f722e40d?w=600&auto=format&fit=crop&q=70' },
           ].map((c) => (
             <Link
               key={c.href}
@@ -223,6 +270,7 @@ export default function ServicesPage() {
                 <h3 className="font-semibold text-gray-900 text-sm group-hover:text-orange-600 transition-colors">
                   {c.label}
                 </h3>
+                <div className="mt-1"><CategoryRating type={c.type} compact /></div>
               </div>
             </Link>
           ))}

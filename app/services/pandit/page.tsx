@@ -6,6 +6,7 @@ import { OCCASIONS, PUJAS, pujasForOccasion } from './catalog';
 import { MUHURATS_2026, formatMuhuratDate, upcomingDates } from './muhurat';
 import { PANDIT_CITIES } from './cities';
 import LocalVendors from '../_LocalVendors';
+import NearYouStrip from "@/components/search/NearYouStrip";
 
 const INR = (p: number) => `₹${(p / 100).toLocaleString('en-IN')}`;
 
@@ -219,6 +220,7 @@ export default function PanditLandingPage() {
       </section>
 
       {/* Local vendors */}
+      <NearYouStrip type="PANDIT" />
       <LocalVendors serviceType="PANDIT" heading="Pandits near you" sub="Browse verified pandits on BhramanKaro." accentText="text-amber-600" />
 
       {/* How it works */}

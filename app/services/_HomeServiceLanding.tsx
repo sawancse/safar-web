@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { api } from '@/lib/api';
+import NearYouStrip from '@/components/search/NearYouStrip';
 
 // Landing for "site-visit" home services (V44): carpenters and interior designers.
 // Customers pick a verified local partner, send a free request, the partner visits,
@@ -72,6 +73,8 @@ export default function HomeServiceLanding(p: HomeServiceLandingProps) {
           </div>
         </div>
       </section>
+
+      <NearYouStrip type={p.types[0]} />
 
       {/* How it works */}
       <section className="max-w-6xl mx-auto px-4 py-12">

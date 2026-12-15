@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { useSearchParams, useRouter } from 'next/navigation';
 import { MODES, DriverMode, CAR_TYPES } from './catalog';
 import LocalVendors from '../_LocalVendors';
+import NearYouStrip from "@/components/search/NearYouStrip";
 
 const FAQ = [
   { q: 'Whose car is it?',                    a: 'Yours. Our driver drives your car, so you choose the car and it stays in your name. Need a car as well? Book a cab instead.' },
@@ -123,6 +124,8 @@ export default function DriverHireLandingPage() {
           </div>
         </div>
       </section>
+
+      <NearYouStrip type="DRIVER_HIRE" />
 
       <LocalVendors serviceType="DRIVER_HIRE" heading="Or book a driver partner: car with driver too"
         sub="Partners set their own rates: per km or daily rental, with or without fuel. Send a request with an estimate; the partner confirms, then you pay. The final bill uses the odometer."

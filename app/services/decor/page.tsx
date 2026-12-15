@@ -4,6 +4,7 @@ import { useState } from 'react';
 import Link from 'next/link';
 import { OCCASIONS, DECORATIONS, decorationsForOccasion } from './catalog';
 import LocalVendors from '../_LocalVendors';
+import NearYouStrip from "@/components/search/NearYouStrip";
 
 const INR = (p: number) => `₹${(p / 100).toLocaleString('en-IN')}`;
 
@@ -172,6 +173,7 @@ export default function DecorLandingPage() {
       </section>
 
       {/* Local vendors */}
+      <NearYouStrip type="DECORATOR" />
       <LocalVendors serviceType="DECORATOR" heading="Decorators near you" sub="Browse verified decor studios on BhramanKaro." accentText="text-fuchsia-600" />
 
       {/* How it works */}

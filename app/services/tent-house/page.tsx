@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { api } from '@/lib/api';
 import LocalVendors from '../_LocalVendors';
+import NearYouStrip from "@/components/search/NearYouStrip";
 
 const TENT_TYPES = [
   { emoji: '⛺', title: 'Waterproof pandal',  body: 'Covered seating for monsoon and winter weddings, with side walls and flooring.' },
@@ -56,6 +57,8 @@ export default function TentHousePage() {
           </div>
         </div>
       </section>
+
+      <NearYouStrip type="TENT_HOUSE" />
 
       <LocalVendors serviceType="TENT_HOUSE" heading="Tent houses near you" sub="Open a tent house to see its packages and book a date." accentText="text-orange-600" />
 

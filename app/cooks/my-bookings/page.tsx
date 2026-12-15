@@ -9,6 +9,7 @@ import CityAutocomplete from '@/components/CityAutocomplete';
 import LocalityAutocomplete from '@/components/LocalityAutocomplete';
 import DateField from '@/components/DateField';
 import PeopleAlsoBooked from '@/components/PeopleAlsoBooked';
+import { StarInput } from '@/components/reviews/Stars';
 import { GENRES as SINGER_GENRES } from '@/app/services/live-music/catalog';
 import StorefrontBookedItems, { storefrontChoiceTags, storefrontLines, storefrontRequestInfo } from '@/components/StorefrontBookedItems';
 import { siteVisitOf, visitDateLabel } from '@/lib/site-visit';
@@ -235,6 +236,7 @@ export default function MyChefBookingsPage() {
   }
   const [rating, setRating] = useState(5);
   const [reviewComment, setReviewComment] = useState('');
+  const [aspects, setAspects] = useState({ quality: 0, punctuality: 0, value: 0 });
   const [editModal, setEditModal] = useState<{ item: any; type: 'booking' | 'event' | 'subscription' } | null>(null);
   const [editForm, setEditForm] = useState<any>({});
   const [editMenus, setEditMenus] = useState<any[]>([]);
@@ -318,7 +320,9 @@ export default function MyChefBookingsPage() {
     const token = localStorage.getItem('access_token')!;
     try {
       if (ratingModal.type === 'event') {
-        await api.rateEventBooking(ratingModal.id, rating, reviewComment, token);
+        await api.rateEventBooking(ratingModal.id, rating, reviewComment, token, {
+          quality: aspects.quality || undefined, punctuality: aspects.punctuality || undefined, value: aspects.value || undefined,
+        });
         setEvents(prev => prev.map(e => e.id === ratingModal.id ? { ...e, ratingGiven: rating, reviewComment } : e));
       } else {
         await api.rateChefBooking(ratingModal.id, rating, reviewComment, token);
@@ -327,6 +331,7 @@ export default function MyChefBookingsPage() {
       setRatingModal(null);
       setRating(5);
       setReviewComment('');
+      setAspects({ quality: 0, punctuality: 0, value: 0 });
     } catch (err: any) {
       alert(err?.message || 'Failed to submit rating');
     }
@@ -976,15 +981,21 @@ export default function MyChefBookingsPage() {
       {ratingModal && (
         <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4" onClick={() => setRatingModal(null)}>
           <div className="bg-white rounded-2xl p-6 max-w-sm w-full" onClick={e => e.stopPropagation()}>
-            <h3 className="text-lg font-bold mb-4">Rate your experience</h3>
-            <div className="flex gap-2 mb-4 justify-center">
-              {[1,2,3,4,5].map(star => (
-                <button key={star} onClick={() => setRating(star)}
-                  className={`text-3xl transition ${star <= rating ? 'text-yellow-400' : 'text-gray-300'}`}>★</button>
-              ))}
+            <h3 className="text-lg font-bold mb-1">Rate your experience</h3>
+            <p className="text-xs text-gray-500 mb-4">Your review is shown on the partner’s page with your first name only.</p>
+            <div className="flex justify-center mb-4">
+              <StarInput value={rating} onChange={setRating} />
             </div>
-            <textarea value={reviewComment} onChange={e => setReviewComment(e.target.value)}
-              className="w-full border rounded-lg px-3 py-2 text-sm mb-4" rows={3} placeholder="Tell us about your experience..." />
+            {ratingModal.type === 'event' && (
+              <div className="space-y-2 mb-4 border-t border-b border-gray-100 py-3">
+                <p className="text-xs font-semibold text-gray-500 uppercase tracking-wide">Optional</p>
+                <StarInput size="md" showWord={false} label="Quality of work" value={aspects.quality} onChange={v => setAspects(a => ({ ...a, quality: v }))} />
+                <StarInput size="md" showWord={false} label="Punctuality" value={aspects.punctuality} onChange={v => setAspects(a => ({ ...a, punctuality: v }))} />
+                <StarInput size="md" showWord={false} label="Value for money" value={aspects.value} onChange={v => setAspects(a => ({ ...a, value: v }))} />
+              </div>
+            )}
+            <textarea value={reviewComment} onChange={e => setReviewComment(e.target.value)} maxLength={2000}
+              className="w-full border rounded-lg px-3 py-2 text-sm mb-4" rows={3} placeholder="What went well? What could be better?" />
             <div className="flex gap-3">
               <button onClick={() => setRatingModal(null)} className="flex-1 border rounded-lg py-2 text-sm font-medium">Cancel</button>
               <button onClick={handleRate} className="flex-1 bg-orange-500 text-white rounded-lg py-2 text-sm font-semibold">Submit</button>

@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { useSearchParams, useRouter } from 'next/navigation';
 import { ROLES, StaffRole } from './catalog';
 import LocalVendors from '../_LocalVendors';
+import NearYouStrip from "@/components/search/NearYouStrip";
 
 const INR = (p: number) => `₹${(p / 100).toLocaleString('en-IN')}`;
 
@@ -144,6 +145,7 @@ export default function StaffHireLandingPage() {
       </section>
 
       {/* Local vendors */}
+      <NearYouStrip type="STAFF_HIRE" />
       <LocalVendors serviceType="STAFF_HIRE" heading="Event-staff agencies near you" sub="Browse verified staffing partners on BhramanKaro." accentText="text-emerald-600" />
 
       {/* How it works */}

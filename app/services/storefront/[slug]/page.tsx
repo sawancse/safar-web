@@ -4,6 +4,8 @@ import { useEffect, useState } from 'react';
 import { useParams } from 'next/navigation';
 import Link from 'next/link';
 import { api } from '@/lib/api';
+import ReviewsSection from "@/components/reviews/ReviewsSection";
+import { Stars } from "@/components/reviews/Stars";
 import { isSiteVisitType } from '@/lib/site-visit';
 import { DEFAULT_SIZE, isMeasured, maxQty, perSuffix, priceUnitFor, qtyLabel } from '@/lib/price-unit';
 import SizeInput from '@/components/SizeInput';
@@ -499,8 +501,14 @@ export default function StorefrontPage() {
           {/* Trust stack — Practo pattern */}
           <div className="mt-3 flex flex-wrap items-center gap-2">
             <span className={`text-xs font-semibold px-2.5 py-1 rounded-full ${trust.class}`}>{trust.label}</span>
-            {listing.ratingCount !== undefined && listing.ratingCount > 0 && (
-              <span className="text-xs text-gray-700">★ {listing.avgRating?.toFixed(1)} ({listing.ratingCount} reviews)</span>
+            {listing.ratingCount !== undefined && listing.ratingCount > 0 ? (
+              <a href="#reviews" className="inline-flex items-center gap-1.5 text-xs text-gray-700 hover:underline">
+                <span className="font-bold text-gray-900">{Number(listing.avgRating ?? 0).toFixed(1)}</span>
+                <Stars value={Number(listing.avgRating ?? 0)} size="xs" />
+                <span>({listing.ratingCount} review{listing.ratingCount === 1 ? "" : "s"})</span>
+              </a>
+            ) : (
+              <span className="text-xs font-semibold text-blue-700 bg-blue-50 rounded-full px-2 py-0.5">New on BhramanKaro</span>
             )}
             {listing.completedBookingsCount !== undefined && listing.completedBookingsCount > 0 && (
               <span className="text-xs text-gray-700">· {listing.completedBookingsCount} completed bookings</span>
@@ -641,38 +649,7 @@ export default function StorefrontPage() {
       )}
 
       {/* Reviews */}
-      {reviews.length > 0 && (
-        <section className="mb-12">
-          <h2 className="text-lg font-bold text-gray-900 mb-4">
-            Reviews ({listing.ratingCount && listing.ratingCount > reviews.length ? listing.ratingCount : reviews.length})
-          </h2>
-          <div className="space-y-3">
-            {reviews.map((r, i) => (
-              <div key={i} className="bg-white border border-gray-200 rounded-2xl p-4">
-                <div className="flex items-center justify-between gap-3 flex-wrap">
-                  <div className="flex items-center gap-2">
-                    <div className="w-9 h-9 rounded-full bg-orange-100 flex items-center justify-center text-sm font-bold text-orange-600">
-                      {(r.reviewerName || '?').charAt(0).toUpperCase()}
-                    </div>
-                    <div>
-                      <p className="text-sm font-semibold text-gray-900">{r.reviewerName || 'Verified customer'}</p>
-                      {(r.eventType || r.date) && (
-                        <p className="text-[11px] text-gray-400">{[r.eventType, r.date].filter(Boolean).join(' · ')}</p>
-                      )}
-                    </div>
-                  </div>
-                  <div className="text-amber-500 text-sm" aria-label={`${r.rating} out of 5`}>
-                    {'★'.repeat(Math.max(0, Math.min(5, r.rating)))}{'☆'.repeat(Math.max(0, 5 - r.rating))}
-                  </div>
-                </div>
-                {r.comment && r.comment.trim()
-                  ? <p className="text-sm text-gray-700 mt-2 whitespace-pre-wrap">{r.comment}</p>
-                  : <p className="text-xs text-gray-400 italic mt-2">No written comment</p>}
-              </div>
-            ))}
-          </div>
-        </section>
-      )}
+      <ReviewsSection reviews={reviews} avgRating={listing.avgRating} ratingCount={listing.ratingCount} businessName={listing.businessName} />
 
       {/* Coverage + policy */}
       <section className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-12">

@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { api } from '@/lib/api';
+import { Stars } from '@/components/reviews/Stars';
 
 const TYPE_EMOJI: Record<string, string> = {
   CAKE_DESIGNER: '🎂', SINGER: '🎤', PANDIT: '🪔', DECORATOR: '🌸',
@@ -66,7 +67,9 @@ export default function LocalVendors({
               <div className="mt-2 flex items-center gap-3 text-[11px] text-gray-500">
                 {!serviceType && v.serviceType && <span>{TYPE_EMOJI[v.serviceType] ?? '🏷️'}</span>}
                 {v.homeCity && <span>📍 {v.homeCity}</span>}
-                {v.ratingCount > 0 && <span className="text-amber-600 font-semibold">★ {Number(v.avgRating).toFixed(1)} ({v.ratingCount})</span>}
+                {v.ratingCount > 0
+                  ? <span className="inline-flex items-center gap-1"><span className="font-bold text-gray-900">{Number(v.avgRating).toFixed(1)}</span><Stars value={Number(v.avgRating)} size="xs" /><span>({v.ratingCount})</span></span>
+                  : <span className="text-blue-700 font-semibold">New</span>}
               </div>
               <span className={`inline-block mt-3 text-xs font-bold ${accentText} opacity-0 group-hover:opacity-100 transition`}>View storefront →</span>
             </div>

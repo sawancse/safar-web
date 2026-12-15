@@ -4,6 +4,7 @@ import { useState } from 'react';
 import Link from 'next/link';
 import { APPLIANCES, CATEGORIES, appliancesForCategory, ApplianceCategory } from './catalog';
 import LocalVendors from '../_LocalVendors';
+import NearYouStrip from "@/components/search/NearYouStrip";
 
 const INR = (p: number) => `₹${(p / 100).toLocaleString('en-IN')}`;
 
@@ -155,6 +156,7 @@ export default function ApplianceLandingPage() {
       </section>
 
       {/* Local vendors */}
+      <NearYouStrip type="APPLIANCE_RENTAL" />
       <LocalVendors serviceType="APPLIANCE_RENTAL" heading="Rental partners near you" sub="Browse verified appliance-rental partners on BhramanKaro." accentText="text-cyan-600" />
 
       {/* How it works */}

@@ -4,6 +4,7 @@ import { useState } from 'react';
 import Link from 'next/link';
 import { SINGERS, GENRES, singersForGenre, SingerGenre } from './catalog';
 import LocalVendors from '../_LocalVendors';
+import NearYouStrip from "@/components/search/NearYouStrip";
 
 const INR = (p: number) => `₹${(p / 100).toLocaleString('en-IN')}`;
 
@@ -164,6 +165,7 @@ export default function LiveMusicLandingPage() {
       </section>
 
       {/* Local vendors */}
+      <NearYouStrip type="SINGER" />
       <LocalVendors serviceType="SINGER" heading="Singers & performers near you" sub="Browse verified performers on BhramanKaro." accentText="text-violet-600" />
 
       {/* How it works — availability-first flow (no instant pay) */}

@@ -6,6 +6,7 @@ import Link from 'next/link';
 import { api } from '@/lib/api';
 import { WIZARD_CONFIGS } from '@/lib/vendor-wizard-config';
 import AcceptRequestModal from '@/components/vendor/AcceptRequestModal';
+import VendorReviewsTab from '@/components/vendor/VendorReviewsTab';
 import { VendorFaceVideoCard } from '@/components/kyc/FaceVideoCards';
 
 type Listing = {
@@ -73,7 +74,7 @@ type Assignment = {
   payoutPaise?: number;
 };
 
-type TabKey = 'listings' | 'bookings' | 'inquiries';
+type TabKey = 'listings' | 'bookings' | 'inquiries' | 'reviews';
 
 const SERVICE_LABELS: Record<string, { label: string; emoji: string }> = {
   PANDIT_PUJA:      { label: 'Pandit / Puja',  emoji: '🪔' },
@@ -111,6 +112,7 @@ export default function VendorDashboardPage() {
   const search = useSearchParams();
   const justSubmitted = search?.get('submitted') === '1';
   const [tab, setTab] = useState<TabKey>('listings');
+  const [reviewCount, setReviewCount] = useState(0);
   const [listings, setListings] = useState<Listing[]>([]);
   const [bookings, setBookings] = useState<Booking[]>([]);
   const [inquiries, setInquiries] = useState<Booking[]>([]);
@@ -362,6 +364,7 @@ export default function VendorDashboardPage() {
           { key: 'listings',  label: 'My listings',     count: listings.length },
           { key: 'bookings',  label: 'My bookings',     count: bookings.length },
           { key: 'inquiries', label: 'Open inquiries',  count: inquiries.length },
+          { key: 'reviews',   label: 'Reviews',         count: reviewCount },
         ] as { key: TabKey; label: string; count: number }[]).map(t => (
           <button
             key={t.key}
@@ -397,6 +400,11 @@ export default function VendorDashboardPage() {
       )}
 
       {loading && <p className="text-sm text-gray-500">Loading…</p>}
+
+      {/* ── Reviews tab (kept mounted so the count shows on the tab) ── */}
+      <div className={!loading && tab === 'reviews' ? '' : 'hidden'}>
+        <VendorReviewsTab onCount={setReviewCount} />
+      </div>
 
       {/* ── Listings tab ─────────────────────────────────────── */}
       {!loading && tab === 'listings' && (
