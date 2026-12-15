@@ -199,11 +199,36 @@ function SearchInner() {
               <p className="font-semibold text-slate-900">Search isn’t responding right now.</p>
               <p className="text-sm text-slate-500 mt-1">Please try again in a minute.</p>
             </div>
-          ) : data && data.results.length > 0 ? (
-            <ul className="space-y-4">
-              {data.results.map(c => <ResultCard key={c.id} c={c} showType={!type} />)}
-            </ul>
-          ) : (
+          ) : data && data.results.length > 0 ? (() => {
+            const local = data.results.filter(c => c.match !== 'ON_REQUEST');
+            const travel = data.results.filter(c => c.match === 'ON_REQUEST');
+            const split = sort === 'recommended' && travel.length > 0;
+            return (
+              <>
+                {split && local.length === 0 && (
+                  <div className="mb-4 rounded-2xl bg-amber-50 border border-amber-100 p-4 text-sm text-amber-900">
+                    No partners are based in {locLabel || 'your area'} yet. These partners from nearby cities travel to you on request.
+                  </div>
+                )}
+                <ul className="space-y-4">
+                  {(split ? local : data.results).map(c => <ResultCard key={c.id} c={c} showType={!type} />)}
+                </ul>
+                {split && (
+                  <>
+                    {local.length > 0 && (
+                      <div className="mt-10 mb-4">
+                        <h2 className="text-lg font-bold text-slate-900">Also available: partners from nearby cities</h2>
+                        <p className="text-sm text-slate-500">Based within 300 km. They travel to you on request, so travel charges may apply.</p>
+                      </div>
+                    )}
+                    <ul className="space-y-4">
+                      {travel.map(c => <ResultCard key={c.id} c={c} showType={!type} />)}
+                    </ul>
+                  </>
+                )}
+              </>
+            );
+          })() : (
             <EmptyState
               hasLocation={!!location} cat={cat?.plural ?? null} landing={cat?.landing ?? null}
               filtersOn={activeFilters > 0}
