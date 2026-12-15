@@ -396,7 +396,7 @@ function HotelsInner() {
                                 {booking === o.offerId ? 'Checking…' : 'Book'}
                               </button>
                             ) : (
-                              <span className="text-xs text-gray-500 bg-white border rounded-lg px-3 py-2 text-center" title="Online booking for partner hotels is opening soon">
+                              <span className="text-xs text-gray-500 bg-white border rounded-lg px-3 py-2 text-center" title="Online booking is opening soon">
                                 Booking opens soon
                               </span>
                             )}

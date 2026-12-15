@@ -52,7 +52,7 @@ export default function PartnerHotels({ city, checkIn, checkOut, adults }: {
     // No city chosen yet: offer the popular hotel cities.
     return (
       <section className="mb-8 rounded-xl border border-orange-100 bg-orange-50/60 p-4">
-        <p className="text-sm font-semibold text-gray-900">Looking for a hotel? Pick a city to see live rates from our partner hotels</p>
+        <p className="text-sm font-semibold text-gray-900">Looking for a hotel? Pick a city to see live rates</p>
         <div className="mt-3 flex flex-wrap gap-2">
           {POPULAR_HOTEL_CITIES.map((c) => (
             <Link key={c} href={`/search?type=HOTEL&city=${encodeURIComponent(c)}`}
@@ -75,7 +75,7 @@ export default function PartnerHotels({ city, checkIn, checkOut, adults }: {
         <div>
           <h2 className="text-lg font-bold text-gray-900">More hotels in {city.trim()}</h2>
           <p className="text-xs text-gray-500">
-            Live rates from our partner hotels · {formatShort(ci)} – {formatShort(co)} · {people} guest{people > 1 ? 's' : ''}
+            Live rates · {formatShort(ci)} – {formatShort(co)} · {people} guest{people > 1 ? 's' : ''}
           </p>
         </div>
         {hotels && count > 0 && (

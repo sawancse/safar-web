@@ -1223,7 +1223,7 @@ export default function SearchPage() {
                 {selectedTypes.includes('HOTEL') && (city || query) ? 'No hotels listed directly with us here yet' : 'No properties found'}
               </p>
               <p className="text-sm mt-1">
-                {selectedTypes.includes('HOTEL') && (city || query) ? 'See the partner hotels above, or try another city' : 'Try a different city or remove filters'}
+                {selectedTypes.includes('HOTEL') && (city || query) ? 'See the hotels above, or try another city' : 'Try a different city or remove filters'}
               </p>
             </div>
           )}
