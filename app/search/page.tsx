@@ -4,6 +4,7 @@ import { useSearchParams, useRouter } from 'next/navigation';
 import { useEffect, useState, useCallback, useRef } from 'react';
 import { api } from '@/lib/api';
 import ListingCard from '@/components/ListingCard';
+import PartnerHotels from '@/components/PartnerHotels';
 import SearchBar from '@/components/SearchBar';
 import Link from 'next/link';
 import type { Listing, FilterAggregations } from '@/types';
@@ -1192,6 +1193,17 @@ export default function SearchPage() {
 
         {/* Results grid */}
         <main className="flex-1 min-w-0">
+          {selectedTypes.includes('HOTEL') && !(lat && lng && !city) && (
+            <PartnerHotels
+              city={city || query}
+              checkIn={checkIn}
+              checkOut={checkOut}
+              adults={Number(guestsParam || 2)}
+            />
+          )}
+          {selectedTypes.includes('HOTEL') && (city || query) && listings.length > 0 && !loading && (
+            <h2 className="text-lg font-bold text-gray-900 mb-3">Hotels listed on Bhraman Karo</h2>
+          )}
           {loading ? (
             <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-6">
               {Array.from({ length: 6 }).map((_, i) => (
@@ -1207,8 +1219,12 @@ export default function SearchPage() {
           ) : (
             <div className="text-center py-20 text-gray-400">
               <p className="text-5xl mb-4">🔍</p>
-              <p className="text-lg font-medium">No properties found</p>
-              <p className="text-sm mt-1">Try a different city or remove filters</p>
+              <p className="text-lg font-medium">
+                {selectedTypes.includes('HOTEL') && (city || query) ? 'No hotels listed directly with us here yet' : 'No properties found'}
+              </p>
+              <p className="text-sm mt-1">
+                {selectedTypes.includes('HOTEL') && (city || query) ? 'See the partner hotels above, or try another city' : 'Try a different city or remove filters'}
+              </p>
             </div>
           )}
         </main>
