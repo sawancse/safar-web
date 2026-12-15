@@ -99,7 +99,7 @@ export default function ServicesPage() {
         <div className="max-w-3xl mx-auto px-4 py-16 md:py-24 text-center">
           <h1 className="text-4xl md:text-5xl font-bold mb-4">BhramanKaro Services</h1>
           <p className="text-base md:text-lg text-white/80 leading-relaxed">
-            Property paperwork, home loans, legal verification, interiors &mdash; and everything
+            Property paperwork, home loans, legal verification, interiors, carpenters &mdash; and everything
             you need for celebrations: cooks, cake, decor, pandit, music, staff.
           </p>
           <p className="mt-3 inline-block text-xs md:text-sm font-semibold tracking-[0.25em] uppercase text-white/70 border border-white/30 rounded-full px-4 py-1.5">
@@ -134,6 +134,48 @@ export default function ServicesPage() {
                     <path strokeLinecap="round" strokeLinejoin="round" d="M13.5 4.5L21 12m0 0l-7.5 7.5M21 12H3" />
                   </svg>
                 </span>
+              </div>
+            </Link>
+          ))}
+        </div>
+      </section>
+
+      {/* Home Repair & Interiors */}
+      <section className="max-w-7xl mx-auto px-4 pb-10">
+        <div className="flex items-end justify-between mb-5 px-1 flex-wrap gap-3">
+          <h2 className="text-xl md:text-2xl font-bold text-slate-900">Home Repair & Interiors</h2>
+          <Link href="/become-a-partner" className="text-sm font-semibold text-orange-500 hover:text-orange-600">
+            Are you a carpenter or designer? Join →
+          </Link>
+        </div>
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+          {[
+            { href: '/services/carpenter', label: 'Carpenter', note: 'Wardrobes, kitchens, furniture, repairs', emoji: '🪚', tint: 'from-amber-100 to-orange-100', img: 'https://images.pexels.com/photos/18947392/pexels-photo-18947392.jpeg?auto=compress&cs=tinysrgb&w=600' },
+            { href: '/services/interiors', label: 'Interior Designer', note: 'Full home, kitchen & room design', emoji: '🛋️', tint: 'from-stone-100 to-amber-50', img: 'https://images.unsplash.com/photo-1618221195710-dd6b41faaea6?w=600&auto=format&fit=crop&q=70' },
+          ].map((c) => (
+            <Link
+              key={c.href}
+              href={c.href}
+              className="bg-white border border-gray-100 rounded-2xl overflow-hidden hover:shadow-xl transition-shadow group"
+            >
+              <div className={`h-36 relative overflow-hidden bg-gradient-to-br ${c.tint} flex items-center justify-center`}>
+                <span className="absolute text-3xl opacity-40 select-none">{c.emoji}</span>
+                <img
+                  src={c.img}
+                  alt={c.label}
+                  loading="lazy"
+                  onError={(e) => { (e.currentTarget as HTMLImageElement).style.display = 'none'; }}
+                  className="absolute inset-0 w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+                />
+                <span className="absolute top-2 left-2 text-[10px] font-semibold bg-white/90 text-emerald-700 rounded-full px-2 py-0.5">
+                  Free site visit request
+                </span>
+              </div>
+              <div className="p-3">
+                <h3 className="font-semibold text-gray-900 text-sm group-hover:text-orange-600 transition-colors">
+                  {c.label}
+                </h3>
+                <p className="text-xs text-gray-500 mt-0.5">{c.note}</p>
               </div>
             </Link>
           ))}

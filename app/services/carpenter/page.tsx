@@ -14,7 +14,7 @@ export default function CarpenterPage() {
       title="A carpenter who measures before he quotes"
       subtitle="Wardrobes, modular kitchens, beds, TV units, doors and small repairs, by verified local carpenters. Send a free request; pay only after you see the final price."
       chips={['✓ Free request', '✓ Site visit & measurement', '✓ 10% advance, balance after the work']}
-      heroPhoto="https://images.unsplash.com/photo-1504148455328-c376907d081c?w=1600&auto=format&fit=crop&q=70"
+      heroPhoto="https://images.pexels.com/photos/18947392/pexels-photo-18947392.jpeg?auto=compress&cs=tinysrgb&w=1600"
       joinHref="/vendor/onboard/carpenter"
       joinLabel="Are you a carpenter? Join BhramanKaro"
       faq={[
