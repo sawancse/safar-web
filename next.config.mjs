@@ -11,6 +11,8 @@ const nextConfig = {
   },
   experimental: {
     missingSuspenseWithCSRBailout: false,
+    // The live box is short on memory: NEXT_BUILD_CPUS=1 builds with one worker.
+    ...(process.env.NEXT_BUILD_CPUS ? { cpus: Number(process.env.NEXT_BUILD_CPUS) } : {}),
     serverActions: {
       allowedOrigins: ['localhost:3000'],
     },
