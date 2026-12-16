@@ -9,6 +9,7 @@ import { api } from '@/lib/api';
 import LanguageSelector from './LanguageSelector';
 import Logo from './Logo';
 import NotificationBell from './NotificationBell';
+import { useWorkspaces } from '@/lib/workspaces';
 
 export default function Navbar() {
   const pathname = usePathname();
@@ -98,6 +99,39 @@ export default function Navbar() {
   // ── Mode detection: hosting vs travelling ──
   const isHost = role === 'HOST' || role === 'ADMIN';
   const isInHostMode = pathname.startsWith('/host');
+  const isInVendorMode = pathname.startsWith('/vendor');
+
+  // Dashboards this person works from (vendor = owns service listings, whatever their role)
+  const ws = useWorkspaces(isLoggedIn ? pathname : undefined);
+  const WORKSPACES = [
+    ...(ws.isVendor ? [{ href: '/vendor/dashboard', icon: '\u{1F91D}', label: 'Vendor dashboard', active: isInVendorMode,
+      count: ws.vendorPending, hint: ws.vendorPending === 1 ? 'new request' : 'new requests' }] : []),
+    ...(ws.isHost ? [{ href: '/host', icon: '\u{1F3E0}', label: 'Host dashboard', active: isInHostMode,
+      count: ws.hostCheckins, hint: ws.hostCheckins === 1 ? 'check-in this week' : 'check-ins this week' }] : []),
+  ];
+  const renderWorkspaces = (close: () => void, dark = false) => WORKSPACES.length === 0 ? null : (
+    <div className={dark ? 'pb-2 mb-2 border-b border-gray-700' : 'py-1 border-b'}>
+      <p className="px-4 pt-1 pb-1 text-[10px] font-semibold uppercase tracking-wide text-gray-400">Your dashboards</p>
+      {WORKSPACES.map(w => (
+        <Link key={w.href} href={w.href} prefetch={false} onClick={close}
+          className={`flex items-center gap-3 px-4 py-2.5 text-sm transition ${
+            w.active ? 'text-orange-500 font-semibold' : dark ? 'text-gray-200 hover:text-white' : 'text-gray-800 hover:bg-orange-50 font-medium'
+          }`}>
+          <span className="text-base w-5 text-center">{w.icon}</span>
+          <span className="flex-1">
+            {w.label}
+            {w.count > 0 && <span className="block text-[11px] font-normal text-orange-600">{w.count} {w.hint}</span>}
+          </span>
+          {w.count > 0 && (
+            <span className="bg-orange-500 text-white text-[10px] font-bold rounded-full min-w-[18px] h-[18px] flex items-center justify-center px-1">
+              {w.count > 9 ? '9+' : w.count}
+            </span>
+          )}
+          {w.active && <span className="text-[10px] text-gray-400">you&apos;re here</span>}
+        </Link>
+      ))}
+    </div>
+  );
 
   // Traveller menu items (shown when in travelling mode or non-hosts)
   const TRAVELLER_MENU = [
@@ -117,7 +151,8 @@ export default function Navbar() {
     { href: '/dashboard/reviews', icon: '\u{2B50}', label: 'Reviews' },
     { href: '/cooks/my-bookings', icon: '\u{1F468}\u{200D}\u{1F373}', label: 'My Service Bookings' },
     { href: '/cooks/dashboard', icon: '\u{1F4CA}', label: 'Cook Dashboard' },
-    { href: '/vendor/dashboard', icon: '\u{1F91D}', label: 'Vendor Dashboard' },
+    // Vendors see it under "Your dashboards" instead
+    ...(ws.isVendor ? [] : [{ href: '/vendor/dashboard', icon: '\u{1F91D}', label: 'Vendor Dashboard' }]),
     { href: '/dashboard/saved', icon: '\u{2764}\u{FE0F}', label: 'Saved' },
   ];
 
@@ -317,6 +352,10 @@ export default function Navbar() {
 
           {isLoggedIn ? (
             <div className="relative" ref={dropdownRef}>
+              {(ws.vendorPending > 0 || ws.hostCheckins > 0) && (
+                <span className="absolute -top-0.5 right-0 z-10 w-3 h-3 rounded-full bg-orange-500 ring-2 ring-white pointer-events-none"
+                  title="Something is waiting in your dashboard" />
+              )}
               <button
                 onClick={() => setUserMenuOpen(!userMenuOpen)}
                 className={`flex items-center gap-2 border rounded-full pl-3 pr-1 py-1 hover:shadow-md transition ${
@@ -350,10 +389,12 @@ export default function Navbar() {
                       )}
                       <div className="min-w-0">
                         <p className="text-sm font-semibold text-gray-800 truncate">{userName || 'Traveller'}</p>
-                        <p className="text-xs text-gray-400">{isInHostMode ? 'Hosting mode' : 'Travelling mode'}</p>
+                        <p className="text-xs text-gray-400">{isInHostMode ? 'Hosting mode' : isInVendorMode ? 'Vendor mode' : 'Travelling mode'}</p>
                       </div>
                     </div>
                   </div>
+
+                  {renderWorkspaces(() => setUserMenuOpen(false))}
 
                   {/* Context menu items */}
                   <div className="py-1">
@@ -482,9 +523,10 @@ export default function Navbar() {
                 )}
                 <div>
                   <p className={`font-semibold ${isInHostMode ? 'text-white' : 'text-gray-800'}`}>{userName || 'Traveller'}</p>
-                  <p className="text-xs text-gray-400">{isInHostMode ? 'Hosting mode' : 'Travelling mode'}</p>
+                  <p className="text-xs text-gray-400">{isInHostMode ? 'Hosting mode' : isInVendorMode ? 'Vendor mode' : 'Travelling mode'}</p>
                 </div>
               </div>
+              <div className="-mx-4">{renderWorkspaces(() => setMenuOpen(false), isInHostMode)}</div>
             </>
           )}
 

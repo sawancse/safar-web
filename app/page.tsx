@@ -3,6 +3,7 @@ import RecentSearches from '@/components/RecentSearches';
 import StillInterested from '@/components/StillInterested';
 import Recommendations from '@/components/Recommendations';
 import TrendingListings from '@/components/TrendingListings';
+import WorkspaceChip from '@/components/WorkspaceChip';
 import { OrganizationJsonLd, WebsiteJsonLd } from '@/components/JsonLd';
 import Link from 'next/link';
 
@@ -33,6 +34,9 @@ export default async function HomePage() {
         <div className="absolute inset-0 bg-[url('data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iNjAiIGhlaWdodD0iNjAiIHZpZXdCb3g9IjAgMCA2MCA2MCIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj48ZyBmaWxsPSJub25lIiBmaWxsLXJ1bGU9ImV2ZW5vZGQiPjxnIGZpbGw9IiNmZmZmZmYiIGZpbGwtb3BhY2l0eT0iMC4wMyI+PHBhdGggZD0iTTM2IDE4YzEuNjU3IDAgMy0xLjM0MyAzLTNzLTEuMzQzLTMtMy0zLTMgMS4zNDMtMyAzIDEuMzQzIDMgMyAzem0tMjQgMjRjMS42NTcgMCAzLTEuMzQzIDMtM3MtMS4zNDMtMy0zLTMtMyAxLjM0My0zIDMgMS4zNDMgMyAzIDN6Ii8+PC9nPjwvZz48L3N2Zz4=')] opacity-50" />
 
         <div className="relative z-10 max-w-5xl mx-auto px-4 sm:px-6 pt-12 pb-14 sm:pt-16 sm:pb-16">
+          {/* Vendors / hosts: their dashboard one tap away (nothing for guests) */}
+          <WorkspaceChip />
+
           {/* Headline — left aligned like Booking.com */}
           <div className="max-w-2xl">
             <h1 className="text-white text-3xl sm:text-[42px] font-bold leading-tight tracking-[-0.02em]">
