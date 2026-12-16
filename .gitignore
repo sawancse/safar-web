@@ -3,3 +3,8 @@ node_modules/
 .env
 .env.local
 *.tsbuildinfo
+
+# Local only: Claude Code worktrees/settings, server logs
+.claude/
+next-build.log
+next-start.log
