@@ -3,8 +3,6 @@
 import { useEffect, useState } from 'react';
 import { api } from '@/lib/api';
 import DateField from '@/components/DateField';
-import FaceVideoKyc from '@/components/kyc/FaceVideoKyc';
-import { hostFaceVideoLock } from '@/components/kyc/FaceVideoCards';
 
 interface KycData {
   id: string;
@@ -294,24 +292,21 @@ export default function HostKycTab({ token }: { token: string }) {
         </div>
       </div>
 
-      {/* Face video — alternative to the selfie. Kept outside the collapsible
-          steps so it is always visible, even once the ID step is complete. */}
-      <div className="mb-6">
-        <p className="text-xs text-gray-500 mb-2">
-          Verify yourself with a short face video instead of a selfie with your ID. Either one is enough.
+      {/* Face video lives only on Account → Identity verification; this is just its status + a link. */}
+      <div className="mb-6 flex flex-wrap items-center justify-between gap-3 border rounded-xl px-4 py-3">
+        <p className="text-sm text-gray-700">
+          🎥 <span className="font-semibold">Face video</span>{' '}
+          <span className="text-gray-500">
+            {!kyc?.faceVideoUrl ? '· not recorded (use it instead of a selfie with your ID)'
+              : kyc.faceVideoStatus === 'APPROVED' ? '· approved'
+              : kyc.faceVideoStatus === 'REJECTED' ? '· rejected, please record again'
+              : '· recorded, under review'}
+          </span>
         </p>
-        <FaceVideoKyc
-          folder="host-kyc"
-          existingUrl={kyc?.faceVideoUrl}
-          existingCode={kyc?.faceVideoCode}
-          reviewStatus={kyc?.faceVideoStatus}
-          rejectReason={kyc?.faceVideoRejectReason}
-          locked={hostFaceVideoLock(kyc)}
-          onUploaded={async (url, code) => {
-            const data = await api.updateKycDocuments({ faceVideoUrl: url, faceVideoCode: code }, token);
-            setKyc(data);
-          }}
-        />
+        <a href="/dashboard/account?section=verification"
+          className="text-sm font-semibold text-orange-600 hover:underline">
+          {kyc?.faceVideoUrl && kyc.faceVideoStatus !== 'REJECTED' ? 'View in Account →' : 'Record in Account →'}
+        </a>
       </div>
 
       {/* Steps */}
@@ -367,7 +362,7 @@ export default function HostKycTab({ token }: { token: string }) {
                 { label: 'PAN Card', key: 'pan-card', url: panUrl, setUrl: setPanUrl },
                 // The selfie is only needed when there is no face video — hide it once a video is recorded
                 ...(faceVideoOk && !selfieUrl ? [] : [
-                  { label: 'Selfie with ID (or a face video, above)', key: 'selfie', url: selfieUrl, setUrl: setSelfieUrl },
+                  { label: 'Selfie with ID (or a face video in Account)', key: 'selfie', url: selfieUrl, setUrl: setSelfieUrl },
                 ]),
               ].map(doc => (
                 <div key={doc.key} className="border rounded-lg p-3">
@@ -414,7 +409,7 @@ export default function HostKycTab({ token }: { token: string }) {
               </p>
             ) : (
               <p className="text-xs text-gray-500 mt-3">
-                No selfie? Record a face video instead (see &ldquo;Face video verification&rdquo; above).
+                No selfie? <a href="/dashboard/account?section=verification" className="text-orange-600 hover:underline">Record a face video in Account</a> instead.
               </p>
             )}
           </div>

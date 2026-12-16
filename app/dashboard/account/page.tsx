@@ -91,6 +91,12 @@ export default function AccountPage() {
 
   const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8080';
 
+  // Deep link: /dashboard/account?section=verification opens that section
+  useEffect(() => {
+    const s = new URLSearchParams(window.location.search).get('section');
+    if (s && SIDEBAR_ITEMS.some(i => i.key === s)) setActiveSection(s as SidebarKey);
+  }, []);
+
   const loadProfile = useCallback(async (t: string) => {
     try {
       const p = await api.getMyProfile(t);
@@ -261,8 +267,9 @@ export default function AccountPage() {
         <div className="flex-1 min-w-0">
           {/* ── Identity verification (face video KYC) ───── */}
           {activeSection === 'verification' && (() => {
-            const isHost = profile.role === 'HOST' || profile.role === 'ADMIN'
-              || localStorage.getItem('user_role') === 'HOST' || localStorage.getItem('user_role') === 'ADMIN';
+            const hostRoles = ['HOST', 'BOTH', 'ADMIN'];
+            const isHost = hostRoles.includes(profile.role ?? '')
+              || hostRoles.includes(localStorage.getItem('user_role') ?? '');
             return (
               <div>
                 <h2 className="text-xl font-bold mb-1">Identity verification</h2>
