@@ -7,7 +7,6 @@ import { api } from '@/lib/api';
 import { WIZARD_CONFIGS } from '@/lib/vendor-wizard-config';
 import AcceptRequestModal from '@/components/vendor/AcceptRequestModal';
 import VendorReviewsTab from '@/components/vendor/VendorReviewsTab';
-import { VendorFaceVideoCard } from '@/components/kyc/FaceVideoCards';
 
 type Listing = {
   id: string;
@@ -342,18 +341,6 @@ export default function VendorDashboardPage() {
         <div className="mb-6 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">
           ⏳ Your bank account is waiting for verification by BhramanKaro.
         </div>
-      )}
-
-      {/* Face video KYC — one per vendor, covers all listings */}
-      {listings.length > 0 && (
-        <details className="mb-6 bg-white border border-gray-200 rounded-xl p-4">
-          <summary className="cursor-pointer select-none text-sm font-semibold text-gray-800">
-            🎥 Face video verification <span className="text-xs font-normal text-gray-500">· one video covers all your listings</span>
-          </summary>
-          <div className="mt-3">
-            <VendorFaceVideoCard />
-          </div>
-        </details>
       )}
 
       {justSubmitted && (
