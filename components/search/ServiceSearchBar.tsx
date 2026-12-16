@@ -4,21 +4,27 @@ import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { api } from '@/lib/api';
 import {
-  CATEGORY_BY_TYPE, POPULAR_CITIES, SearchLocation, categoryForText, currentPosition,
-  loadSavedLocation, matchingCategories, saveLocation, searchHref,
+  CATEGORY_BY_TYPE, POPULAR_CITIES, SearchLocation, currentPosition,
+  loadSavedLocation, matchingWhat, saveLocation, searchHref, subCategory, whatForText,
 } from '@/lib/service-search';
 
 type Props = {
   /** Pre-selected service type (category landing pages). */
   type?: string | null;
+  /** Pre-selected sub-category of that type (e.g. VENUE + BANQUET_HALL). */
+  kind?: string | null;
   q?: string | null;
   location?: SearchLocation | null;
   /** 'hero' = big two-field bar; 'compact' = slimmer bar for the results page / strips. */
   size?: 'hero' | 'compact';
   /** Called instead of navigating (the results page updates its own URL). */
-  onSearch?: (p: { type: string | null; q: string | null } & SearchLocation) => void;
+  onSearch?: (p: { type: string | null; kind: string | null; q: string | null } & SearchLocation) => void;
   hideWhat?: boolean;
 };
+
+function labelFor(type: string | null, kind: string | null) {
+  return subCategory(type, kind)?.label ?? (type ? CATEGORY_BY_TYPE[type]?.label ?? '' : '');
+}
 
 let citiesCache: string[] | null = null;
 
@@ -26,10 +32,11 @@ let citiesCache: string[] | null = null;
  * "What do you need? / Where?" search bar for services (Thumbtack / Airtasker style).
  * Where accepts a city, "Area, City" or a 6-digit pincode, or the phone's GPS.
  */
-export default function ServiceSearchBar({ type = null, q = null, location = null, size = 'hero', onSearch, hideWhat }: Props) {
+export default function ServiceSearchBar({ type = null, kind = null, q = null, location = null, size = 'hero', onSearch, hideWhat }: Props) {
   const router = useRouter();
-  const [what, setWhat] = useState(q || (type ? CATEGORY_BY_TYPE[type]?.label ?? '' : ''));
+  const [what, setWhat] = useState(q || labelFor(type, kind));
   const [whatType, setWhatType] = useState<string | null>(type);
+  const [whatKind, setWhatKind] = useState<string | null>(kind);
   const [where, setWhere] = useState(location?.label || location?.where || '');
   const [geo, setGeo] = useState<{ lat: number; lng: number; label?: string } | null>(
     location?.lat != null && location?.lng != null ? { lat: location.lat, lng: location.lng, label: location.label } : null);
@@ -41,9 +48,10 @@ export default function ServiceSearchBar({ type = null, q = null, location = nul
 
   // Keep in sync when the parent's URL state changes.
   useEffect(() => {
-    setWhat(q || (type ? CATEGORY_BY_TYPE[type]?.label ?? '' : ''));
+    setWhat(q || labelFor(type, kind));
     setWhatType(type);
-  }, [type, q]);
+    setWhatKind(kind);
+  }, [type, kind, q]);
   useEffect(() => {
     if (!location) return;
     setWhere(location.label || location.where || '');
@@ -79,19 +87,20 @@ export default function ServiceSearchBar({ type = null, q = null, location = nul
     return () => document.removeEventListener('mousedown', close);
   }, []);
 
-  function submit(override?: Partial<{ type: string | null; q: string | null } & SearchLocation>) {
+  function submit(override?: Partial<{ type: string | null; kind: string | null; q: string | null } & SearchLocation>) {
     const text = what.trim();
     let t = whatType;
+    let k = whatKind;
     let qText: string | null = null;
-    if (t && CATEGORY_BY_TYPE[t]?.label !== text) t = null;   // user edited the text after picking
+    if (t && labelFor(t, k) !== text) { t = null; k = null; }   // user edited the text after picking
     if (!t && text) {
-      const c = categoryForText(text);
-      if (c) t = c.type; else qText = text;
+      const pick = whatForText(text);
+      if (pick) { t = pick.type; k = pick.kind ?? null; } else qText = text;   // backend also reads "banquet hall in X"
     }
     const loc: SearchLocation = geo
       ? { lat: geo.lat, lng: geo.lng, label: geo.label || where || 'Near you' }
       : { where: where.trim() || undefined };
-    const p = { type: t, q: qText, ...loc, ...override };
+    const p = { type: t, kind: k, q: qText, ...loc, ...override };
     saveLocation(p.lat != null || p.where ? { where: p.where, lat: p.lat, lng: p.lng, label: p.label } : null);
     setOpen(null);
     if (onSearch) onSearch(p);
@@ -118,7 +127,7 @@ export default function ServiceSearchBar({ type = null, q = null, location = nul
     }
   }
 
-  const whatOptions = matchingCategories(whatType ? '' : what, 8);
+  const whatOptions = matchingWhat(whatType ? '' : what, 8);
   const whereText = where.trim().toLowerCase();
   const cityOptions = cities.filter(c => !whereText || geo || c.toLowerCase().includes(whereText)).slice(0, 7);
   const hero = size === 'hero';
@@ -138,9 +147,9 @@ export default function ServiceSearchBar({ type = null, q = null, location = nul
               <span className="block text-[11px] font-semibold uppercase tracking-wide text-slate-500">What do you need?</span>
               <input
                 value={what}
-                onChange={e => { setWhat(e.target.value); setWhatType(null); setOpen('what'); }}
+                onChange={e => { setWhat(e.target.value); setWhatType(null); setWhatKind(null); setOpen('what'); }}
                 onFocus={() => setOpen('what')}
-                placeholder="Cake, pandit, decorator, carpenter…"
+                placeholder="Cake, pandit, banquet hall, carpenter…"
                 className={`w-full bg-transparent outline-none text-slate-900 placeholder:text-slate-400 ${hero ? 'text-base' : 'text-sm'}`}
                 aria-label="What do you need?"
               />
@@ -182,14 +191,20 @@ export default function ServiceSearchBar({ type = null, q = null, location = nul
           {!what && <p className="px-4 pt-1 pb-2 text-[11px] font-semibold uppercase tracking-wide text-slate-400">Popular services</p>}
           {whatOptions.map(c => (
             <button
-              key={c.type}
+              key={`${c.type}:${c.kind ?? ''}:${c.label}`}
               type="button"
               onMouseDown={e => e.preventDefault()}
-              onClick={() => { setWhat(c.label); setWhatType(c.type); setOpen('where'); }}
+              onClick={() => {
+                const k = c.kind ?? null;
+                setWhat(labelFor(c.type, k)); setWhatType(c.type); setWhatKind(k); setOpen('where');
+              }}
               className="w-full text-left px-4 py-2.5 flex items-center gap-3 hover:bg-slate-50"
             >
               <span className="w-8 h-8 rounded-lg bg-slate-100 flex items-center justify-center text-base">{c.emoji}</span>
-              <span className="text-sm font-medium text-slate-800">{c.label}</span>
+              <span className="min-w-0">
+                <span className="block text-sm font-medium text-slate-800">{c.label}</span>
+                {c.hint && <span className="block text-xs text-slate-500">{c.hint}</span>}
+              </span>
             </button>
           ))}
         </div>

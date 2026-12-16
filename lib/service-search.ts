@@ -17,7 +17,7 @@ export const SERVICE_CATEGORIES: ServiceCategory[] = [
   { type: 'SINGER',            label: 'Live singer',       plural: 'singers & performers', emoji: '🎤', landing: '/services/live-music', keywords: ['singer', 'music', 'band', 'live music', 'performer', 'ghazal', 'bhajan'] },
   { type: 'MAKEUP_ARTIST',     label: 'Makeup artist',     plural: 'makeup artists',     emoji: '💄', landing: '/services/makeup',      keywords: ['makeup', 'bridal makeup', 'mua', 'hair'] },
   { type: 'MEHENDI',           label: 'Mehndi artist',     plural: 'mehndi artists',     emoji: '🌿', landing: '/services/mehndi',      keywords: ['mehndi', 'mehendi', 'henna'] },
-  { type: 'VENUE',             label: 'Wedding venue',     plural: 'venues',             emoji: '🏛️', landing: '/services/venues',      keywords: ['venue', 'banquet', 'hall', 'marriage hall', 'lawn'] },
+  { type: 'VENUE',             label: 'Wedding venue',     plural: 'venues',             emoji: '🏛️', landing: '/services/venues',      keywords: ['venue', 'venues', 'wedding venue', 'marriage venue', 'event venue', 'party venue'] },
   { type: 'TENT_HOUSE',        label: 'Tent house',        plural: 'tent houses',        emoji: '⛺', landing: '/services/tent-house',  keywords: ['tent', 'shamiana', 'pandal'] },
   { type: 'STAFF_HIRE',        label: 'Event staff',       plural: 'event staff',        emoji: '🧑‍🍳', landing: '/services/staff-hire', keywords: ['staff', 'waiter', 'server', 'bartender', 'helper'] },
   { type: 'APPLIANCE_RENTAL',  label: 'Appliance rental',  plural: 'appliance rentals',  emoji: '🍳', landing: '/services/appliances',  keywords: ['appliance', 'rental', 'grill', 'dispenser', 'chafing'] },
@@ -30,21 +30,74 @@ export const SERVICE_CATEGORIES: ServiceCategory[] = [
 export const CATEGORY_BY_TYPE: Record<string, ServiceCategory> =
   Object.fromEntries(SERVICE_CATEGORIES.map(c => [c.type, c]));
 
-/** "puja at home" → PANDIT. Exact label/keyword match only; anything else stays free text. */
-export function categoryForText(text: string): ServiceCategory | null {
-  const t = text.trim().toLowerCase();
-  if (!t) return null;
-  return SERVICE_CATEGORIES.find(c =>
-    c.label.toLowerCase() === t || c.plural.toLowerCase() === t || c.type.toLowerCase() === t ||
-    c.keywords.some(k => k === t)) ?? null;
+/**
+ * Sub-categories inside a type ("kind"): today the venue types. The backend reads the same
+ * phrases from free text too (ServiceSearchService.KIND_PHRASES), so typed text and picked
+ * suggestions land on the same results.
+ */
+export type ServiceSubCategory = { type: string; kind: string; label: string; plural: string; keywords: string[] };
+
+export const SERVICE_SUBCATEGORIES: ServiceSubCategory[] = [
+  { type: 'VENUE', kind: 'BANQUET_HALL',      label: 'Banquet hall',      plural: 'banquet halls',      keywords: ['banquet', 'banquet hall', 'marriage hall', 'function hall', 'party hall', 'shaadi hall', 'wedding hall', 'community hall', 'reception hall', 'hall'] },
+  { type: 'VENUE', kind: 'LAWN',              label: 'Lawn / garden',     plural: 'lawns & gardens',    keywords: ['lawn', 'marriage lawn', 'wedding lawn', 'garden', 'marriage garden', 'wedding garden'] },
+  { type: 'VENUE', kind: 'RESORT',            label: 'Resort',            plural: 'resorts',            keywords: ['resort', 'wedding resort'] },
+  { type: 'VENUE', kind: 'HOTEL',             label: 'Hotel',             plural: 'hotel venues',       keywords: ['hotel venue', 'hotel banquet', '5 star hotel'] },
+  { type: 'VENUE', kind: 'FARMHOUSE',         label: 'Farmhouse',         plural: 'farmhouses',         keywords: ['farmhouse', 'farm house'] },
+  { type: 'VENUE', kind: 'KALYANA_MANDAPAM',  label: 'Kalyana mandapam',  plural: 'kalyana mandapams',  keywords: ['kalyana mandapam', 'mandapam', 'mantapa', 'choultry'] },
+  { type: 'VENUE', kind: 'HERITAGE',          label: 'Heritage / palace', plural: 'heritage venues',    keywords: ['heritage', 'haveli', 'palace venue'] },
+  { type: 'VENUE', kind: 'ROOFTOP',           label: 'Rooftop',           plural: 'rooftop venues',     keywords: ['rooftop', 'terrace venue'] },
+  { type: 'VENUE', kind: 'CONVENTION_CENTRE', label: 'Convention centre', plural: 'convention centres', keywords: ['convention centre', 'convention center', 'convention hall', 'auditorium'] },
+];
+
+export function subCategory(type?: string | null, kind?: string | null): ServiceSubCategory | null {
+  if (!kind) return null;
+  return SERVICE_SUBCATEGORIES.find(s => s.kind === kind && (!type || s.type === type)) ?? null;
 }
 
-export function matchingCategories(text: string, limit = 6): ServiceCategory[] {
+/** What the "What" box resolves to: a type, optionally a sub-category. */
+export type WhatPick = { type: string; kind?: string | null; label: string; emoji: string; hint?: string };
+
+function norm(t: string) {
+  return t.trim().toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim().replace(/(es|s)$/, '');
+}
+
+/** "puja" → PANDIT, "banquet halls" → VENUE / BANQUET_HALL. Exact matches only; anything else stays free text. */
+export function whatForText(text: string): WhatPick | null {
+  const raw = text.trim().toLowerCase();
+  const t = norm(text);
+  if (!t) return null;
+  const sub = SERVICE_SUBCATEGORIES.find(s =>
+    [s.label, s.plural, ...s.keywords].some(k => { const n = k.toLowerCase(); return n === raw || norm(n) === t; }));
+  if (sub) return pickFor(sub);
+  const c = SERVICE_CATEGORIES.find(c =>
+    [c.label, c.plural, c.type, ...c.keywords].some(k => { const n = k.toLowerCase(); return n === raw || norm(n) === t; }));
+  return c ? { type: c.type, label: c.label, emoji: c.emoji } : null;
+}
+
+function pickFor(s: ServiceSubCategory): WhatPick {
+  const parent = CATEGORY_BY_TYPE[s.type];
+  return { type: s.type, kind: s.kind, label: s.label, emoji: parent?.emoji ?? '🏷️', hint: parent ? `in ${parent.plural}` : undefined };
+}
+
+/** Suggestions for the "What" box: matching sub-categories first ("banq" → Banquet hall), then types. */
+export function matchingWhat(text: string, limit = 8): WhatPick[] {
   const t = text.trim().toLowerCase();
-  if (!t) return SERVICE_CATEGORIES.slice(0, limit);
-  return SERVICE_CATEGORIES.filter(c =>
-    c.label.toLowerCase().includes(t) || c.plural.toLowerCase().includes(t) ||
-    c.keywords.some(k => k.includes(t) || t.includes(k))).slice(0, limit);
+  const cats = (t
+    ? SERVICE_CATEGORIES.filter(c =>
+        c.label.toLowerCase().includes(t) || c.plural.toLowerCase().includes(t) ||
+        c.keywords.some(k => k.includes(t) || t.includes(k)))
+    : SERVICE_CATEGORIES
+  ).map(c => ({ type: c.type, label: c.label, emoji: c.emoji } as WhatPick));
+  if (!t) return cats.slice(0, limit);
+  const subs = SERVICE_SUBCATEGORIES
+    .filter(s => t.length >= 3 && (s.label.toLowerCase().includes(t) ||
+      s.keywords.some(k => k.startsWith(t) || (t.length >= 4 && k.includes(t)) || t.includes(k))))
+    .map(pickFor);
+  // A venue word also offers "all venues".
+  const withParent = subs.length && !cats.some(c => c.type === subs[0].type)
+    ? [...subs, ...SERVICE_CATEGORIES.filter(c => c.type === subs[0].type).map(c => ({ type: c.type, label: `All ${c.plural}`, emoji: c.emoji } as WhatPick))]
+    : subs;
+  return [...withParent, ...cats].slice(0, limit);
 }
 
 export const POPULAR_CITIES = ['Bangalore', 'Hyderabad', 'Mumbai', 'Delhi', 'Pune', 'Chennai', 'Kolkata', 'Lucknow', 'Patna', 'Jaipur'];
@@ -68,9 +121,10 @@ export function saveLocation(loc: SearchLocation | null) {
   } catch { /* private mode */ }
 }
 
-export function searchHref(p: { type?: string | null; q?: string | null } & SearchLocation): string {
+export function searchHref(p: { type?: string | null; kind?: string | null; q?: string | null } & SearchLocation): string {
   const qs = new URLSearchParams();
   if (p.type) qs.set('type', p.type);
+  if (p.type && p.kind) qs.set('kind', p.kind);
   if (p.q) qs.set('q', p.q);
   if (p.lat != null && p.lng != null) {
     qs.set('lat', p.lat.toFixed(5));

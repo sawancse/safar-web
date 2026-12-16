@@ -6,7 +6,8 @@ import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { api } from '@/lib/api';
 import ServiceSearchBar from '@/components/search/ServiceSearchBar';
 import {
-  CATEGORY_BY_TYPE, SERVICE_CATEGORIES, SearchLocation, currentPosition, formatFromPrice, saveLocation, searchHref,
+  CATEGORY_BY_TYPE, SERVICE_CATEGORIES, SERVICE_SUBCATEGORIES, SearchLocation, currentPosition, formatFromPrice,
+  saveLocation, searchHref, subCategory,
 } from '@/lib/service-search';
 
 type Card = {
@@ -14,10 +15,12 @@ type Card = {
   heroImageUrl?: string; homeCity?: string; avgRating?: number; ratingCount?: number;
   completedBookingsCount?: number; trustTier?: string; outstationCapable?: boolean;
   deliveryRadiusKm?: number; bookingMode?: string; fromPricePaise?: number; priceUnit?: string;
-  distanceKm?: number; match?: 'SERVED' | 'PARTIAL' | 'ON_REQUEST' | null; matchNote?: string;
+  distanceKm?: number; match?: 'SERVED' | 'PARTIAL' | 'ON_REQUEST' | null; matchNote?: string; kind?: string | null;
 };
 type Result = {
   results: Card[]; total: number; facets: Record<string, number>;
+  /** Count per sub-category of the chosen type; type/kind/q = what the search ran with (text may name a kind). */
+  kinds?: Record<string, number>; type?: string | null; kind?: string | null; q?: string | null;
   location?: { label?: string; city?: string; pincode?: string; lat?: number; lng?: number } | null;
 };
 
@@ -44,6 +47,7 @@ function SearchInner() {
   const pathname = usePathname();
 
   const type = sp.get('type');
+  const kind = type ? sp.get('kind') : null;
   const q = sp.get('q');
   const where = sp.get('where') ?? undefined;
   const lat = sp.get('lat') ? Number(sp.get('lat')) : undefined;
@@ -78,7 +82,7 @@ function SearchInner() {
     setLoading(true);
     setFailed(false);
     api.searchServices({
-      type, q, where: hasGeo ? undefined : where, lat: hasGeo ? lat : undefined, lng: hasGeo ? lng : undefined,
+      type, kind, q, where: hasGeo ? undefined : where, lat: hasGeo ? lat : undefined, lng: hasGeo ? lng : undefined,
       availableOn: date || undefined, minRating: rating || undefined, topRated: top || undefined,
       onRequest: travel ? undefined : false, maxKm: km || undefined, sort: sort === 'recommended' ? undefined : sort,
     })
@@ -86,7 +90,7 @@ function SearchInner() {
       .catch(() => { if (alive) { setFailed(true); setData(null); } })
       .finally(() => { if (alive) setLoading(false); });
     return () => { alive = false; };
-  }, [type, q, where, lat, lng, hasGeo, date, rating, top, travel, km, sort]);
+  }, [type, kind, q, where, lat, lng, hasGeo, date, rating, top, travel, km, sort]);
 
   // Remember the location for the next visit (this browser only).
   useEffect(() => {
@@ -99,18 +103,26 @@ function SearchInner() {
       const pos = await currentPosition();
       let label = 'Near you';
       try { const p = await api.locateServicesArea(pos.lat, pos.lng); if (p?.label) label = p.label; } catch { /* keep */ }
-      router.replace(searchHref({ type, q, lat: pos.lat, lng: pos.lng, label }), { scroll: false });
+      router.replace(searchHref({ type, kind, q, lat: pos.lat, lng: pos.lng, label }), { scroll: false });
     } catch (e: any) {
       setLocErr(e.message);
     }
   }
 
-  const cat = type ? CATEGORY_BY_TYPE[type] : null;
+  // What the search actually ran with: typing "banquet hall" comes back as VENUE / BANQUET_HALL.
+  const effType = (loading ? type : data?.type ?? type) || null;
+  const effKind = (loading ? kind : data ? data.kind ?? null : kind) || null;
+  const effQ = loading ? q : data ? data.q ?? null : q;
+  const cat = effType ? CATEGORY_BY_TYPE[effType] : null;
+  const sub = subCategory(effType, effKind);
   const locLabel = data?.location?.label || near || where;
   const facetTotal = Object.values(data?.facets ?? {}).reduce((a, b) => a + b, 0);
-  const chipTypes = SERVICE_CATEGORIES.filter(c => (data?.facets?.[c.type] ?? 0) > 0 || c.type === type);
+  const chipTypes = SERVICE_CATEGORIES.filter(c => (data?.facets?.[c.type] ?? 0) > 0 || c.type === effType);
+  const kindChips = SERVICE_SUBCATEGORIES.filter(s => s.type === effType && ((data?.kinds?.[s.kind] ?? 0) > 0 || s.kind === effKind));
+  const kindTotal = data?.facets?.[effType ?? ''] ?? 0;
   const activeFilters = [date, rating, top ? '1' : '', !travel ? '1' : '', km].filter(Boolean).length;
-  const what = cat ? cat.plural : q ? `“${q}”` : 'service partners';
+  const what = (sub ? sub.plural : cat ? cat.plural : effQ ? `“${effQ}”` : 'service partners')
+    + (effQ && (sub || cat) ? ` matching “${effQ}”` : '');
 
   const filters = (
     <FilterPanel
@@ -130,22 +142,38 @@ function SearchInner() {
             <span className="text-slate-900 font-medium">Search</span>
           </nav>
           <ServiceSearchBar
-            size="compact" type={type} q={q} location={location}
+            size="compact" type={effType} kind={effKind} q={effQ} location={location}
             onSearch={p => router.replace(searchHref(p), { scroll: false })}
           />
         </div>
         {/* Category chips */}
         <div className="max-w-6xl mx-auto px-4 pb-3 flex gap-2 overflow-x-auto scrollbar-hide">
-          <Chip active={!type} onClick={() => setParams({ type: null })}>
+          <Chip active={!effType} onClick={() => setParams({ type: null, kind: null, q: effType ? null : q })}>
             All{data && !loading ? ` · ${facetTotal}` : ''}
           </Chip>
           {(chipTypes.length ? chipTypes : SERVICE_CATEGORIES).map(c => (
-            <Chip key={c.type} active={type === c.type} onClick={() => setParams({ type: type === c.type ? null : c.type, q: null })}>
+            <Chip key={c.type} active={effType === c.type}
+              onClick={() => setParams({ type: effType === c.type ? null : c.type, kind: null, q: null })}>
               <span className="mr-1">{c.emoji}</span>{c.label}
               {data?.facets?.[c.type] ? <span className="ml-1 text-slate-400">· {data.facets[c.type]}</span> : null}
             </Chip>
           ))}
         </div>
+        {/* Sub-category chips (venue types) */}
+        {kindChips.length > 0 && (
+          <div className="max-w-6xl mx-auto px-4 pb-3 -mt-1 flex items-center gap-2 overflow-x-auto scrollbar-hide">
+            <span className="shrink-0 text-xs font-semibold uppercase tracking-wide text-slate-400 mr-1">Type</span>
+            <SubChip active={!effKind} onClick={() => setParams({ type: effType, kind: null, q: effQ })}>
+              All {cat?.plural ?? ''}{kindTotal ? <span className="ml-1 opacity-60">· {kindTotal}</span> : null}
+            </SubChip>
+            {kindChips.map(s => (
+              <SubChip key={s.kind} active={effKind === s.kind}
+                onClick={() => setParams({ type: effType, kind: effKind === s.kind ? null : s.kind, q: effQ })}>
+                {s.label}{data?.kinds?.[s.kind] ? <span className="ml-1 opacity-60">· {data.kinds[s.kind]}</span> : null}
+              </SubChip>
+            ))}
+          </div>
+        )}
       </div>
 
       <div className="max-w-6xl mx-auto px-4 py-6 lg:grid lg:grid-cols-[250px_1fr] lg:gap-8">
@@ -211,7 +239,7 @@ function SearchInner() {
                   </div>
                 )}
                 <ul className="space-y-4">
-                  {(split ? local : data.results).map(c => <ResultCard key={c.id} c={c} showType={!type} />)}
+                  {(split ? local : data.results).map(c => <ResultCard key={c.id} c={c} showType={!effType} />)}
                 </ul>
                 {split && (
                   <>
@@ -222,7 +250,7 @@ function SearchInner() {
                       </div>
                     )}
                     <ul className="space-y-4">
-                      {travel.map(c => <ResultCard key={c.id} c={c} showType={!type} />)}
+                      {travel.map(c => <ResultCard key={c.id} c={c} showType={!effType} />)}
                     </ul>
                   </>
                 )}
@@ -230,10 +258,12 @@ function SearchInner() {
             );
           })() : (
             <EmptyState
-              hasLocation={!!location} cat={cat?.plural ?? null} landing={cat?.landing ?? null}
+              hasLocation={!!location} cat={sub?.plural ?? cat?.plural ?? null} landing={cat?.landing ?? null}
               filtersOn={activeFilters > 0}
               clearFilters={() => setParams({ date: null, rating: null, top: null, travel: null, km: null })}
-              clearType={type ? () => setParams({ type: null, q: null }) : null}
+              clearType={effType ? () => setParams({ type: null, kind: null, q: null }) : null}
+              clearKind={effKind ? () => setParams({ type: effType, kind: null, q: effQ }) : null}
+              allOfType={cat?.plural ?? null}
             />
           )}
 
@@ -279,6 +309,18 @@ function Chip({ active, onClick, children }: { active: boolean; onClick: () => v
       onClick={onClick}
       className={`shrink-0 whitespace-nowrap rounded-full border px-3.5 py-1.5 text-sm font-medium transition ${
         active ? 'bg-slate-900 border-slate-900 text-white' : 'bg-white border-slate-300 text-slate-700 hover:border-slate-500'}`}
+    >
+      {children}
+    </button>
+  );
+}
+
+function SubChip({ active, onClick, children }: { active: boolean; onClick: () => void; children: React.ReactNode }) {
+  return (
+    <button
+      onClick={onClick}
+      className={`shrink-0 whitespace-nowrap rounded-lg border px-3 py-1 text-xs font-semibold transition ${
+        active ? 'bg-orange-50 border-orange-400 text-orange-700' : 'bg-white border-slate-200 text-slate-600 hover:border-slate-400'}`}
     >
       {children}
     </button>
@@ -393,6 +435,7 @@ function MatchBadge({ c }: { c: Card }) {
 
 function ResultCard({ c, showType }: { c: Card; showType: boolean }) {
   const cat = CATEGORY_BY_TYPE[c.serviceType];
+  const sub = subCategory(c.serviceType, c.kind);
   const price = formatFromPrice(c.fromPricePaise, c.priceUnit);
   const siteVisit = c.serviceType === 'CARPENTER' || c.serviceType === 'INTERIOR_DESIGNER';
   const href = `/services/storefront/${c.vendorSlug}`;
@@ -416,9 +459,11 @@ function ResultCard({ c, showType }: { c: Card; showType: boolean }) {
         </div>
         <div className="flex-1 p-4 sm:p-5 flex flex-col sm:flex-row gap-4">
           <div className="flex-1 min-w-0">
-            {showType && cat && (
-              <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-500 mb-0.5">{cat.emoji} {cat.label}</p>
-            )}
+            {(showType && cat) || sub ? (
+              <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-500 mb-0.5">
+                {cat?.emoji} {showType && cat ? cat.label : null}{showType && cat && sub ? ' · ' : null}{sub?.label}
+              </p>
+            ) : null}
             <h2 className="text-lg font-bold text-slate-900 leading-snug group-hover:text-orange-600 transition-colors">{c.businessName}</h2>
             <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm">
               {c.ratingCount ? (
@@ -479,9 +524,9 @@ function SkeletonCard() {
   );
 }
 
-function EmptyState({ hasLocation, cat, landing, filtersOn, clearFilters, clearType }: {
+function EmptyState({ hasLocation, cat, landing, filtersOn, clearFilters, clearType, clearKind, allOfType }: {
   hasLocation: boolean; cat: string | null; landing: string | null; filtersOn: boolean;
-  clearFilters: () => void; clearType: (() => void) | null;
+  clearFilters: () => void; clearType: (() => void) | null; clearKind: (() => void) | null; allOfType: string | null;
 }) {
   return (
     <div className="bg-white rounded-2xl border border-slate-200 p-8 sm:p-10 text-center">
@@ -494,6 +539,7 @@ function EmptyState({ hasLocation, cat, landing, filtersOn, clearFilters, clearT
       </p>
       <div className="mt-5 flex flex-wrap justify-center gap-2">
         {filtersOn && <button onClick={clearFilters} className="border border-slate-300 rounded-full px-4 py-2 text-sm font-semibold text-slate-800 hover:border-slate-500">Clear filters</button>}
+        {clearKind && <button onClick={clearKind} className="border border-slate-300 rounded-full px-4 py-2 text-sm font-semibold text-slate-800 hover:border-slate-500">Show all {allOfType ?? 'types'}</button>}
         {clearType && <button onClick={clearType} className="border border-slate-300 rounded-full px-4 py-2 text-sm font-semibold text-slate-800 hover:border-slate-500">Show all services</button>}
         {landing && <Link href={landing} className="bg-orange-500 hover:bg-orange-600 text-white rounded-full px-4 py-2 text-sm font-bold">Book through BhramanKaro</Link>}
       </div>
