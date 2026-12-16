@@ -178,8 +178,8 @@ export default function BookingPanel({ listing, selectedRoomType, roomSelections
     : 0;
 
   // Insurance (optional per listing)
-  const insurancePaise = listing.insuranceEnabled && (listing.insuranceAmountPaise ?? 0) > 0
-    ? (listing.insuranceAmountPaise ?? 0) : 0;
+  // Host "micro-insurance" retired 2026-12-16; the server never charges it for new bookings.
+  const insurancePaise = 0;
 
   // Security deposit: per-bed for each room type × count
   const listingDeposit = listing.securityDepositPaise ?? 0;
@@ -727,7 +727,6 @@ export default function BookingPanel({ listing, selectedRoomType, roomSelections
       <p className="text-xs text-gray-400 text-center mt-3">
         {isCommercial ? 'GST invoice included' :
          (listing.securityDepositPaise ?? 0) > 0 ? `${listing.depositType === 'REFUNDABLE' ? 'Refundable' : 'Security'} deposit applies` :
-         listing.insuranceEnabled ? 'Protection plan included' :
          'No deposit required'}
       </p>
 

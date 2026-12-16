@@ -496,10 +496,7 @@ export default function NewListingWizard() {
           quietHoursUntil: data.quietHoursUntil,
           smokingAllowed: data.smokingAllowed,
         } : {}),
-        // Insurance
-        insuranceEnabled: data.insuranceEnabled,
-        insuranceAmountPaise: data.insuranceEnabled && data.insuranceAmountPaise > 0 ? data.insuranceAmountPaise : null,
-        insuranceType: data.insuranceEnabled ? data.insuranceType : null,
+        insuranceEnabled: false,   // host micro-insurance retired 2026-12-16
         // Rental fields
         ...(isRental ? {
           apartmentName: data.apartmentName || null,
@@ -886,35 +883,7 @@ export default function NewListingWizard() {
                 </>
               )}
 
-              {/* Insurance */}
-              <div className="col-span-2 border-t pt-3 mt-2">
-                <label className="flex items-center gap-2 cursor-pointer">
-                  <input type="checkbox" checked={data.insuranceEnabled}
-                    onChange={e => update({ insuranceEnabled: e.target.checked })} className="rounded" />
-                  <span className="text-xs font-semibold text-gray-700">Enable guest protection / micro-insurance</span>
-                </label>
-              </div>
-              {data.insuranceEnabled && (
-                <>
-                  <div>
-                    <label className="block text-xs font-semibold text-gray-600 mb-1">Insurance Amount (INR)</label>
-                    <input type="number" min="0"
-                      className="w-full border rounded-xl px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-orange-400"
-                      placeholder="e.g. 500"
-                      value={data.insuranceAmountPaise ? data.insuranceAmountPaise / 100 : ''}
-                      onChange={e => update({ insuranceAmountPaise: Math.round(Number(e.target.value) * 100) })} />
-                  </div>
-                  <div>
-                    <label className="block text-xs font-semibold text-gray-600 mb-1">Protection Type</label>
-                    <select value={data.insuranceType} onChange={e => update({ insuranceType: e.target.value })}
-                      className="w-full border rounded-xl px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-orange-400">
-                      <option value="BASIC">Basic (accidental damage)</option>
-                      <option value="PREMIUM">Premium (damage + theft + liability)</option>
-                      <option value="DAMAGE_PROTECTION">Damage Protection Only</option>
-                    </select>
-                  </div>
-                </>
-              )}
+              {/* Host "micro-insurance" was retired 2026-12-16 (no insurer behind it). */}
             </div>
           </div>
 

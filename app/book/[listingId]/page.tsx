@@ -345,7 +345,8 @@ export default function BookPage() {
   // (PG/co-living bills it via monthly invoices, not upfront.)
   const maintenancePaise = isMonthly && !isPG && !(listing?.maintenanceIncluded)
     ? monthlyUnitPaise(listing?.maintenanceChargePaise ?? 0) : 0;
-  const insurancePaise = listing?.insuranceEnabled ? (listing?.insuranceAmountPaise ?? 0) : 0;
+  // Host "micro-insurance" retired 2026-12-16; the server never charges it for new bookings.
+  const insurancePaise = 0;
   // GST mirrors the backend: charged for commercial listings OR any non-monthly (short) stay;
   // exempt only for residential monthly rent. Applied to the post-discount base.
   const isCommercial = listing?.type === 'COMMERCIAL';

@@ -83,9 +83,7 @@ export default function EditListingModal({ listing, onClose, onSaved, token }: P
         securityDepositPaise: securityDepositPaise > 0 ? securityDepositPaise : null,
         depositType: securityDepositPaise > 0 ? depositType : null,
         depositTerms: depositTerms || null,
-        insuranceEnabled,
-        insuranceAmountPaise: insuranceEnabled && insuranceAmountPaise > 0 ? insuranceAmountPaise : null,
-        insuranceType: insuranceEnabled ? insuranceType : null,
+        insuranceEnabled: false,
         ...(isRental ? {
           apartmentName: apartmentName || null, apartmentType: apartmentType || null,
           floorNumber: floorNumber || null, totalFloors: totalFloors || null,
@@ -121,10 +119,6 @@ export default function EditListingModal({ listing, onClose, onSaved, token }: P
   const [preferredTenants, setPreferredTenants] = useState(listing.preferredTenants || '');
   const [propertyCondition, setPropertyCondition] = useState(listing.propertyCondition || '');
   const [availableFrom, setAvailableFrom] = useState(listing.availableFrom || '');
-  // Insurance
-  const [insuranceEnabled, setInsuranceEnabled] = useState(listing.insuranceEnabled || false);
-  const [insuranceAmountPaise, setInsuranceAmountPaise] = useState(listing.insuranceAmountPaise || 0);
-  const [insuranceType, setInsuranceType] = useState(listing.insuranceType || 'BASIC');
   // Partial-prepayment (PG)
   const [payAtPropertyEnabled, setPayAtPropertyEnabled] = useState(listing.payAtPropertyEnabled || false);
   const [partialPrepaidPercent, setPartialPrepaidPercent] = useState(listing.partialPrepaidPercent || 18);
@@ -404,33 +398,7 @@ export default function EditListingModal({ listing, onClose, onSaved, token }: P
                 </div>
               )}
 
-              {/* Insurance */}
-              <div className="border-t pt-3 mt-2">
-                <label className="flex items-center gap-2 cursor-pointer">
-                  <input type="checkbox" checked={insuranceEnabled}
-                    onChange={e => setInsuranceEnabled(e.target.checked)} className="rounded" />
-                  <span className="text-sm font-medium">Enable guest protection / micro-insurance</span>
-                </label>
-              </div>
-              {insuranceEnabled && (
-                <div className="grid grid-cols-2 gap-4">
-                  <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-1">Amount (₹)</label>
-                    <input type="number" min={0} value={(insuranceAmountPaise || 0) / 100}
-                      onChange={e => setInsuranceAmountPaise(Number(e.target.value) * 100)}
-                      className="w-full border rounded-lg px-3 py-2 text-sm" placeholder="500" />
-                  </div>
-                  <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-1">Type</label>
-                    <select value={insuranceType} onChange={e => setInsuranceType(e.target.value)}
-                      className="w-full border rounded-lg px-3 py-2 text-sm">
-                      <option value="BASIC">Basic</option>
-                      <option value="PREMIUM">Premium</option>
-                      <option value="DAMAGE_PROTECTION">Damage Protection</option>
-                    </select>
-                  </div>
-                </div>
-              )}
+              {/* Host "micro-insurance" was retired 2026-12-16 (no insurer behind it). */}
 
               {/* Security Deposit */}
               <div className="border-t pt-3 mt-2">
