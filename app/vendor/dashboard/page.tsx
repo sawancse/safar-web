@@ -178,6 +178,8 @@ export default function VendorDashboardPage() {
     if (typeof window === 'undefined') return;
     const token = localStorage.getItem('access_token');
     if (!token) { router.push('/auth?next=/vendor/dashboard'); return; }
+    // Login lands people who are both vendor and host on the dashboard they used last
+    localStorage.setItem('bk_workspace', 'vendor');
 
     setLoading(true);
     Promise.all([

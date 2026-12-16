@@ -93,7 +93,33 @@ function safeRedirect(target: string): string {
   return '/dashboard';
 }
 
-function saveAuthAndRedirect(auth: any, redirect: string) {
+/**
+ * Where to go after a plain "Log in" (no page asked for): the place this person works from.
+ * Vendors aren't a role (most are GUEST), so it checks what they own:
+ *   service listings → vendor dashboard · stays or HOST role → host dashboard · both → the one used last
+ *   anyone else → home page.
+ * Each check gives up after 2.5 s, so a slow service never blocks login.
+ */
+async function landingFor(auth: any): Promise<string> {
+  const token = auth.accessToken;
+  const role = auth.user?.role;
+  const within = <T,>(p: Promise<T>, fallback: T) =>
+    Promise.race([p.catch(() => fallback), new Promise<T>(r => setTimeout(() => r(fallback), 2500))]);
+  const [services, stays] = await Promise.all([
+    within(api.getMyServiceListings(token).then((l: any) => (Array.isArray(l) ? l.length : 0)), 0),
+    role === 'HOST' || role === 'BOTH' || role === 'ADMIN'
+      ? within(api.getMyListings(token).then((l: any) => (Array.isArray(l) ? l.length : 0)), 0)
+      : Promise.resolve(0),
+  ]);
+  const isVendor = services > 0;
+  const isHost = stays > 0 || role === 'HOST';
+  if (isVendor && isHost) return localStorage.getItem('bk_workspace') === 'host' ? '/host' : '/vendor/dashboard';
+  if (isVendor) return '/vendor/dashboard';
+  if (isHost) return '/host';
+  return '/';
+}
+
+async function saveAuthAndRedirect(auth: any, redirect: string | null) {
   localStorage.setItem('access_token', auth.accessToken);
   localStorage.setItem('refresh_token', auth.refreshToken);
   localStorage.setItem('user_id', auth.user.id);
@@ -111,14 +137,16 @@ function saveAuthAndRedirect(auth: any, redirect: string) {
 
   // Full page load, not router.push: while logged out the router prefetched protected links
   // (e.g. /host) and cached their redirect to /auth, which would keep asking for login.
-  window.location.assign(safeRedirect(redirect));
+  window.location.assign(redirect ? safeRedirect(redirect) : await landingFor(auth));
 }
 
 export const dynamic = 'force-dynamic';
 
 export default function AuthPage() {
   const searchParams = useSearchParams();
-  const redirect = searchParams.get('redirect') ?? '/dashboard';
+  // A page that sent the user here (?redirect= from the middleware, ?next= from vendor pages) wins;
+  // otherwise saveAuthAndRedirect picks their home: vendor dashboard, host dashboard or the home page.
+  const redirect = searchParams.get('redirect') || searchParams.get('next') || null;
 
   const [step, setStep] = useState<Step>('input');
   const [authMethod, setAuthMethod] = useState<AuthMethod>('phone');

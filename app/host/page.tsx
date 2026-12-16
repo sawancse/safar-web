@@ -123,6 +123,9 @@ export default function HostPage() {
     return () => clearInterval(interval);
   }, [token]);
 
+  // Login lands people who are both vendor and host on the dashboard they used last
+  useEffect(() => { localStorage.setItem('bk_workspace', 'host'); }, []);
+
   function fetchListings(t?: string) {
     const tkn = t || token;
     if (!tkn) return;
