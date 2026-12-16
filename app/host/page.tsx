@@ -87,6 +87,8 @@ export default function HostPage() {
   );
   const [commissionInfo, setCommissionInfo] = useState<{ commissionPercent: number; tier: string } | null>(null);
   const [editingListing, setEditingListing] = useState<Listing | null>(null);
+  // "Scan to book" QR stand: scans per listing id
+  const [qrScans, setQrScans] = useState<Record<string, number>>({});
 
   // Bulk upload state
   const [uploadJobs, setUploadJobs] = useState<UploadJob[]>([]);
@@ -135,6 +137,10 @@ export default function HostPage() {
         sorted.filter((l: Listing) => l.status === 'DRAFT').forEach((l: Listing) => {
           fetchReadiness(l.id, tkn);
         });
+        api.getMyQrStats(tkn)
+          .then(rows => setQrScans(Object.fromEntries((rows || []).filter(r => r.kind === 'L')
+            .map(r => [r.key, r.scans]))))
+          .catch(() => { /* counts are optional */ });
       })
       .catch(() => setListings([]))
       .finally(() => setLoading(false));
@@ -1111,6 +1117,13 @@ export default function HostPage() {
                       className="text-sm px-3 py-1 rounded-lg border border-gray-300 hover:bg-gray-50 transition">
                       {mediaPanel === listing.id ? 'Hide media' : 'Photos / Videos'}
                     </button>
+                  )}
+                  {listing.status === 'VERIFIED' && (
+                    <Link href={`/qr/print?kind=l&key=${listing.id}`} target="_blank"
+                      title="Print a 'Scan to book' QR for your reception, gate or shop"
+                      className="text-sm px-3 py-1 rounded-lg border border-orange-300 text-orange-700 hover:bg-orange-50 transition">
+                      🔳 QR stand{qrScans[listing.id] ? ` · ${qrScans[listing.id]} scans` : ''}
+                    </Link>
                   )}
                   {/* UI #6: Guest Preview button */}
                   {mediaPanel === listing.id && mediaItems.length > 0 && (

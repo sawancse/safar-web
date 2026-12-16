@@ -3317,6 +3317,10 @@ export const api = {
     apiFetch<{ city: string; vendors: number }[]>(`/api/v1/services/listings/cities`),
   getServiceListingBySlug: (slug: string) =>
     apiFetch<any>(`/api/v1/services/listings/by-slug/${slug}`),
+  /** "Scan to book" QR stands: scan counts for the caller's QRs (kind S = vendor slug, L = stay listing id). */
+  getMyQrStats: (token: string) =>
+    apiFetch<{ kind: 'S' | 'L'; key: string; scans: number; uniqueVisitors: number; last7Days: number; lastScanAt: string | null }[]>(
+      `/api/v1/services/qr/me`, { headers: { Authorization: `Bearer ${token}` } }),
   getServiceListingItems: (listingId: string) =>
     apiFetch<any[]>(`/api/v1/services/listings/${listingId}/items`),
   getServiceListingReviews: (listingId: string) =>

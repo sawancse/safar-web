@@ -137,6 +137,8 @@ export default function VendorDashboardPage() {
   // Payout bank account: MISSING | PENDING | VERIFIED | REJECTED (null = still loading)
   const [bankStatus, setBankStatus] = useState<string | null>(null);
   const [rejectedDocs, setRejectedDocs] = useState<Record<string, readonly string[]>>({});
+  // "Scan to book" QR stand: scans per vendor slug
+  const [qrScans, setQrScans] = useState<Record<string, { scans: number; last7Days: number }>>({});
 
   async function respond(b: Booking, action: 'accept' | 'decline') {
     const token = localStorage.getItem('access_token');
@@ -194,6 +196,10 @@ export default function VendorDashboardPage() {
             .map((d: any) => String(d.documentType).replace(/_/g, ' '))] as const)
           .catch(() => [x.id, [] as string[]] as const),
       )).then(rows => setRejectedDocs(Object.fromEntries(rows)));
+      api.getMyQrStats(token)
+        .then(rows => setQrScans(Object.fromEntries((rows || []).filter(r => r.kind === 'S')
+          .map(r => [r.key, { scans: r.scans, last7Days: r.last7Days }]))))
+        .catch(() => { /* counts are optional */ });
       setBookings(b || []);
       setInquiries(i || []);
       const byBooking: Record<string, Assignment> = {};
@@ -644,6 +650,22 @@ export default function VendorDashboardPage() {
                       <> · ★{l.avgRating?.toFixed(1)} ({l.ratingCount})</>
                     )}
                   </p>
+                )}
+
+                {l.status === 'VERIFIED' && (
+                  <div className="mt-2 flex flex-wrap items-center gap-2 rounded-lg bg-orange-50 border border-orange-200 px-3 py-2">
+                    <span className="text-lg">🔳</span>
+                    <span className="text-xs text-orange-900 flex-1 min-w-[12rem]">
+                      <b>Get more orders from walk-ins:</b> print your “Scan to book” QR and keep it at your shop, like a UPI QR.
+                      {qrScans[l.vendorSlug]?.scans
+                        ? <> <b>{qrScans[l.vendorSlug].scans}</b> scan{qrScans[l.vendorSlug].scans === 1 ? '' : 's'} so far ({qrScans[l.vendorSlug].last7Days} this week).</>
+                        : null}
+                    </span>
+                    <Link href={`/qr/print?kind=s&key=${encodeURIComponent(l.vendorSlug)}`} target="_blank"
+                      className="px-3 py-1.5 rounded-lg text-xs font-semibold bg-orange-500 text-white hover:bg-orange-600">
+                      Get QR stand →
+                    </Link>
+                  </div>
                 )}
 
                 {l.hasPendingChanges && (
