@@ -1,0 +1,44 @@
+/** Client for the customer assistant (ai-service, POST /api/v1/ai/assistant/chat). */
+
+const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8080';
+
+/** Off unless switched on at build time; turn on ASSISTANT_ENABLED in ai-service too. */
+export const ASSISTANT_ENABLED = process.env.NEXT_PUBLIC_ASSISTANT_ENABLED === 'true';
+
+export type AssistantCard = {
+  kind: 'stay' | 'service'; id: string; title: string; subtitle: string;
+  imageUrl?: string | null; price?: string | null; rating?: number | null; ratingCount: number; href: string;
+};
+
+export type AssistantReply = {
+  conversationId: string; reply: string; cards: AssistantCard[]; humanHelp: boolean;
+};
+
+export class AssistantError extends Error {
+  constructor(message: string, public readonly status: number) { super(message); }
+}
+
+export async function askAssistant(message: string, conversationId: string | null, page: string): Promise<AssistantReply> {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 65_000);
+  let res: Response;
+  try {
+    res = await fetch(`${API_URL}/api/v1/ai/assistant/chat`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ message, conversationId: conversationId ?? undefined, page }),
+      signal: controller.signal,
+    });
+    if (res.ok) return (await res.json()) as AssistantReply;
+  } catch {
+    throw new AssistantError('Could not reach the assistant. Check your connection and try again.', 0);
+  } finally {
+    clearTimeout(timer);
+  }
+  const body: unknown = await res.json().catch(() => null);
+  const detail = (body as { detail?: unknown } | null)?.detail;
+  throw new AssistantError(
+    [409, 429, 503].includes(res.status) && typeof detail === 'string' ? detail : 'Something went wrong. Please try again.',
+    res.status,
+  );
+}
