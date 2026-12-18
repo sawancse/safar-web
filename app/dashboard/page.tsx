@@ -4,6 +4,8 @@ import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { api } from '@/lib/api';
+import ReviewMediaUploader from '@/components/reviews/ReviewMediaUploader';
+import { EMPTY_REVIEW_MEDIA } from '@/lib/review-media';
 import { formatPaise } from '@/lib/utils';
 import PhoneInput from '@/components/PhoneInput';
 import RazorpayButton from '@/components/RazorpayButton';
@@ -53,6 +55,8 @@ export default function DashboardPage() {
   const [reviewModal, setReviewModal] = useState<{ open: boolean; bookingId: string; listingId: string }>({ open: false, bookingId: '', listingId: '' });
   const [reviewRating, setReviewRating] = useState(5);
   const [reviewComment, setReviewComment] = useState('');
+  const [media, setMedia] = useState(EMPTY_REVIEW_MEDIA);
+  const [mediaBusy, setMediaBusy] = useState(false);
   const [reviewCategories, setReviewCategories] = useState<Record<string, number>>({
     cleanliness: 0, accuracy: 0, communication: 0, location: 0, checkIn: 0, value: 0,
     staff: 0, facilities: 0, comfort: 0, freeWifi: 0,
@@ -120,6 +124,8 @@ export default function DashboardPage() {
           bookingId: reviewModal.bookingId,
           rating: reviewRating,
           comment: reviewComment.trim() || undefined,
+          guestPhotoUrls: media.photoUrls.length ? media.photoUrls : undefined,
+          guestVideoUrls: media.videoUrls.length ? media.videoUrls : undefined,
           ratingCleanliness: c.cleanliness || undefined,
           ratingAccuracy: c.accuracy || undefined,
           ratingCommunication: c.communication || undefined,
@@ -538,7 +544,7 @@ export default function DashboardPage() {
 
       {/* Review Modal */}
       {reviewModal.open && (
-        <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4" onClick={() => !submittingReview && setReviewModal({ open: false, bookingId: '', listingId: '' })}>
+        <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4" onClick={() => !submittingReview && !mediaBusy && !media.photoUrls.length && !media.videoUrls.length && setReviewModal({ open: false, bookingId: '', listingId: '' })}>
           <div className="bg-white rounded-2xl max-w-lg w-full max-h-[90vh] overflow-y-auto p-6" onClick={(e) => e.stopPropagation()}>
             <h3 className="text-lg font-bold mb-1">How was your stay?</h3>
             <p className="text-sm text-gray-500 mb-5">Rate each aspect of your experience</p>
@@ -624,6 +630,10 @@ export default function DashboardPage() {
               />
             </div>
 
+            <div className="mb-5">
+              <ReviewMediaUploader onChange={setMedia} onBusy={setMediaBusy} disabled={submittingReview} />
+            </div>
+
             <div className="flex gap-3">
               <button
                 onClick={() => { setReviewModal({ open: false, bookingId: '', listingId: '' }); resetReviewForm(); }}
@@ -634,10 +644,10 @@ export default function DashboardPage() {
               </button>
               <button
                 onClick={handleSubmitReview}
-                disabled={submittingReview}
+                disabled={submittingReview || mediaBusy}
                 className="flex-1 px-4 py-2.5 rounded-xl bg-orange-500 text-white text-sm font-medium hover:bg-orange-600 transition disabled:opacity-50"
               >
-                {submittingReview ? 'Submitting...' : 'Submit Review'}
+                {submittingReview ? 'Submitting...' : mediaBusy ? 'Uploading files...' : 'Submit Review'}
               </button>
             </div>
           </div>

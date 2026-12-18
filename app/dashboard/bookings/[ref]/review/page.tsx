@@ -4,6 +4,8 @@ import { useEffect, useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { api } from '@/lib/api';
+import ReviewMediaUploader from '@/components/reviews/ReviewMediaUploader';
+import { EMPTY_REVIEW_MEDIA } from '@/lib/review-media';
 
 const CATEGORIES = [
   { key: 'cleanliness', label: 'Cleanliness', desc: 'How clean was the property?' },
@@ -36,6 +38,8 @@ export default function BookingReviewPage() {
   // Review form state
   const [rating, setRating] = useState(5);
   const [comment, setComment] = useState('');
+  const [media, setMedia] = useState(EMPTY_REVIEW_MEDIA);
+  const [mediaBusy, setMediaBusy] = useState(false);
   const [categories, setCategories] = useState<Record<CatKey, number>>({
     cleanliness: 0, accuracy: 0, communication: 0, location: 0, checkIn: 0,
     value: 0, staff: 0, facilities: 0, comfort: 0, freeWifi: 0,
@@ -73,6 +77,8 @@ export default function BookingReviewPage() {
         bookingId: booking.id,
         rating,
         comment: comment.trim() || undefined,
+        guestPhotoUrls: media.photoUrls.length ? media.photoUrls : undefined,
+        guestVideoUrls: media.videoUrls.length ? media.videoUrls : undefined,
         ratingCleanliness: categories.cleanliness || undefined,
         ratingAccuracy: categories.accuracy || undefined,
         ratingCommunication: categories.communication || undefined,
@@ -217,15 +223,17 @@ export default function BookingReviewPage() {
               placeholder="Tell others about your stay — what did you like? What could be improved?" />
           </div>
 
+          <ReviewMediaUploader onChange={setMedia} onBusy={setMediaBusy} disabled={submitting} />
+
           {/* Submit */}
           <div className="flex gap-3">
             <Link href="/dashboard"
               className="flex-1 px-4 py-3 rounded-xl border text-sm font-medium hover:bg-gray-50 transition text-center">
               Cancel
             </Link>
-            <button onClick={handleSubmit} disabled={submitting}
+            <button onClick={handleSubmit} disabled={submitting || mediaBusy}
               className="flex-1 px-4 py-3 rounded-xl bg-orange-500 text-white text-sm font-semibold hover:bg-orange-600 transition disabled:opacity-50">
-              {submitting ? 'Submitting...' : 'Submit Review'}
+              {submitting ? 'Submitting...' : mediaBusy ? 'Uploading files...' : 'Submit Review'}
             </button>
           </div>
         </div>

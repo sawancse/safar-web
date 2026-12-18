@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import { api } from '@/lib/api';
+import { ReviewMedia, toMediaItems } from '@/components/reviews/ReviewMedia';
 import { formatPaise } from '@/lib/utils';
 import { addToCart } from '@/lib/cookCart';
 import Link from 'next/link';
@@ -553,6 +554,12 @@ export default function ChefProfilePage() {
                     {r.comment && (
                       <p className="text-sm text-gray-700 leading-relaxed">{r.comment}</p>
                     )}
+                    <div className="mt-3 empty:hidden">
+                      <ReviewMedia items={toMediaItems({
+                        photos: r.photoUrls, videos: r.videoUrls,
+                        author: r.customerName || 'Customer', rating: r.rating, comment: r.comment,
+                      })} />
+                    </div>
                   </div>
                 ))
               )}

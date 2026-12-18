@@ -4,6 +4,8 @@ import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { api } from '@/lib/api';
+import ReviewMediaUploader from '@/components/reviews/ReviewMediaUploader';
+import { EMPTY_REVIEW_MEDIA } from '@/lib/review-media';
 import { formatPaise, formatDate, formatDateTime } from '@/lib/utils';
 import CityAutocomplete from '@/components/CityAutocomplete';
 import LocalityAutocomplete from '@/components/LocalityAutocomplete';
@@ -236,6 +238,9 @@ export default function MyChefBookingsPage() {
   }
   const [rating, setRating] = useState(5);
   const [reviewComment, setReviewComment] = useState('');
+  const [media, setMedia] = useState(EMPTY_REVIEW_MEDIA);
+  const [mediaBusy, setMediaBusy] = useState(false);
+  const [ratingBusy, setRatingBusy] = useState(false);
   const [aspects, setAspects] = useState({ quality: 0, punctuality: 0, value: 0 });
   const [editModal, setEditModal] = useState<{ item: any; type: 'booking' | 'event' | 'subscription' } | null>(null);
   const [editForm, setEditForm] = useState<any>({});
@@ -316,16 +321,17 @@ export default function MyChefBookingsPage() {
   }
 
   async function handleRate() {
-    if (!ratingModal) return;
+    if (!ratingModal || ratingBusy || mediaBusy) return;
+    setRatingBusy(true);
     const token = localStorage.getItem('access_token')!;
     try {
       if (ratingModal.type === 'event') {
         await api.rateEventBooking(ratingModal.id, rating, reviewComment, token, {
           quality: aspects.quality || undefined, punctuality: aspects.punctuality || undefined, value: aspects.value || undefined,
-        });
+        }, media);
         setEvents(prev => prev.map(e => e.id === ratingModal.id ? { ...e, ratingGiven: rating, reviewComment } : e));
       } else {
-        await api.rateChefBooking(ratingModal.id, rating, reviewComment, token);
+        await api.rateChefBooking(ratingModal.id, rating, reviewComment, token, media);
         setBookings(prev => prev.map(b => b.id === ratingModal.id ? { ...b, ratingGiven: rating, reviewComment } : b));
       }
       setRatingModal(null);
@@ -334,7 +340,7 @@ export default function MyChefBookingsPage() {
       setAspects({ quality: 0, punctuality: 0, value: 0 });
     } catch (err: any) {
       alert(err?.message || 'Failed to submit rating');
-    }
+    } finally { setRatingBusy(false); }
   }
 
   function openEdit(item: any, type: 'booking' | 'event' | 'subscription') {
@@ -979,8 +985,9 @@ export default function MyChefBookingsPage() {
 
       {/* Rating Modal */}
       {ratingModal && (
-        <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4" onClick={() => setRatingModal(null)}>
-          <div className="bg-white rounded-2xl p-6 max-w-sm w-full" onClick={e => e.stopPropagation()}>
+        <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4"
+          onClick={() => { if (!ratingBusy && !mediaBusy && !media.photoUrls.length && !media.videoUrls.length) setRatingModal(null); }}>
+          <div className="bg-white rounded-2xl p-6 max-w-md w-full max-h-[90vh] overflow-y-auto" onClick={e => e.stopPropagation()}>
             <h3 className="text-lg font-bold mb-1">Rate your experience</h3>
             <p className="text-xs text-gray-500 mb-4">Your review is shown on the partner’s page with your first name only.</p>
             <div className="flex justify-center mb-4">
@@ -996,9 +1003,15 @@ export default function MyChefBookingsPage() {
             )}
             <textarea value={reviewComment} onChange={e => setReviewComment(e.target.value)} maxLength={2000}
               className="w-full border rounded-lg px-3 py-2 text-sm mb-4" rows={3} placeholder="What went well? What could be better?" />
+            <div className="mb-5">
+              <ReviewMediaUploader onChange={setMedia} onBusy={setMediaBusy} disabled={ratingBusy} />
+            </div>
             <div className="flex gap-3">
-              <button onClick={() => setRatingModal(null)} className="flex-1 border rounded-lg py-2 text-sm font-medium">Cancel</button>
-              <button onClick={handleRate} className="flex-1 bg-orange-500 text-white rounded-lg py-2 text-sm font-semibold">Submit</button>
+              <button onClick={() => setRatingModal(null)} disabled={ratingBusy} className="flex-1 border rounded-lg py-2 text-sm font-medium">Cancel</button>
+              <button onClick={handleRate} disabled={ratingBusy || mediaBusy}
+                className="flex-1 bg-orange-500 text-white rounded-lg py-2 text-sm font-semibold disabled:opacity-50">
+                {ratingBusy ? 'Submitting...' : mediaBusy ? 'Uploading files...' : 'Submit'}
+              </button>
             </div>
           </div>
         </div>

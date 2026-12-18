@@ -4,12 +4,14 @@ import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { api } from '@/lib/api';
 import { Stars } from '@/components/reviews/Stars';
+import { ReviewMedia, toMediaItems } from '@/components/reviews/ReviewMedia';
 
 type VendorReview = {
   bookingId: string; listingId: string; businessName: string; bookingRef?: string;
   review: {
     rating: number; comment?: string; reviewerName?: string; eventType?: string; date?: string;
     quality?: number; punctuality?: number; value?: number; vendorReply?: string; vendorRepliedAt?: string;
+    photoUrls?: string[]; videoUrls?: string[];
   };
 };
 
@@ -124,6 +126,12 @@ function ReviewRow({ r, onSaved }: { r: VendorReview; onSaved: (u: Partial<Vendo
       </div>
       {v.comment ? <p className="mt-2 text-sm text-gray-700 whitespace-pre-wrap">{v.comment}</p>
                  : <p className="mt-2 text-xs text-gray-400 italic">No written comment</p>}
+      <div className="mt-3 empty:hidden">
+        <ReviewMedia items={toMediaItems({
+          photos: v.photoUrls, videos: v.videoUrls,
+          author: v.reviewerName || 'Verified customer', rating: v.rating, comment: v.comment,
+        })} />
+      </div>
       {(v.quality || v.punctuality || v.value) && (
         <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-gray-600">
           {v.quality ? <span className="inline-flex items-center gap-1">Quality <Stars value={v.quality} size="xs" /></span> : null}

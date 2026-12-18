@@ -2,12 +2,20 @@
 
 import { useMemo, useState } from 'react';
 import { Stars } from './Stars';
+import { ReviewMedia, toMediaItems } from './ReviewMedia';
 
 export type PublicReview = {
   rating: number; comment?: string | null; reviewerName?: string | null; eventType?: string | null; date?: string | null;
   quality?: number | null; punctuality?: number | null; value?: number | null;
   vendorReply?: string | null; vendorRepliedAt?: string | null;
+  photoUrls?: string[] | null; videoUrls?: string[] | null;
 };
+
+/** A review's photos and videos, ready for the thumbnails and viewer. */
+const mediaOf = (r: PublicReview) => toMediaItems({
+  photos: r.photoUrls, videos: r.videoUrls,
+  author: r.reviewerName || 'Verified customer', rating: r.rating, comment: r.comment,
+});
 
 const ASPECTS: { key: 'quality' | 'punctuality' | 'value'; label: string }[] = [
   { key: 'quality', label: 'Quality of work' },
@@ -31,6 +39,9 @@ export default function ReviewsSection({ reviews, avgRating, ratingCount, busine
   const [filter, setFilter] = useState<number | null>(null);
   const [sort, setSort] = useState<'recent' | 'high' | 'low'>('recent');
   const [showAll, setShowAll] = useState(false);
+  const [withMedia, setWithMedia] = useState(false);
+  const allMedia = useMemo(() => reviews.flatMap(mediaOf), [reviews]);
+  const mediaCount = useMemo(() => reviews.filter(r => mediaOf(r).length > 0).length, [reviews]);
 
   const stats = useMemo(() => {
     const hist = [0, 0, 0, 0, 0, 0];
@@ -49,12 +60,12 @@ export default function ReviewsSection({ reviews, avgRating, ratingCount, busine
   const avg = ratingCount && avgRating ? Number(avgRating) : stats.avg;
 
   const list = useMemo(() => {
-    const l = reviews.filter(r => !filter || Math.round(r.rating) === filter);
+    const l = reviews.filter(r => (!filter || Math.round(r.rating) === filter) && (!withMedia || mediaOf(r).length > 0));
     if (sort === 'high') l.sort((a, b) => b.rating - a.rating);
     else if (sort === 'low') l.sort((a, b) => a.rating - b.rating);
     else l.sort((a, b) => String(b.date ?? '').localeCompare(String(a.date ?? '')));
     return l;
-  }, [reviews, filter, sort]);
+  }, [reviews, filter, sort, withMedia]);
   const shown = showAll ? list : list.slice(0, 6);
 
   return (
@@ -114,11 +125,24 @@ export default function ReviewsSection({ reviews, avgRating, ratingCount, busine
             )}
           </div>
 
+          {allMedia.length > 0 && (
+            <div className="mt-5">
+              <h3 className="text-sm font-semibold text-slate-900 mb-2">Photos and videos from customers ({allMedia.length})</h3>
+              <ReviewMedia items={allMedia} max={6} size="lg" />
+            </div>
+          )}
+
           {stats.n > 0 && (
             <div className="mt-5 flex items-center justify-between gap-3 flex-wrap">
               <p className="text-sm text-slate-600">
                 {filter ? <>Showing {filter}★ reviews · <button className="font-semibold underline" onClick={() => setFilter(null)}>show all</button></> : `${stats.n} written review${stats.n === 1 ? '' : 's'}`}
               </p>
+              {mediaCount > 0 && (
+                <button type="button" aria-pressed={withMedia} onClick={() => setWithMedia(!withMedia)}
+                  className={`ml-auto border rounded-full px-3 py-1.5 text-sm font-medium ${withMedia ? 'bg-slate-900 border-slate-900 text-white' : 'bg-white border-slate-300 text-slate-800 hover:border-slate-500'}`}>
+                  📷 With photos or videos ({mediaCount})
+                </button>
+              )}
               <select value={sort} onChange={e => setSort(e.target.value as any)}
                 className="border border-slate-300 rounded-full px-3 py-1.5 text-sm bg-white text-slate-800">
                 <option value="recent">Most recent</option>
@@ -149,6 +173,7 @@ export default function ReviewsSection({ reviews, avgRating, ratingCount, busine
                 {r.comment && r.comment.trim()
                   ? <p className="text-sm text-slate-700 mt-3 whitespace-pre-wrap leading-relaxed">{r.comment}</p>
                   : <p className="text-xs text-slate-400 italic mt-3">Rated without a written review</p>}
+                <div className="mt-3 empty:hidden"><ReviewMedia items={mediaOf(r)} max={5} /></div>
                 {(r.quality || r.punctuality || r.value) && (
                   <div className="mt-3 flex flex-wrap gap-x-5 gap-y-1 text-xs text-slate-600">
                     {ASPECTS.filter(a => r[a.key]).map(a => (
@@ -167,7 +192,7 @@ export default function ReviewsSection({ reviews, avgRating, ratingCount, busine
                 )}
               </li>
             ))}
-            {shown.length === 0 && stats.n > 0 && <li className="p-5 text-sm text-slate-500">No reviews with that rating.</li>}
+            {shown.length === 0 && stats.n > 0 && <li className="p-5 text-sm text-slate-500">No reviews match this filter.</li>}
             {stats.n === 0 && (
               <li className="p-5 text-sm text-slate-500">{total} customer{total === 1 ? '' : 's'} rated this partner without a written review.</li>
             )}

@@ -1,3 +1,4 @@
+import type { ReviewMediaValue } from './review-media';
 import type {
   ActivateSubscriptionResponse,
   AuthResponse,
@@ -974,7 +975,7 @@ export const api = {
   createReview: (
     data: {
       bookingId: string; rating: number; comment?: string;
-      guestPhotoUrls?: string[];
+      guestPhotoUrls?: string[]; guestVideoUrls?: string[];
       ratingCleanliness?: number; ratingLocation?: number; ratingValue?: number;
       ratingCommunication?: number; ratingCheckIn?: number; ratingAccuracy?: number;
       ratingStaff?: number; ratingFacilities?: number; ratingComfort?: number; ratingFreeWifi?: number;
@@ -1072,13 +1073,16 @@ export const api = {
   },
 
   /** Same as uploadGenericFile, but reports upload progress (0–100) — for large files like videos. */
-  uploadGenericFileWithProgress: (file: File, folder: string, token: string, onProgress: (pct: number) => void): Promise<string> =>
-    new Promise((resolve, reject) => {
+  uploadGenericFileWithProgress: async (file: File, folder: string, token: string, onProgress: (pct: number) => void): Promise<string> => {
+    // The session can expire while someone fills in a long form; renew it before sending the file.
+    const fresh = await ensureFreshToken({ headers: { Authorization: `Bearer ${token}` } });
+    const authorization = (fresh?.headers as Record<string, string>).Authorization;
+    return new Promise((resolve, reject) => {
       const form = new FormData();
       form.append('file', file);
       const xhr = new XMLHttpRequest();
       xhr.open('POST', `${API_URL}/api/v1/media/upload/generic?folder=${encodeURIComponent(folder)}`);
-      xhr.setRequestHeader('Authorization', `Bearer ${token}`);
+      xhr.setRequestHeader('Authorization', authorization);
       xhr.upload.onprogress = e => { if (e.lengthComputable) onProgress(Math.round((e.loaded / e.total) * 100)); };
       xhr.onload = () => {
         if (xhr.status >= 200 && xhr.status < 300) {
@@ -1089,7 +1093,8 @@ export const api = {
       };
       xhr.onerror = () => reject(new Error('Upload failed: network error'));
       xhr.send(form);
-    }),
+    });
+  },
 
   reorderMedia: (listingId: string, mediaIds: string[]) =>
     apiFetch<void>(`/api/v1/listings/${listingId}/media/reorder`, {
@@ -2524,20 +2529,23 @@ export const api = {
       headers: { Authorization: `Bearer ${token}` },
     }),
 
-  rateChefBooking: (id: string, rating: number, comment: string, token: string) =>
+  rateChefBooking: (id: string, rating: number, comment: string, token: string, media?: ReviewMediaValue) =>
     apiFetch<any>(`/api/v1/chef-bookings/${id}/rate?rating=${rating}&comment=${encodeURIComponent(comment)}`, {
       method: 'POST',
+      body: media ? JSON.stringify(media) : undefined,
       headers: { Authorization: `Bearer ${token}` },
     }),
 
   rateEventBooking: (id: string, rating: number, comment: string, token: string,
-                     aspects?: { quality?: number; punctuality?: number; value?: number }) => {
+                     aspects?: { quality?: number; punctuality?: number; value?: number },
+                     media?: ReviewMediaValue) => {
     const qs = new URLSearchParams({ rating: String(rating), comment: comment ?? '' });
     if (aspects?.quality) qs.set('quality', String(aspects.quality));
     if (aspects?.punctuality) qs.set('punctuality', String(aspects.punctuality));
     if (aspects?.value) qs.set('value', String(aspects.value));
     return apiFetch<any>(`/api/v1/chef-events/${id}/rate?${qs.toString()}`, {
       method: 'POST',
+      body: media ? JSON.stringify(media) : undefined,
       headers: { Authorization: `Bearer ${token}` },
     });
   },

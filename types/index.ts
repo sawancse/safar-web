@@ -432,6 +432,7 @@ export interface Review {
   replyUpdatedAt?: string;
   createdAt: string;
   guestPhotoUrls?: string[];
+  guestVideoUrls?: string[];
   guestName?: string;
   ratingCleanliness?: number;
   ratingLocation?: number;

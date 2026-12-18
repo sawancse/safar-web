@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import type { Review } from '@/types';
+import { ReviewMedia, toMediaItems } from '@/components/reviews/ReviewMedia';
 
 export default function MyReviewsPage() {
   const router = useRouter();
@@ -72,6 +73,9 @@ export default function MyReviewsPage() {
                 </Link>
               </div>
               {review.comment && <p className="text-sm text-gray-700">{review.comment}</p>}
+              <div className="mt-3 empty:hidden">
+                <ReviewMedia items={toMediaItems({ photos: review.guestPhotoUrls, videos: review.guestVideoUrls })} />
+              </div>
               {review.reply && (
                 <div className="mt-3 bg-gray-50 rounded-xl px-3 py-2">
                   <p className="text-xs font-medium text-gray-500 mb-1">Host reply</p>

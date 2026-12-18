@@ -4,6 +4,9 @@ import { useEffect, useState, useRef, useCallback } from 'react';
 import { useParams, useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import { api } from '@/lib/api';
+import ReviewMediaUploader from '@/components/reviews/ReviewMediaUploader';
+import { EMPTY_REVIEW_MEDIA } from '@/lib/review-media';
+import { ReviewMedia, toMediaItems } from '@/components/reviews/ReviewMedia';
 import { Stars, StarInput } from "@/components/reviews/Stars";
 import { formatPaise } from '@/lib/utils';
 import PeopleAlsoBooked from '@/components/PeopleAlsoBooked';
@@ -1150,19 +1153,21 @@ function RatingTab({ booking, bookingKind, token, onRefresh }: {
 }) {
   const [rating, setRating] = useState(5);
   const [comment, setComment] = useState('');
+  const [media, setMedia] = useState(EMPTY_REVIEW_MEDIA);
+  const [mediaBusy, setMediaBusy] = useState(false);
   const [aspects, setAspects] = useState({ quality: 0, punctuality: 0, value: 0 });
   const [submitting, setSubmitting] = useState(false);
   const bookingId = booking.id;
   const existing = booking.ratingGiven;
 
   async function submit() {
-    if (!bookingKind || submitting) return;
+    if (!bookingKind || submitting || mediaBusy) return;
     setSubmitting(true);
     try {
-      if (bookingKind === 'chef') await api.rateChefBooking(bookingId, rating, comment, token);
+      if (bookingKind === 'chef') await api.rateChefBooking(bookingId, rating, comment, token, media);
       else                        await api.rateEventBooking(bookingId, rating, comment, token, {
         quality: aspects.quality || undefined, punctuality: aspects.punctuality || undefined, value: aspects.value || undefined,
-      });
+      }, media);
       onRefresh();
     } catch (e: any) {
       alert(e.message || 'Rating failed');
@@ -1175,6 +1180,11 @@ function RatingTab({ booking, bookingKind, token, onRefresh }: {
         <p className="text-sm text-gray-500 mb-2">You rated this booking</p>
         <div className="mb-3 flex justify-center"><Stars value={existing} size="lg" /></div>
         {booking.reviewComment && <p className="text-sm text-gray-700 italic max-w-md mx-auto">"{booking.reviewComment}"</p>}
+        {(booking.reviewPhotoUrls || booking.reviewVideoUrls) && (
+          <div className="mt-4 flex justify-center">
+            <ReviewMedia items={toMediaItems({ photos: booking.reviewPhotoUrls, videos: booking.reviewVideoUrls })} />
+          </div>
+        )}
         {booking.vendorReply && (
           <div className="mt-4 max-w-md mx-auto text-left border-l-2 border-gray-300 pl-4">
             <p className="text-xs font-semibold text-gray-900">Partner's response</p>
@@ -1236,12 +1246,15 @@ function RatingTab({ booking, bookingKind, token, onRefresh }: {
         rows={4}
         className="w-full border rounded-xl px-3 py-2 text-sm outline-none focus:border-orange-400 resize-none"
       />
+      <div className="mt-4">
+        <ReviewMediaUploader onChange={setMedia} onBusy={setMediaBusy} disabled={submitting} />
+      </div>
       <button
         onClick={submit}
-        disabled={submitting}
+        disabled={submitting || mediaBusy}
         className="w-full mt-4 bg-orange-500 text-white font-bold py-3 rounded-xl hover:bg-orange-600 disabled:opacity-50 transition"
       >
-        {submitting ? 'Submitting...' : 'Submit rating'}
+        {submitting ? 'Submitting...' : mediaBusy ? 'Uploading files...' : 'Submit rating'}
       </button>
     </div>
   );

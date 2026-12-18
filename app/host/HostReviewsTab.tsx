@@ -1,5 +1,6 @@
 'use client';
 
+import { ReviewMedia, toMediaItems } from '@/components/reviews/ReviewMedia';
 import { useEffect, useState } from 'react';
 import { api } from '@/lib/api';
 import type { Review, HostReviewStats } from '@/types';
@@ -197,14 +198,13 @@ export default function HostReviewsTab({ token }: Props) {
               {/* Comment */}
               {review.comment && <p className="text-sm text-gray-700 mb-3">{review.comment}</p>}
 
-              {/* Guest photos */}
-              {review.guestPhotoUrls && review.guestPhotoUrls.length > 0 && (
-                <div className="flex gap-2 mb-3">
-                  {review.guestPhotoUrls.map((url, i) => (
-                    <img key={i} src={url} alt="" className="w-16 h-16 rounded-lg object-cover" />
-                  ))}
-                </div>
-              )}
+              {/* Guest photos and videos */}
+              <div className="mb-3 empty:hidden">
+                <ReviewMedia items={toMediaItems({
+                  photos: review.guestPhotoUrls, videos: review.guestVideoUrls,
+                  author: review.guestName || 'Guest', rating: review.rating, comment: review.comment,
+                })} />
+              </div>
 
               {/* Existing reply */}
               {review.reply && editingId !== review.id && (

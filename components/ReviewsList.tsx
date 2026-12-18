@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import type { Review, ReviewStats } from '@/types';
 import { getRatingLabel } from '@/lib/rating';
+import { ReviewMedia, toMediaItems } from '@/components/reviews/ReviewMedia';
 
 interface Props {
   reviews: Review[];
@@ -50,6 +51,12 @@ function RatingBar({ label, value, icon }: { label: string; value: number; icon:
   );
 }
 
+/** A review's photos and videos, ready for the thumbnails and viewer. */
+const mediaOf = (r: Review) => toMediaItems({
+  photos: r.guestPhotoUrls, videos: r.guestVideoUrls,
+  author: r.guestName || 'Guest', rating: r.rating, comment: r.comment,
+});
+
 function formatDate(iso: string) {
   return new Date(iso).toLocaleDateString('en-IN', { month: 'long', year: 'numeric' });
 }
@@ -69,6 +76,7 @@ function MiniCategoryBar({ label, value }: { label: string; value: number }) {
 export default function ReviewsList({ reviews, avgRating, stats }: Props) {
   const [showAll, setShowAll] = useState(false);
   const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
+  const [withMedia, setWithMedia] = useState(false);
 
   if (!reviews || reviews.length === 0) {
     return (
@@ -89,7 +97,9 @@ export default function ReviewsList({ reviews, avgRating, stats }: Props) {
     .map(c => ({ ...c, value: (stats?.[c.statsKey] as number) ?? 0 }));
 
   // Filter reviews by category — show only reviews that rated this category
-  const filteredReviews = selectedCategory
+  const allMedia = reviews.flatMap(mediaOf);
+  const reviewsWithMedia = reviews.filter(r => mediaOf(r).length > 0);
+  const filteredReviews = withMedia ? reviewsWithMedia : selectedCategory
     ? reviews.filter(r => {
         const cat = CATEGORY_KEYS.find(c => c.label === selectedCategory);
         if (!cat) return true;
@@ -144,24 +154,42 @@ export default function ReviewsList({ reviews, avgRating, stats }: Props) {
         </div>
       )}
 
+      {/* ── Photos and videos from all guests ── */}
+      {allMedia.length > 0 && (
+        <div className="mb-6">
+          <h3 className="text-sm font-semibold text-gray-900 mb-2">Photos and videos from guests ({allMedia.length})</h3>
+          <ReviewMedia items={allMedia} max={6} size="lg" />
+        </div>
+      )}
+
       {/* ── Category filter pills ── */}
       <div className="mb-6">
         <div className="flex flex-wrap gap-2">
           <button
-            onClick={() => setSelectedCategory(null)}
+            onClick={() => { setSelectedCategory(null); setWithMedia(false); }}
             className={`px-3 py-1.5 rounded-full text-sm font-medium border transition ${
-              !selectedCategory ? 'border-gray-900 bg-gray-900 text-white' : 'border-gray-300 bg-white text-gray-700 hover:border-gray-500'
+              !selectedCategory && !withMedia ? 'border-gray-900 bg-gray-900 text-white' : 'border-gray-300 bg-white text-gray-700 hover:border-gray-500'
             }`}
           >
             All ({reviews.length})
           </button>
+          {reviewsWithMedia.length > 0 && (
+            <button
+              onClick={() => { setWithMedia(!withMedia); setSelectedCategory(null); }}
+              className={`px-3 py-1.5 rounded-full text-sm font-medium border transition ${
+                withMedia ? 'border-gray-900 bg-gray-900 text-white' : 'border-gray-300 bg-white text-gray-700 hover:border-gray-500'
+              }`}
+            >
+              📷 With photos or videos ({reviewsWithMedia.length})
+            </button>
+          )}
           {CATEGORY_KEYS.map(cat => {
             const count = reviews.filter(r => (r[cat.key] as number) > 0).length;
             if (count === 0) return null;
             return (
               <button
                 key={cat.label}
-                onClick={() => setSelectedCategory(selectedCategory === cat.label ? null : cat.label)}
+                onClick={() => { setSelectedCategory(selectedCategory === cat.label ? null : cat.label); setWithMedia(false); }}
                 className={`px-3 py-1.5 rounded-full text-sm font-medium border transition ${
                   selectedCategory === cat.label
                     ? 'border-gray-900 bg-gray-900 text-white'
@@ -221,14 +249,8 @@ export default function ReviewsList({ reviews, avgRating, stats }: Props) {
                 </div>
               )}
 
-              {/* Guest photos */}
-              {review.guestPhotoUrls && review.guestPhotoUrls.length > 0 && (
-                <div className="flex gap-2 mb-3">
-                  {review.guestPhotoUrls.map((url, i) => (
-                    <img key={i} src={url} alt="" className="w-20 h-20 rounded-lg object-cover" />
-                  ))}
-                </div>
-              )}
+              {/* Guest photos and videos */}
+              <div className="mb-3 empty:hidden"><ReviewMedia items={mediaOf(review)} max={4} /></div>
 
               {/* Host reply */}
               {review.reply && (
