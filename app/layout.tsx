@@ -4,6 +4,7 @@ import Navbar from '@/components/Navbar';
 import Logo from '@/components/Logo';
 import CookCartButton from '@/components/CookCartButton';
 import LeadCapturePopup from '@/components/LeadCapturePopup';
+import AssistantChat from '@/components/AssistantChat';
 import GoogleAnalytics from '@/components/GoogleAnalytics';
 import { I18nProvider } from '@/lib/i18n';
 
@@ -85,6 +86,7 @@ export default function RootLayout({
           <main>{children}</main>
           <CookCartButton />
           <LeadCapturePopup />
+          <AssistantChat />
           <footer className="bg-[#F5F5F5] border-t mt-16">
             <div className="max-w-6xl mx-auto px-4 sm:px-6 pt-10 pb-6">
               {/* Footer columns */}
