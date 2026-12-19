@@ -3,12 +3,12 @@
 import { cookies } from 'next/headers';
 
 export async function getAccessToken(): Promise<string | null> {
-  const store = cookies();
+  const store = await cookies();
   return store.get('access_token')?.value ?? null;
 }
 
 export async function setAuthCookies(accessToken: string, refreshToken: string) {
-  const store = cookies();
+  const store = await cookies();
   store.set('access_token', accessToken, {
     httpOnly: true,
     secure: process.env.NODE_ENV === 'production',
@@ -26,7 +26,7 @@ export async function setAuthCookies(accessToken: string, refreshToken: string) 
 }
 
 export async function clearAuthCookies() {
-  const store = cookies();
+  const store = await cookies();
   store.delete('access_token');
   store.delete('refresh_token');
 }

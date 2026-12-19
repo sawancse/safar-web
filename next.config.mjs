@@ -1,16 +1,10 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   output: 'standalone', // Required for Docker deployment
-  images: {
-    domains: [
-      'localhost',
-      'd1pei2hufbgxoj.cloudfront.net',
-      'media.bhramankaro.com',
-      process.env.NEXT_PUBLIC_CDN_DOMAIN ?? '',
-    ].filter(Boolean),
-  },
+  // The site uses plain <img>, not next/image. This also switches off the public
+  // /_next/image endpoint, which has had several security holes.
+  images: { unoptimized: true },
   experimental: {
-    missingSuspenseWithCSRBailout: false,
     // The live box is short on memory: NEXT_BUILD_CPUS=1 builds with one worker.
     ...(process.env.NEXT_BUILD_CPUS ? { cpus: Number(process.env.NEXT_BUILD_CPUS) } : {}),
     serverActions: {

@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { Suspense, useEffect, useState } from 'react';
 import { useSearchParams, useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { api } from '@/lib/api';
@@ -106,7 +106,7 @@ function formatPaise(p?: number): string {
   return `₹${(p / 100).toLocaleString('en-IN')}`;
 }
 
-export default function VendorDashboardPage() {
+function VendorDashboardPageContent() {
   const router = useRouter();
   const search = useSearchParams();
   const justSubmitted = search?.get('submitted') === '1';
@@ -776,5 +776,14 @@ export default function VendorDashboardPage() {
         </div>
       )}
     </div>
+  );
+}
+
+// useSearchParams needs a Suspense boundary above it
+export default function VendorDashboardPage() {
+  return (
+    <Suspense fallback={null}>
+      <VendorDashboardPageContent />
+    </Suspense>
   );
 }

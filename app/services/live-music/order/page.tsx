@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
+import { Suspense, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import DateField from '@/components/DateField';
@@ -20,7 +20,7 @@ const COUPON_DISCOUNT_PAISE = 5000;   // ₹50
 
 type Step = 'design' | 'summary';
 
-export default function BookSingerOrderPage() {
+function BookSingerOrderPageContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const preselectedGenre = (searchParams.get('genre') as SingerGenre | null) ?? '';
@@ -447,5 +447,14 @@ function Row({ label, value }: { label: string; value: string }) {
       <span className="text-gray-500">{label}</span>
       <span className="text-gray-900 font-medium text-right ml-3 truncate">{value}</span>
     </div>
+  );
+}
+
+// useSearchParams needs a Suspense boundary above it
+export default function BookSingerOrderPage() {
+  return (
+    <Suspense fallback={null}>
+      <BookSingerOrderPageContent />
+    </Suspense>
   );
 }

@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState, useCallback } from 'react';
+import { Suspense, useEffect, useState, useCallback } from 'react';
 import { useSearchParams, useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { api } from '@/lib/api';
@@ -19,7 +19,7 @@ const CATEGORY_ICONS: Record<string, string> = {
 
 export const dynamic = 'force-dynamic';
 
-export default function ExperiencesPage() {
+function ExperiencesPageContent() {
   const searchParams = useSearchParams();
   const router = useRouter();
 
@@ -169,5 +169,14 @@ export default function ExperiencesPage() {
         </div>
       )}
     </div>
+  );
+}
+
+// useSearchParams needs a Suspense boundary above it
+export default function ExperiencesPage() {
+  return (
+    <Suspense fallback={null}>
+      <ExperiencesPageContent />
+    </Suspense>
   );
 }

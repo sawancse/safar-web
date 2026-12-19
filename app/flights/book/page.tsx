@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { Suspense, useState, useEffect } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { api } from '@/lib/api';
 import { formatPaise } from '@/lib/utils';
@@ -41,7 +41,7 @@ const EMPTY_PASSENGER: PassengerForm = {
   passportExpiry: '',
 };
 
-export default function FlightBookPage() {
+function FlightBookPageContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const offerId = searchParams.get('offerId') || '';
@@ -412,5 +412,14 @@ export default function FlightBookPage() {
         </div>
       </form>
     </div>
+  );
+}
+
+// useSearchParams needs a Suspense boundary above it
+export default function FlightBookPage() {
+  return (
+    <Suspense fallback={null}>
+      <FlightBookPageContent />
+    </Suspense>
   );
 }

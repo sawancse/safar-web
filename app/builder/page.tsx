@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { Suspense, useEffect, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import { api } from '@/lib/api';
@@ -32,7 +32,7 @@ const STATUS_BADGE: Record<string, string> = {
   COMPLETED: 'bg-gray-100 text-gray-600',
 };
 
-export default function BuilderSearchPage() {
+function BuilderSearchPageContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
 
@@ -303,5 +303,14 @@ export default function BuilderSearchPage() {
         </div>
       </div>
     </div>
+  );
+}
+
+// useSearchParams needs a Suspense boundary above it
+export default function BuilderSearchPage() {
+  return (
+    <Suspense fallback={null}>
+      <BuilderSearchPageContent />
+    </Suspense>
   );
 }

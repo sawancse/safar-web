@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState, useCallback } from 'react';
+import { Suspense, useEffect, useState, useCallback } from 'react';
 import { useSearchParams, useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { api } from '@/lib/api';
@@ -35,7 +35,7 @@ const CITIES = ['Chennai', 'Mumbai', 'Delhi', 'Bangalore', 'Hyderabad', 'Kochi',
 
 export const dynamic = 'force-dynamic';
 
-export default function MedicalPage() {
+function MedicalPageContent() {
   const searchParams = useSearchParams();
   const router = useRouter();
 
@@ -369,5 +369,14 @@ export default function MedicalPage() {
         </div>
       </div>
     </div>
+  );
+}
+
+// useSearchParams needs a Suspense boundary above it
+export default function MedicalPage() {
+  return (
+    <Suspense fallback={null}>
+      <MedicalPageContent />
+    </Suspense>
   );
 }

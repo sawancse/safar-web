@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState, useCallback } from 'react';
+import { Suspense, useEffect, useState, useCallback } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { api } from '@/lib/api';
 
@@ -104,7 +104,7 @@ function isWithin48Hours(dateStr: string): boolean {
   return now - resolved < 48 * 60 * 60 * 1000;
 }
 
-export default function MaintenancePage() {
+function MaintenancePageContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const [requests, setRequests] = useState<MaintenanceRequest[]>([]);
@@ -759,5 +759,14 @@ export default function MaintenancePage() {
         </div>
       )}
     </div>
+  );
+}
+
+// useSearchParams needs a Suspense boundary above it
+export default function MaintenancePage() {
+  return (
+    <Suspense fallback={null}>
+      <MaintenancePageContent />
+    </Suspense>
   );
 }

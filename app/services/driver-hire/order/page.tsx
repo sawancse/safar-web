@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
+import { Suspense, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import DateField from '@/components/DateField';
@@ -17,7 +17,7 @@ import {
 
 type Step = 'design' | 'summary';
 
-export default function DriverHireOrderPage() {
+function DriverHireOrderPageContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const initialMode = (searchParams.get('mode') as DriverMode | null) ?? 'local';
@@ -452,5 +452,14 @@ function Line({ label, value, muted }: { label: string; value: number; muted?: b
       <span className={muted ? '' : 'text-gray-600'}>{label}</span>
       <span className={muted ? '' : 'font-medium'}>{formatPaise(value)}</span>
     </div>
+  );
+}
+
+// useSearchParams needs a Suspense boundary above it
+export default function DriverHireOrderPage() {
+  return (
+    <Suspense fallback={null}>
+      <DriverHireOrderPageContent />
+    </Suspense>
   );
 }

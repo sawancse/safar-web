@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { Suspense, useState, useEffect } from 'react';
 import { useSearchParams, useRouter } from 'next/navigation';
 import { api } from '@/lib/api';
 import { formatPaise } from '@/lib/utils';
@@ -105,7 +105,7 @@ interface PricingItem {
   available?: boolean;
 }
 
-export default function EventBookingPage() {
+function EventBookingPageContent() {
   const searchParams = useSearchParams();
   const router = useRouter();
 
@@ -1178,5 +1178,14 @@ export default function EventBookingPage() {
         </div>
       </div>
     </div>
+  );
+}
+
+// useSearchParams needs a Suspense boundary above it
+export default function EventBookingPage() {
+  return (
+    <Suspense fallback={null}>
+      <EventBookingPageContent />
+    </Suspense>
   );
 }

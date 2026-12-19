@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { Suspense, useEffect, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { api } from '@/lib/api';
 import { formatPaise } from '@/lib/utils';
@@ -41,7 +41,7 @@ const CITIES = [
   'Kolkata', 'Ahmedabad', 'Jaipur', 'Goa', 'Lucknow', 'Kochi',
 ];
 
-export default function CooksPage() {
+function CooksPageContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const [chefs, setChefs] = useState<any[]>([]);
@@ -361,5 +361,14 @@ export default function CooksPage() {
         </div>
       </section>
     </div>
+  );
+}
+
+// useSearchParams needs a Suspense boundary above it
+export default function CooksPage() {
+  return (
+    <Suspense fallback={null}>
+      <CooksPageContent />
+    </Suspense>
   );
 }

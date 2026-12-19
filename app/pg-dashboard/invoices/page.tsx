@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { Suspense, useEffect, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import { api } from '@/lib/api';
@@ -33,7 +33,7 @@ const INVOICE_STATUS: Record<string, { label: string; color: string; bg: string 
 
 const MONTHS = ['', 'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
-export default function InvoicesPage() {
+function InvoicesPageContent() {
   const router = useRouter();
   const params = useSearchParams();
   const tenancyId = params.get('tenancyId') ?? '';
@@ -198,5 +198,14 @@ export default function InvoicesPage() {
         </div>
       </div>
     </div>
+  );
+}
+
+// useSearchParams needs a Suspense boundary above it
+export default function InvoicesPage() {
+  return (
+    <Suspense fallback={null}>
+      <InvoicesPageContent />
+    </Suspense>
   );
 }

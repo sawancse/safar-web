@@ -1,5 +1,6 @@
 'use client';
 
+import { Suspense } from 'react';
 import Link from 'next/link';
 import { useSearchParams, useRouter } from 'next/navigation';
 import { MODES, DriverMode, CAR_TYPES } from './catalog';
@@ -15,7 +16,7 @@ const FAQ = [
   { q: 'Is the advance refundable?',          a: 'Cancel within 12 hours of booking for a full refund of the 60% advance. After that, the advance is non-refundable.' },
 ];
 
-export default function DriverHireLandingPage() {
+function DriverHireLandingPageContent() {
   const search = useSearchParams();
   const router = useRouter();
   const modeKey = (search.get('mode') as DriverMode | null) ?? 'local';
@@ -188,5 +189,14 @@ export default function DriverHireLandingPage() {
         </Link>
       </div>
     </div>
+  );
+}
+
+// useSearchParams needs a Suspense boundary above it
+export default function DriverHireLandingPage() {
+  return (
+    <Suspense fallback={null}>
+      <DriverHireLandingPageContent />
+    </Suspense>
   );
 }

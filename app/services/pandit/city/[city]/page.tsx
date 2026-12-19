@@ -16,8 +16,8 @@ export function generateStaticParams() {
   return PANDIT_CITIES.map(c => ({ city: c.slug }));
 }
 
-export function generateMetadata({ params }: { params: { city: string } }): Metadata {
-  const city = findCity(params.city);
+export async function generateMetadata({ params }: { params: Promise<{ city: string }> }): Promise<Metadata> {
+  const city = findCity((await params).city);
   if (!city) return { title: 'City not found' };
   const title = `Book a Pandit in ${city.name} — Verified Pandits for Puja | BhramanKaro`;
   const description = `Book experienced, Vedic-certified pandits in ${city.name}, ${city.state} for griha pravesh, satyanarayan, wedding, festival and dosh-nivaran pujas. Samagri kit included, 11 languages. Serving ${city.localities.slice(0, 3).join(', ')} and more.`;
@@ -29,8 +29,8 @@ export function generateMetadata({ params }: { params: { city: string } }): Meta
   };
 }
 
-export default function PanditCityPage({ params }: { params: { city: string } }) {
-  const city = findCity(params.city);
+export default async function PanditCityPage({ params }: { params: Promise<{ city: string }> }) {
+  const city = findCity((await params).city);
   if (!city) notFound();
 
   const popular = POPULAR_KEYS.map(k => PUJAS.find(p => p.key === k)).filter(Boolean) as typeof PUJAS;

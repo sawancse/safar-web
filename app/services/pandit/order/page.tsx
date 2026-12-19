@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
+import { Suspense, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import DateField from '@/components/DateField';
@@ -18,7 +18,7 @@ const COUPON_DISCOUNT_PAISE = 5000;
 
 type Step = 'design' | 'summary';
 
-export default function PanditOrderPage() {
+function PanditOrderPageContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const preselectedPuja = searchParams.get('puja') ?? '';
@@ -722,5 +722,14 @@ export default function PanditOrderPage() {
         </div>
       )}
     </div>
+  );
+}
+
+// useSearchParams needs a Suspense boundary above it
+export default function PanditOrderPage() {
+  return (
+    <Suspense fallback={null}>
+      <PanditOrderPageContent />
+    </Suspense>
   );
 }

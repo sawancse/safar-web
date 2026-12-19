@@ -1,7 +1,7 @@
 'use client';
 
 import { useSearchParams, useRouter } from 'next/navigation';
-import { useEffect, useState, useCallback, useRef } from 'react';
+import { Suspense, useEffect, useState, useCallback, useRef } from 'react';
 import { api } from '@/lib/api';
 import ListingCard from '@/components/ListingCard';
 import PartnerHotels from '@/components/PartnerHotels';
@@ -211,7 +211,7 @@ function Stepper({ label, value, onChange }: {
 /* ── Main search page ──────────────────────────────────────── */
 export const dynamic = 'force-dynamic';
 
-export default function SearchPage() {
+function SearchPageContent() {
   const searchParams = useSearchParams();
   const router = useRouter();
 
@@ -1263,5 +1263,14 @@ export default function SearchPage() {
       )}
       </div>
     </div>
+  );
+}
+
+// useSearchParams needs a Suspense boundary above it
+export default function SearchPage() {
+  return (
+    <Suspense fallback={null}>
+      <SearchPageContent />
+    </Suspense>
   );
 }

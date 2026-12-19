@@ -20,13 +20,14 @@ import { notFound } from 'next/navigation';
 export const dynamic = 'force-dynamic';
 
 interface Props {
-  params: { id: string };
+  params: Promise<{ id: string }>;
 }
 
 // OG meta tags for rich social media previews
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
+  const { id } = await params;
   try {
-    const listing = await api.getListing(params.id);
+    const listing = await api.getListing(id);
     const price = formatPaise(listing.basePricePaise);
     const isPgMeta = listing.type === 'PG' || listing.type === 'COLIVING';
     const unitLabel = listing.pricingUnit === 'HOUR' ? 'hour' : (listing.pricingUnit === 'MONTH' || isPgMeta) ? 'month' : 'night';
@@ -42,7 +43,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
         title: listing.title,
         description,
         type: 'website',
-        url: `/listings/${params.id}`,
+        url: `/listings/${id}`,
         ...(imageUrl ? { images: [{ url: imageUrl, width: 1200, height: 630, alt: listing.title }] } : {}),
         siteName: 'BhramanKaro',
       },
@@ -59,16 +60,17 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 }
 
 export default async function ListingDetailPage({ params }: Props) {
+  const { id } = await params;
   // All requests only need the id, so run them together instead of one after another
   const [listing, reviews, reviewStats, roomTypes, media] = await Promise.all([
-    api.getListing(params.id).catch(() => null),
-    api.getListingReviews(params.id).catch((e) => {
+    api.getListing(id).catch(() => null),
+    api.getListingReviews(id).catch((e) => {
       console.error('[ListingPage] Failed to fetch reviews:', e.message);
       return [];
     }),
-    api.getListingReviewStats(params.id).catch(() => null),
-    api.getRoomTypes(params.id).catch(() => []),
-    api.getListingMedia(params.id).catch((e) => {
+    api.getListingReviewStats(id).catch(() => null),
+    api.getRoomTypes(id).catch(() => []),
+    api.getListingMedia(id).catch((e) => {
       console.error('[ListingPage] Failed to fetch media:', e.message);
       return [];
     }),
@@ -91,7 +93,7 @@ export default async function ListingDetailPage({ params }: Props) {
     <div>
       <ListingSearchHeader city={listing.city} state={listing.state} type={listing.type} />
       <div className="max-w-6xl mx-auto px-4 py-8">
-      <TrackView listingId={params.id} />
+      <TrackView listingId={id} />
 
       {/* Title & badges */}
       <div className="mb-4">
@@ -141,9 +143,9 @@ export default async function ListingDetailPage({ params }: Props) {
               price={formatPaise(listing.basePricePaise)}
               priceUnit={perNightLabel.replace('per ', '')}
               imageUrl={listing.primaryPhotoUrl}
-              listingId={params.id}
+              listingId={id}
             />
-            <SaveButton listingId={params.id} />
+            <SaveButton listingId={id} />
           </div>
         </div>
 
@@ -271,7 +273,7 @@ export default async function ListingDetailPage({ params }: Props) {
           <ExpandableText text={listing.description} />
 
           {/* Hosted By */}
-          <HostedBySection hostId={listing.hostId} listingId={params.id} listingTitle={listing.title} />
+          <HostedBySection hostId={listing.hostId} listingId={id} listingTitle={listing.title} />
 
           {/* Legacy room selector for HOME/ROOM types without room types */}
           {roomTypes.length === 0 && (listing.type === 'HOME' || listing.type === 'ROOM') && (

@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { Suspense, useState, useEffect } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { api } from '@/lib/api';
 import CityAutocomplete from '@/components/CityAutocomplete';
@@ -120,7 +120,7 @@ function createEmptyUnit(kind: 'UNIT' | 'PLOT' = 'UNIT'): UnitTypeForm {
   };
 }
 
-export default function BuilderNewProjectPage() {
+function BuilderNewProjectPageContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const editId = searchParams.get('edit');
@@ -1400,5 +1400,14 @@ export default function BuilderNewProjectPage() {
         </div>
       </div>
     </div>
+  );
+}
+
+// useSearchParams needs a Suspense boundary above it
+export default function BuilderNewProjectPage() {
+  return (
+    <Suspense fallback={null}>
+      <BuilderNewProjectPageContent />
+    </Suspense>
   );
 }

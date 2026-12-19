@@ -1,12 +1,12 @@
 'use client';
 
 import { useParams, useRouter, useSearchParams } from 'next/navigation';
-import { useEffect, useState } from 'react';
+import { Suspense, useEffect, useState } from 'react';
 import OnboardingWizard from '@/components/vendor/OnboardingWizard';
 import { WIZARD_CONFIGS } from '@/lib/vendor-wizard-config';
 import { api } from '@/lib/api';
 
-export default function VendorOnboardPage() {
+function VendorOnboardPageContent() {
   const params = useParams<{ type: string }>();
   const search = useSearchParams();
   const router = useRouter();
@@ -131,5 +131,14 @@ export default function VendorOnboardPage() {
       )}
       <OnboardingWizard config={config} />
     </>
+  );
+}
+
+// useSearchParams needs a Suspense boundary above it
+export default function VendorOnboardPage() {
+  return (
+    <Suspense fallback={null}>
+      <VendorOnboardPageContent />
+    </Suspense>
   );
 }

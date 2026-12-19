@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState, useRef } from 'react';
+import { Suspense, useEffect, useState, useRef } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import { api } from '@/lib/api';
@@ -66,7 +66,7 @@ type HostTab = 'listings' | 'bookings' | 'calendar' | 'roomTypes' | 'pricing' | 
 
 const VALID_TABS: HostTab[] = ['listings', 'bookings', 'calendar', 'roomTypes', 'pricing', 'packages', 'reviews', 'messages', 'kyc', 'earnings', 'invoices', 'analytics', 'transactions', 'occupancy', 'roomBoard', 'tickets', 'settlement', 'payouts', 'sales', 'builder', 'experiences', 'coupons'];
 
-export default function HostPage() {
+function HostPageContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const urlTab = searchParams.get('tab') as HostTab | null;
@@ -1321,5 +1321,14 @@ export default function HostPage() {
 
       </>)}
     </div>
+  );
+}
+
+// useSearchParams needs a Suspense boundary above it
+export default function HostPage() {
+  return (
+    <Suspense fallback={null}>
+      <HostPageContent />
+    </Suspense>
   );
 }

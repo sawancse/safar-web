@@ -82,7 +82,7 @@ export default function CityAutocomplete({
   const [open, setOpen] = useState(false);
   const [apiSuggestions, setApiSuggestions] = useState<string[]>([]);
   const ref = useRef<HTMLDivElement>(null);
-  const debounceRef = useRef<NodeJS.Timeout>();
+  const debounceRef = useRef<NodeJS.Timeout | undefined>(undefined);
 
   useEffect(() => {
     function handleClick(e: MouseEvent) {

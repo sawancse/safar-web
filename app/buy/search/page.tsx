@@ -1,7 +1,7 @@
 'use client';
 
 import { useSearchParams, useRouter } from 'next/navigation';
-import { useEffect, useState, useCallback } from 'react';
+import { Suspense, useEffect, useState, useCallback } from 'react';
 import Link from 'next/link';
 import { api } from '@/lib/api';
 
@@ -185,7 +185,7 @@ function CheckboxGroup({
   );
 }
 
-export default function BuySearchPage() {
+function BuySearchPageContent() {
   const searchParams = useSearchParams();
   const router = useRouter();
 
@@ -688,5 +688,14 @@ export default function BuySearchPage() {
         </main>
       </div>
     </div>
+  );
+}
+
+// useSearchParams needs a Suspense boundary above it
+export default function BuySearchPage() {
+  return (
+    <Suspense fallback={null}>
+      <BuySearchPageContent />
+    </Suspense>
   );
 }

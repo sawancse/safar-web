@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
+import { Suspense, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import DateField from '@/components/DateField';
@@ -18,7 +18,7 @@ const COUPON_DISCOUNT_PAISE = 5000;       // ₹50
 
 type Step = 'design' | 'summary';
 
-export default function DecorOrderPage() {
+function DecorOrderPageContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const preselectedDecor = searchParams.get('decor') ?? '';
@@ -498,5 +498,14 @@ export default function DecorOrderPage() {
         </div>
       )}
     </div>
+  );
+}
+
+// useSearchParams needs a Suspense boundary above it
+export default function DecorOrderPage() {
+  return (
+    <Suspense fallback={null}>
+      <DecorOrderPageContent />
+    </Suspense>
   );
 }

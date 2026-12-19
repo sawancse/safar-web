@@ -1,5 +1,6 @@
 'use client';
 
+import { Suspense } from 'react';
 import Link from 'next/link';
 import { useSearchParams, useRouter } from 'next/navigation';
 import { ROLES, StaffRole } from './catalog';
@@ -22,7 +23,7 @@ const FAQ = [
   { q: 'Is the advance refundable?',                  a: '60% advance locks in your staff. Cancellations up to 12 hours after booking are fully refundable. After that the advance is non-refundable.' },
 ];
 
-export default function StaffHireLandingPage() {
+function StaffHireLandingPageContent() {
   const search = useSearchParams();
   const router = useRouter();
   const roleKey = (search.get('role') as StaffRole | null) ?? 'waiter';
@@ -229,5 +230,14 @@ export default function StaffHireLandingPage() {
         </Link>
       </div>
     </div>
+  );
+}
+
+// useSearchParams needs a Suspense boundary above it
+export default function StaffHireLandingPage() {
+  return (
+    <Suspense fallback={null}>
+      <StaffHireLandingPageContent />
+    </Suspense>
   );
 }

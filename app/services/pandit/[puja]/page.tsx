@@ -13,8 +13,8 @@ function findPuja(key: string): PujaService | undefined {
   return PUJAS.find(p => p.key === key);
 }
 
-export function generateMetadata({ params }: { params: { puja: string } }): Metadata {
-  const puja = findPuja(params.puja);
+export async function generateMetadata({ params }: { params: Promise<{ puja: string }> }): Promise<Metadata> {
+  const puja = findPuja((await params).puja);
   if (!puja) return { title: 'Puja not found' };
   const title = `${puja.label} — Book a Verified Pandit | BhramanKaro`;
   const description = `Book ${puja.label} online from ${INR(puja.pricePaise)}. Samagri kit included, Vedic-certified pandit, 11 languages. ${puja.inclusions.slice(0, 3).join(', ')}.`;
@@ -37,8 +37,8 @@ function faqFor(puja: PujaService) {
   ];
 }
 
-export default function PujaDetailPage({ params }: { params: { puja: string } }) {
-  const puja = findPuja(params.puja);
+export default async function PujaDetailPage({ params }: { params: Promise<{ puja: string }> }) {
+  const puja = findPuja((await params).puja);
   if (!puja) notFound();
 
   const occasion = OCCASIONS.find(o => o.key === puja.tags[0]);

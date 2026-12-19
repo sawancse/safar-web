@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect, useRef, useCallback } from 'react';
+import { Suspense, useState, useEffect, useRef, useCallback } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { api } from '@/lib/api';
 import { generateDeviceFingerprint, getDeviceName } from '@/lib/device-fingerprint';
@@ -142,7 +142,7 @@ async function saveAuthAndRedirect(auth: any, redirect: string | null) {
 
 export const dynamic = 'force-dynamic';
 
-export default function AuthPage() {
+function AuthPageContent() {
   const searchParams = useSearchParams();
   // A page that sent the user here (?redirect= from the middleware, ?next= from vendor pages) wins;
   // otherwise saveAuthAndRedirect picks their home: vendor dashboard, host dashboard or the home page.
@@ -1699,5 +1699,14 @@ export default function AuthPage() {
         </p>
       </div>
     </div>
+  );
+}
+
+// useSearchParams needs a Suspense boundary above it
+export default function AuthPage() {
+  return (
+    <Suspense fallback={null}>
+      <AuthPageContent />
+    </Suspense>
   );
 }

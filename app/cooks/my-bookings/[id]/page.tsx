@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState, useRef, useCallback } from 'react';
+import { Suspense, useEffect, useState, useRef, useCallback } from 'react';
 import { useParams, useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import { api } from '@/lib/api';
@@ -49,7 +49,7 @@ function formatTime(iso: string) {
   return new Date(iso).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' });
 }
 
-export default function ChefBookingDetailPage() {
+function ChefBookingDetailPageContent() {
   const params = useParams();
   const router = useRouter();
   const search = useSearchParams();
@@ -1695,3 +1695,11 @@ function VendorChip({ bookingId, token }: { bookingId: string; token: string }) 
   );
 }
 
+// useSearchParams needs a Suspense boundary above it
+export default function ChefBookingDetailPage() {
+  return (
+    <Suspense fallback={null}>
+      <ChefBookingDetailPageContent />
+    </Suspense>
+  );
+}

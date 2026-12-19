@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState, useCallback } from 'react';
+import { Suspense, useEffect, useState, useCallback } from 'react';
 import { useSearchParams, useRouter } from 'next/navigation';
 import { api } from '@/lib/api';
 import type { NomadPost, NomadComment, NomadPostCategory } from '@/types';
@@ -17,7 +17,7 @@ const CATEGORY_STYLE: Record<string, { bg: string; text: string; icon: string }>
 
 export const dynamic = 'force-dynamic';
 
-export default function NomadPage() {
+function NomadPageContent() {
   const searchParams = useSearchParams();
   const router = useRouter();
 
@@ -346,5 +346,14 @@ export default function NomadPage() {
         </div>
       )}
     </div>
+  );
+}
+
+// useSearchParams needs a Suspense boundary above it
+export default function NomadPage() {
+  return (
+    <Suspense fallback={null}>
+      <NomadPageContent />
+    </Suspense>
   );
 }

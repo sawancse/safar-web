@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect, useRef, useCallback } from 'react';
+import { Suspense, useState, useEffect, useRef, useCallback } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import { api } from '@/lib/api';
@@ -228,7 +228,7 @@ interface AutocompleteSuggestion {
 }
 
 /* ── Component ── */
-export default function BuyPage() {
+function BuyPageContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
 
@@ -1176,5 +1176,14 @@ export default function BuyPage() {
         </div>
       </section>
     </div>
+  );
+}
+
+// useSearchParams needs a Suspense boundary above it
+export default function BuyPage() {
+  return (
+    <Suspense fallback={null}>
+      <BuyPageContent />
+    </Suspense>
   );
 }

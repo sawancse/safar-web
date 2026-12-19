@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState, useMemo } from 'react';
+import { Suspense, useEffect, useState, useMemo } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import { api } from '@/lib/api';
@@ -76,7 +76,7 @@ function offerDestinationCode(o: FlightOffer, fallback: string): string {
   return o.segments?.[o.segments.length - 1]?.destinationCode || fallback;
 }
 
-export default function FlightResultsPage() {
+function FlightResultsPageContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const origin = searchParams.get('origin') || '';
@@ -404,5 +404,14 @@ export default function FlightResultsPage() {
         </main>
       </div>
     </div>
+  );
+}
+
+// useSearchParams needs a Suspense boundary above it
+export default function FlightResultsPage() {
+  return (
+    <Suspense fallback={null}>
+      <FlightResultsPageContent />
+    </Suspense>
   );
 }

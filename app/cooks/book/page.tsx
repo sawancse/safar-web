@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { Suspense, useEffect, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { api } from '@/lib/api';
 import { formatPaise } from '@/lib/utils';
@@ -72,7 +72,7 @@ function ChipPicker({ title, options, selected, onChange, hint }: {
   );
 }
 
-export default function BookCookPage() {
+function BookCookPageContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const chefId = searchParams.get('chefId') || '';
@@ -547,5 +547,14 @@ export default function BookCookPage() {
         </button>
       </form>
     </div>
+  );
+}
+
+// useSearchParams needs a Suspense boundary above it
+export default function BookCookPage() {
+  return (
+    <Suspense fallback={null}>
+      <BookCookPageContent />
+    </Suspense>
   );
 }

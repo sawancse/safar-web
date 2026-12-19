@@ -23,7 +23,8 @@ function origin(req: NextRequest): string {
   return `${proto}://${host}`;
 }
 
-export async function GET(req: NextRequest, { params }: { params: { kind: string; key: string } }) {
+export async function GET(req: NextRequest, ctx: { params: Promise<{ kind: string; key: string }> }) {
+  const params = await ctx.params;
   const kind = (params.kind || '').toLowerCase();
   const key = params.key || '';
   const base = origin(req);

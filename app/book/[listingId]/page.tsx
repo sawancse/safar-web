@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { Suspense, useEffect, useRef, useState } from 'react';
 import { useParams, useSearchParams, useRouter } from 'next/navigation';
 import { api } from '@/lib/api';
 import RazorpayButton from '@/components/RazorpayButton';
@@ -17,7 +17,7 @@ function fmtDate(iso: string) {
   return new Date(iso).toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' });
 }
 
-export default function BookPage() {
+function BookPageContent() {
   const { listingId } = useParams<{ listingId: string }>();
   const searchParams = useSearchParams();
   const router = useRouter();
@@ -1369,5 +1369,14 @@ export default function BookPage() {
         </div>
       </div>
     </div>
+  );
+}
+
+// useSearchParams needs a Suspense boundary above it
+export default function BookPage() {
+  return (
+    <Suspense fallback={null}>
+      <BookPageContent />
+    </Suspense>
   );
 }
