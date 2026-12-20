@@ -14,14 +14,6 @@ const CATEGORIES = [
   ['cook', 'Cook or caterer'], ['photo', 'Photographer'], ['rental', 'Appliance or event rental'], ['other', 'Something else'],
 ];
 
-// BhramanKaro's WhatsApp Business app number, answered by a person.
-const WHATSAPP_NUMBER = '916360639012';
-const chatUrl = (name: string, category: string) => {
-  const type = CATEGORIES.find(([c]) => c === category && c !== 'other')?.[1];
-  const text = `Hi BhramanKaro, this is ${name.trim()}${type ? ` (${type})` : ''}. I just signed up for WhatsApp updates.`;
-  return `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(text)}`;
-};
-
 // Where each type signs up; anything else goes to the page that lists every type.
 const LIST_AT: Record<string, string> = {
   pg: '/host/new', stay: '/host/new', venue: '/vendor/onboard/venue', tent: '/vendor/onboard/tent-house',
@@ -83,16 +75,10 @@ export default function WhatsAppOptInForm({ initialStop, initialCategory, source
             : 'We won\u2019t send WhatsApp updates to this number. Messages about a booking you make may still be sent.'}
         </p>
         {done === 'in' && (
-          <div className="mt-5 flex flex-col sm:flex-row gap-3 text-center">
-          <a href={chatUrl(name, category)} target="_blank" rel="noopener noreferrer"
-            className="bg-[#128C4A] text-white font-semibold px-5 py-2.5 rounded-lg hover:bg-[#0e6f3b]">
-            Message us on WhatsApp
-          </a>
           <Link href={LIST_AT[category] ?? '/become-a-partner'}
-            className="bg-[#003B95] text-white font-semibold px-5 py-2.5 rounded-lg hover:bg-[#002d73]">
+            className="mt-5 inline-block bg-[#003B95] text-white font-semibold px-5 py-2.5 rounded-lg hover:bg-[#002d73]">
             List your business now
           </Link>
-          </div>
         )}
       </div>
     );
