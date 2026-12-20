@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { api } from '@/lib/api';
 import { Stars } from '@/components/reviews/Stars';
+import { rupees } from '@/lib/venue';
 
 const TYPE_EMOJI: Record<string, string> = {
   CAKE_DESIGNER: '🎂', SINGER: '🎤', PANDIT: '🪔', DECORATOR: '🌸',
@@ -15,6 +16,7 @@ type Props = {
   heading?: string;
   sub?: string;
   accentText?: string;           // tailwind text-color class to match the page theme
+  showPrices?: boolean;          // show "Packages from ₹…" (one extra request per vendor)
 };
 
 // Live VERIFIED service-listing vendors for a vertical, linking to their storefront.
@@ -24,6 +26,7 @@ export default function LocalVendors({
   heading = 'Vendors near you',
   sub = 'Browse verified local partners on BhramanKaro.',
   accentText = 'text-rose-600',
+  showPrices = false,
 }: Props) {
   const [vendors, setVendors] = useState<any[]>([]);
 
@@ -32,6 +35,17 @@ export default function LocalVendors({
       .then((v: any) => setVendors(Array.isArray(v) ? v : []))
       .catch(() => setVendors([]));
   }, [serviceType]);
+
+  const [fromPaise, setFromPaise] = useState<Record<string, number>>({});
+  useEffect(() => {
+    if (!showPrices) return;
+    let cancelled = false;
+    vendors.forEach(v => api.getServiceListingItems(v.id).then(items => {
+      const prices = (items || []).filter((i: any) => i.status === 'ACTIVE').map((i: any) => i.basePricePaise);
+      if (!cancelled && prices.length) setFromPaise(m => ({ ...m, [v.id]: Math.min(...prices) }));
+    }).catch(() => { /* card just shows no price */ }));
+    return () => { cancelled = true; };
+  }, [vendors, showPrices]);
 
   if (vendors.length === 0) return null;
 
@@ -64,6 +78,9 @@ export default function LocalVendors({
                 )}
               </div>
               {v.tagline && <p className="text-xs text-gray-500 mt-0.5 truncate">{v.tagline}</p>}
+              {fromPaise[v.id] != null && (
+                <p className="mt-2 text-sm text-gray-600">Packages from <span className="font-bold text-gray-900">{rupees(fromPaise[v.id])}</span></p>
+              )}
               <div className="mt-2 flex items-center gap-3 text-[11px] text-gray-500">
                 {!serviceType && v.serviceType && <span>{TYPE_EMOJI[v.serviceType] ?? '🏷️'}</span>}
                 {v.homeCity && <span>📍 {v.homeCity}</span>}

@@ -5,6 +5,7 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { formatPaise } from '@/lib/utils';
 import GuestPicker from '@/components/GuestPicker';
 import DateField from '@/components/DateField';
+import { nextDay, ruleAdjustment, useStayPrices } from '@/lib/stay-prices';
 import type { Listing, RoomType } from '@/types';
 import type { RoomSelection } from '@/components/RoomTypeSelector';
 
@@ -89,6 +90,9 @@ export default function BookingPanel({ listing, selectedRoomType, roomSelections
   const unitLabel = isMonthly ? 'month' : isHourly ? 'hour' : 'night';
   const unitLabelPlural = isMonthly ? 'months' : isHourly ? 'hours' : 'nights';
 
+  const stayPrices = useStayPrices(listing.id,
+    isCommercial ? bookingDate : checkIn, isCommercial ? nextDay(bookingDate) : checkOut, !isMonthly);
+
   // Use multi-room selection total, single room type price, or listing price
   const hasMultiRoomSelection = roomSelections.length > 0;
   const effectiveRooms = hasMultiRoomSelection
@@ -166,8 +170,13 @@ export default function BookingPanel({ listing, selectedRoomType, roomSelections
     discountPercent = listing.weeklyDiscountPercent;
     discountLabel = 'Weekly discount';
   }
-  const discountAmount = Math.round(basePaise * discountPercent / 100);
-  const discountedBase = basePaise - discountAmount;
+  // Host pricing rules (seasonal, weekend, …), same numbers the server charges.
+  const ruleAdjustPaise = isMonthly ? 0 : (isHourly ? hours : 1) * (hasMultiRoomSelection
+    ? roomSelections.reduce((sum, s) => sum + ruleAdjustment(stayPrices, s.roomTypeId) * s.count, 0)
+    : ruleAdjustment(stayPrices, selectedRoomType?.id) * rooms);
+  const ruledBasePaise = basePaise + ruleAdjustPaise;
+  const discountAmount = Math.round(ruledBasePaise * discountPercent / 100);
+  const discountedBase = ruledBasePaise - discountAmount;
 
   // GST: Only for commercial properties. Residential rent is GST-exempt in India.
   const gstPaise = isCommercial && !isMonthly ? Math.round(discountedBase * 0.18) : 0;
@@ -583,6 +592,13 @@ export default function BookingPanel({ listing, selectedRoomType, roomSelections
             <div className="flex justify-between text-xs text-gray-400">
               <span>+ {pgRemainingDays} days prorated</span>
               <span>{formatPaise(pgProratedPaise)}</span>
+            </div>
+          )}
+
+          {ruleAdjustPaise !== 0 && (
+            <div className={`flex justify-between ${ruleAdjustPaise < 0 ? 'text-green-600' : 'text-gray-600'}`}>
+              <span>{ruleAdjustPaise < 0 ? 'Special offer for your dates' : 'Seasonal / weekend rate for your dates'}</span>
+              <span>{ruleAdjustPaise < 0 ? '-' : '+'}{formatPaise(Math.abs(ruleAdjustPaise))}</span>
             </div>
           )}
 

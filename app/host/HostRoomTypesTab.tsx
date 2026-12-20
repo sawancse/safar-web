@@ -5,6 +5,9 @@ import { api } from '@/lib/api';
 import { formatPaise } from '@/lib/utils';
 import type { Listing, RoomType } from '@/types';
 import HostInclusionsPanel from './HostInclusionsPanel';
+import PhotoPicker from '@/components/PhotoPicker';
+
+const MAX_ROOM_PHOTOS = 10;
 
 const BED_TYPES = ['Double', 'Twin', 'King', 'Queen', 'Single', 'Sofa', 'Bunk'];
 const COMMON_AMENITIES = ['WiFi', 'AC', 'TV', 'Mini-bar', 'Balcony', 'Safe', 'Hair Dryer', 'Coffee Maker'];
@@ -54,8 +57,7 @@ interface RoomTypeFormData {
   roomVariant: string;
   securityDepositRupees: string;
   depositType: string;
-  primaryPhotoUrl: string;
-  photoUrls: string[];
+  photos: string[]; // first one is the cover
 }
 
 const EMPTY_FORM: RoomTypeFormData = {
@@ -73,8 +75,7 @@ const EMPTY_FORM: RoomTypeFormData = {
   roomVariant: '',
   securityDepositRupees: '',
   depositType: 'REFUNDABLE',
-  primaryPhotoUrl: '',
-  photoUrls: [],
+  photos: [],
 };
 
 export default function HostRoomTypesTab({ token, listings }: Props) {
@@ -92,6 +93,7 @@ export default function HostRoomTypesTab({ token, listings }: Props) {
   const [form, setForm] = useState<RoomTypeFormData>(EMPTY_FORM);
   const [saving, setSaving] = useState(false);
   const [formError, setFormError] = useState('');
+  const [uploading, setUploading] = useState(false);
 
   // Delete confirmation
   const [deletingId, setDeletingId] = useState<string | null>(null);
@@ -151,8 +153,7 @@ export default function HostRoomTypesTab({ token, listings }: Props) {
       roomVariant: rt.roomVariant || '',
       securityDepositRupees: rt.securityDepositPaise ? String(rt.securityDepositPaise / 100) : '',
       depositType: rt.depositType || 'REFUNDABLE',
-      primaryPhotoUrl: rt.primaryPhotoUrl || '',
-      photoUrls: rt.photoUrls || [],
+      photos: Array.from(new Set([rt.primaryPhotoUrl, ...(rt.photoUrls || [])].filter((u): u is string => !!u))),
     });
     setFormError('');
     setShowModal(true);
@@ -198,8 +199,9 @@ export default function HostRoomTypesTab({ token, listings }: Props) {
         roomVariant: form.roomVariant || null,
         securityDepositPaise: form.securityDepositRupees ? Math.round(Number(form.securityDepositRupees) * 100) : null,
         depositType: form.depositType || null,
-        primaryPhotoUrl: form.primaryPhotoUrl || null,
-        photoUrls: form.photoUrls.length > 0 ? form.photoUrls : null,
+        // Empty values (not null) so that removing every photo is saved too.
+        primaryPhotoUrl: form.photos[0] ?? '',
+        photoUrls: form.photos.slice(1),
       };
 
       if (editingId) {
@@ -651,36 +653,17 @@ export default function HostRoomTypesTab({ token, listings }: Props) {
 
                 {/* Room Photos */}
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">Room Photos</label>
-                  {/* Primary photo */}
-                  <div className="mb-3">
-                    <label className="text-xs text-gray-500 block mb-1">Cover photo URL</label>
-                    <input
-                      className="w-full border rounded-lg px-3 py-2 text-sm outline-none focus:border-orange-400"
-                      placeholder="https://cdn.example.com/room-cover.jpg"
-                      value={form.primaryPhotoUrl}
-                      onChange={(e) => setForm({ ...form, primaryPhotoUrl: e.target.value })}
-                    />
-                    {form.primaryPhotoUrl && (
-                      <img src={form.primaryPhotoUrl} alt="Cover" className="mt-2 w-full h-32 object-cover rounded-lg border" />
-                    )}
-                  </div>
-                  {/* Gallery photos */}
-                  <label className="text-xs text-gray-500 block mb-1">Gallery photo URLs (one per line, max 10)</label>
-                  <textarea
-                    className="w-full border rounded-lg px-3 py-2 text-sm outline-none focus:border-orange-400"
-                    rows={3}
-                    placeholder={"https://cdn.example.com/room-1.jpg\nhttps://cdn.example.com/room-2.jpg"}
-                    value={form.photoUrls.join('\n')}
-                    onChange={(e) => setForm({ ...form, photoUrls: e.target.value.split('\n').map(u => u.trim()).filter(Boolean) })}
+                  <label className="block text-sm font-medium text-gray-700 mb-2">
+                    Room Photos <span className="font-normal text-gray-500">({form.photos.length}/{MAX_ROOM_PHOTOS} · first photo is the cover)</span>
+                  </label>
+                  <PhotoPicker
+                    photos={form.photos}
+                    max={MAX_ROOM_PHOTOS}
+                    folder="room-photos"
+                    onChange={(photos) => setForm((prev) => ({ ...prev, photos }))}
+                    onAppend={(urls) => setForm((prev) => ({ ...prev, photos: [...prev.photos, ...urls].slice(0, MAX_ROOM_PHOTOS) }))}
+                    onBusy={setUploading}
                   />
-                  {form.photoUrls.length > 0 && (
-                    <div className="flex gap-2 mt-2 overflow-x-auto">
-                      {form.photoUrls.filter(Boolean).map((url, i) => (
-                        <img key={i} src={url} alt={`Photo ${i + 1}`} className="w-20 h-16 object-cover rounded-lg border shrink-0" />
-                      ))}
-                    </div>
-                  )}
                 </div>
 
                 {/* Actions */}
@@ -694,10 +677,10 @@ export default function HostRoomTypesTab({ token, listings }: Props) {
                   </button>
                   <button
                     type="submit"
-                    disabled={saving}
+                    disabled={saving || uploading}
                     className="flex-1 bg-orange-500 hover:bg-orange-600 text-white font-semibold px-4 py-2.5 rounded-xl text-sm transition disabled:opacity-50"
                   >
-                    {saving ? 'Saving...' : editingId ? 'Update' : 'Create'}
+                    {uploading ? 'Uploading photos…' : saving ? 'Saving...' : editingId ? 'Update' : 'Create'}
                   </button>
                 </div>
               </form>

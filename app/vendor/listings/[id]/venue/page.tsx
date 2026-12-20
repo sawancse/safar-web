@@ -8,6 +8,7 @@ import { SESSIONS, VenuePricing, VenueSession, estimateVenue, rupees } from '@/l
 
 // Form state keeps rupees / counts as strings; converted on save.
 type PkgForm = { id: string; name: string; type: 'VEG' | 'NON_VEG'; plate: string; includes: string };
+type ExtraForm = { id: string; name: string; price: string; includes: string };
 type SpaceForm = { name: string; kind: string; seated: string; floating: string };
 
 const input = 'mt-1 w-full rounded-lg border border-gray-300 px-3 py-2 text-sm';
@@ -22,6 +23,8 @@ const SPACE_KINDS = [
   { value: 'POOLSIDE', label: 'Poolside' },
   { value: 'TERRACE', label: 'Terrace' },
 ];
+
+const EXTRA_IDEAS = ['Tent / shamiana', 'Stage & mandap', 'Flower decoration', 'Lighting', 'DJ & sound', 'Generator'];
 
 const STARTER_PACKAGES: PkgForm[] = [
   { id: 'veg-std', name: 'Standard Veg', type: 'VEG', plate: '800', includes: 'Welcome drink, 2 starters, 4 main course, 2 desserts' },
@@ -46,6 +49,7 @@ export default function VenuePricingPage() {
   const [packages, setPackages] = useState<PkgForm[]>(STARTER_PACKAGES);
   const [cateringOptional, setCateringOptional] = useState(false);
   const [spaces, setSpaces] = useState<SpaceForm[]>([{ name: 'Main hall', kind: 'INDOOR', seated: '300', floating: '500' }]);
+  const [extras, setExtras] = useState<ExtraForm[]>([]);
   const [notes, setNotes] = useState('');
   const [photos, setPhotos] = useState<string[]>([]);
 
@@ -63,6 +67,7 @@ export default function VenuePricingPage() {
     setPackages(p.packages.map(x => ({ id: x.id, name: x.name, type: x.type, plate: toRs(x.perPlatePaise), includes: x.includes ?? '' })));
     setCateringOptional(!!p.cateringOptional);
     setSpaces(p.spaces.map(s => ({ name: s.name, kind: s.kind, seated: String(s.seated), floating: String(s.floating) })));
+    setExtras((p.extras ?? []).map(x => ({ id: x.id, name: x.name, price: toRs(x.pricePaise), includes: x.includes ?? '' })));
     setNotes(p.notes ?? '');
   }
 
@@ -94,6 +99,7 @@ export default function VenuePricingPage() {
       packages: packages.map(p => ({ id: p.id, name: p.name.trim(), type: p.type, perPlatePaise: toPaise(p.plate), ...(p.includes.trim() ? { includes: p.includes.trim() } : {}) })),
       cateringOptional,
       spaces: spaces.filter(s => s.name.trim()).map(s => ({ name: s.name.trim(), kind: s.kind, seated: Number(s.seated) || 0, floating: Number(s.floating) || 0 })),
+      extras: extras.filter(x => x.name.trim() || x.price).map(x => ({ id: x.id, name: x.name.trim(), pricePaise: toPaise(x.price), ...(x.includes.trim() ? { includes: x.includes.trim() } : {}) })),
       ...(notes.trim() ? { notes: notes.trim() } : {}),
     };
   }
@@ -272,6 +278,47 @@ export default function VenuePricingPage() {
               disabled={packages.length === 0} onChange={e => setCateringOptional(e.target.checked)} />
             <span>Customers can book the venue without your catering (venue rental only)</span>
           </label>
+        </section>
+
+        {/* Extras */}
+        <section className="bg-white border border-gray-200 rounded-2xl p-5 mb-5">
+          <h2 className="font-semibold text-gray-900">Tent, decoration &amp; other extras</h2>
+          <p className="text-xs text-gray-500 mb-3">One price per event, on top of food and rental. Customers tick what they want and see the cost right away.</p>
+          <div className="space-y-3">
+            {extras.map((x, i) => (
+              <div key={x.id} className="border border-gray-200 rounded-xl p-3">
+                <div className="grid grid-cols-1 sm:grid-cols-[1fr_10rem_auto] gap-2 items-end">
+                  <label className="block">
+                    <span className="text-xs font-medium text-gray-600">Name</span>
+                    <input value={x.name} maxLength={60} placeholder="Waterproof tent 40×60 ft"
+                      onChange={e => setExtras(v => v.map((y, j) => j === i ? { ...y, name: e.target.value } : y))} className={input} />
+                  </label>
+                  <label className="block">
+                    <span className="text-xs font-medium text-gray-600">₹ per event</span>
+                    <input value={x.price} inputMode="numeric" placeholder="50000"
+                      onChange={e => setExtras(v => v.map((y, j) => j === i ? { ...y, price: digits(e.target.value) } : y))} className={input} />
+                  </label>
+                  <button type="button" onClick={() => setExtras(v => v.filter((_, j) => j !== i))}
+                    className="text-xs text-red-600 hover:underline pb-2.5">Remove</button>
+                </div>
+                <label className="block mt-2">
+                  <span className="text-xs font-medium text-gray-600">What&apos;s included (optional)</span>
+                  <input value={x.includes} maxLength={400} placeholder="Side walls, carpet, 200 chairs, setup and removal"
+                    onChange={e => setExtras(v => v.map((y, j) => j === i ? { ...y, includes: e.target.value } : y))} className={input} />
+                </label>
+              </div>
+            ))}
+          </div>
+          {extras.length < 12 && (
+            <div className="flex flex-wrap gap-2 mt-3">
+              {EXTRA_IDEAS.filter(n => !extras.some(x => x.name === n)).map(n => (
+                <button key={n} type="button" onClick={() => setExtras(v => [...v, { id: newId(), name: n, price: '', includes: '' }])}
+                  className="text-xs font-medium border border-gray-300 rounded-full px-3 py-1.5 text-gray-700 hover:border-orange-400">+ {n}</button>
+              ))}
+              <button type="button" onClick={() => setExtras(v => [...v, { id: newId(), name: '', price: '', includes: '' }])}
+                className="text-xs font-semibold text-orange-600 px-2 py-1.5 hover:underline">+ Something else</button>
+            </div>
+          )}
         </section>
 
         {/* Spaces */}

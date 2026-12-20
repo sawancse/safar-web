@@ -7,6 +7,7 @@ import RazorpayButton from '@/components/RazorpayButton';
 import { formatPaise } from '@/lib/utils';
 import type { Listing, Booking, RoomType, RoomTypeInclusion } from '@/types';
 import RoomTypeSelector, { type RoomSelection } from '@/components/RoomTypeSelector';
+import { nextDay, ruleAdjustment, useStayPrices } from '@/lib/stay-prices';
 import GuestListForm, { type GuestInfo } from '@/components/GuestListForm';
 import DateField from '@/components/DateField';
 import PhoneInput from '@/components/PhoneInput';
@@ -285,6 +286,9 @@ function BookPageContent() {
   // Deposit = room_deposit × count
   // Total occupants = sum of all sel.c = adults (enforced by validation)
 
+  // Host pricing rules (seasonal, weekend, …), same numbers the server charges. Not for monthly rent.
+  const stayPrices = useStayPrices(listing ? listingId : undefined, checkIn, isHourly ? nextDay(checkIn) : checkOut, !isMonthly);
+
   // Calculate rent subtotal
   let roomSubtotalPaise = 0;
   if (hasMultiRoom) {
@@ -308,6 +312,11 @@ function BookPageContent() {
       roomSubtotalPaise = baseRate * nights * rooms;
     }
   }
+
+  const ruleAdjustPaise = isMonthly ? 0 : (isHourly ? hours : 1) * (hasMultiRoom
+    ? selectedRoomSelections.reduce((sum, sel) => sum + ruleAdjustment(stayPrices, sel.id) * sel.c, 0)
+    : ruleAdjustment(stayPrices, selectedRoomType?.id) * rooms);
+  const ruledSubtotalPaise = roomSubtotalPaise + ruleAdjustPaise;
 
   // Security deposit: per-bed for each room type × count
   const listingDeposit = listing?.securityDepositPaise ?? 0;
@@ -336,8 +345,8 @@ function BookPageContent() {
     ? (nights >= 28 ? (listing?.monthlyDiscountPercent || listing?.weeklyDiscountPercent || 0)
       : nights >= 7 ? (listing?.weeklyDiscountPercent || 0) : 0)
     : 0;
-  const longStayDiscountPaise = Math.round(roomSubtotalPaise * longStayPct / 100);
-  const discountedSubtotalPaise = roomSubtotalPaise - longStayDiscountPaise;
+  const longStayDiscountPaise = Math.round(ruledSubtotalPaise * longStayPct / 100);
+  const discountedSubtotalPaise = ruledSubtotalPaise - longStayDiscountPaise;
   // Coupon discount (server-validated) deducts from the base before GST, like the backend.
   const couponDiscountPaise = appliedCoupon?.discountPaise ?? 0;
   const couponedBasePaise = Math.max(0, discountedSubtotalPaise - couponDiscountPaise);
@@ -1228,6 +1237,12 @@ function BookPageContent() {
                     <div className="flex justify-between text-gray-700 font-medium border-t border-dashed pt-1">
                       <span>Rent subtotal ({totalBedsSelected} bed{totalBedsSelected > 1 ? 's' : ''})</span>
                       <span>{formatPaise(roomSubtotalPaise)}</span>
+                    </div>
+                  )}
+                  {ruleAdjustPaise !== 0 && (
+                    <div className={`flex justify-between ${ruleAdjustPaise < 0 ? 'text-green-600' : 'text-gray-600'}`}>
+                      <span>{ruleAdjustPaise < 0 ? 'Special offer for your dates' : 'Seasonal / weekend rate for your dates'}</span>
+                      <span>{ruleAdjustPaise < 0 ? '-' : '+'}{formatPaise(Math.abs(ruleAdjustPaise))}</span>
                     </div>
                   )}
                   {longStayDiscountPaise > 0 && (

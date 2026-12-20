@@ -4,7 +4,7 @@ import { useEffect, useState, useCallback } from 'react';
 import { api } from '@/lib/api';
 import { formatPaise } from '@/lib/utils';
 import DateField from '@/components/DateField';
-import type { Listing, PricingRule, PricingRuleType, PriceAdjustmentType } from '@/types';
+import type { Listing, PricingRule, PricingRuleType, PriceAdjustmentType, RoomType } from '@/types';
 
 const RULE_TYPE_LABELS: Record<PricingRuleType, string> = {
   SEASONAL: 'Seasonal',
@@ -51,6 +51,9 @@ export default function HostPricingRulesTab({ token, listings }: Props) {
   const [formAdjustmentType, setFormAdjustmentType] = useState<PriceAdjustmentType>('PERCENT_INCREASE');
   const [formValue, setFormValue] = useState('');
   const [formPriority, setFormPriority] = useState('10');
+  const [roomTypes, setRoomTypes] = useState<RoomType[]>([]);
+  const [formRoomTypeId, setFormRoomTypeId] = useState('');
+  const [previewRoomTypeId, setPreviewRoomTypeId] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [formError, setFormError] = useState('');
 
@@ -93,7 +96,16 @@ export default function HostPricingRulesTab({ token, listings }: Props) {
     fetchRules();
   }, [fetchRules]);
 
+  useEffect(() => {
+    setRoomTypes([]); setFormRoomTypeId(''); setPreviewRoomTypeId('');
+    if (!selectedListingId) return;
+    let cancelled = false;
+    api.getRoomTypes(selectedListingId).then(rts => { if (!cancelled) setRoomTypes(rts ?? []); }).catch(() => {});
+    return () => { cancelled = true; };
+  }, [selectedListingId]);
+
   function resetForm() {
+    setFormRoomTypeId('');
     setFormName('');
     setFormRuleType('SEASONAL');
     setFormFromDate('');
@@ -118,6 +130,10 @@ export default function HostPricingRulesTab({ token, listings }: Props) {
     // Validate
     if (!formName.trim()) { setFormError('Name is required'); return; }
     if (!formValue.trim()) { setFormError('Adjustment value is required'); return; }
+    if (formAdjustmentType !== 'FIXED_PRICE' && !Number.isInteger(Number(formValue))) {
+      setFormError('Use a whole number for the percentage');
+      return;
+    }
     if (formRuleType === 'SEASONAL' && (!formFromDate || !formToDate)) {
       setFormError('Date range is required for seasonal rules');
       return;
@@ -135,6 +151,7 @@ export default function HostPricingRulesTab({ token, listings }: Props) {
         : parseFloat(formValue); // Percentage
 
       await api.createPricingRule(selectedListingId, {
+        roomTypeId: formRoomTypeId || null,
         name: formName.trim(),
         ruleType: formRuleType,
         fromDate: formRuleType === 'SEASONAL' ? formFromDate : null,
@@ -175,7 +192,7 @@ export default function HostPricingRulesTab({ token, listings }: Props) {
     setPreviewError('');
     setPreviewResult(null);
     try {
-      const result = await api.previewPricingRule(selectedListingId, previewDate, token);
+      const result = await api.previewPricingRule(selectedListingId, previewDate, token, previewRoomTypeId || undefined);
       setPreviewResult(result);
     } catch (e: any) {
       setPreviewError(e.message || 'Failed to preview price');
@@ -208,8 +225,8 @@ export default function HostPricingRulesTab({ token, listings }: Props) {
       });
       return labels.join(', ');
     }
-    if (rule.ruleType === 'LAST_MINUTE') return 'Applies to last-minute bookings';
-    if (rule.ruleType === 'EARLY_BIRD') return 'Applies to early bookings';
+    if (rule.ruleType === 'LAST_MINUTE') return 'Nights from today up to 3 days ahead';
+    if (rule.ruleType === 'EARLY_BIRD') return 'Nights 30 or more days ahead';
     return '';
   }
 
@@ -243,6 +260,12 @@ export default function HostPricingRulesTab({ token, listings }: Props) {
           </span>
         )}
       </div>
+
+      {selectedListing && (selectedListing.pricingUnit === 'MONTH' || selectedListing.type === 'PG' || selectedListing.type === 'COLIVING') && (
+        <p className="text-sm text-amber-800 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2">
+          This listing is rented by the month. Pricing rules only change nightly and hourly prices, so they won&apos;t affect its rent.
+        </p>
+      )}
 
       {error && <p className="text-red-600 text-sm">{error}</p>}
 
@@ -296,6 +319,23 @@ export default function HostPricingRulesTab({ token, listings }: Props) {
               <option value="EARLY_BIRD">Early Bird</option>
             </select>
           </div>
+
+          {formRuleType === 'LAST_MINUTE' && <p className="text-xs text-gray-600">Changes the price of nights from today up to 3 days ahead.</p>}
+          {formRuleType === 'EARLY_BIRD' && <p className="text-xs text-gray-600">Changes the price of nights 30 or more days ahead, for every guest.</p>}
+
+          {roomTypes.length > 0 && (
+            <div>
+              <label className="block text-xs font-medium text-gray-700 mb-1">Applies to</label>
+              <select
+              value={formRoomTypeId}
+              onChange={e => setFormRoomTypeId(e.target.value)}
+              className="w-full border rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-orange-500 focus:border-orange-500"
+            >
+              <option value="">All room types</option>
+              {roomTypes.map(rt => <option key={rt.id} value={rt.id}>{rt.name} ({formatPaise(rt.basePricePaise)})</option>)}
+            </select>
+            </div>
+          )}
 
           {/* Date Range for SEASONAL */}
           {formRuleType === 'SEASONAL' && (
@@ -379,7 +419,7 @@ export default function HostPricingRulesTab({ token, listings }: Props) {
                 onChange={e => setFormValue(e.target.value)}
                 placeholder={formAdjustmentType === 'FIXED_PRICE' ? 'e.g. 3500' : 'e.g. 20'}
                 min="0"
-                step={formAdjustmentType === 'FIXED_PRICE' ? '1' : '0.1'}
+                step="1"
                 className="w-full border rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-orange-500 focus:border-orange-500"
               />
             </div>
@@ -393,7 +433,7 @@ export default function HostPricingRulesTab({ token, listings }: Props) {
                 min="1"
                 className="w-full border rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-orange-500 focus:border-orange-500"
               />
-              <p className="text-[10px] text-gray-400 mt-0.5">Higher priority = applied later</p>
+              <p className="text-[10px] text-gray-400 mt-0.5">If two rules match the same night, the higher number is used</p>
             </div>
           </div>
 
@@ -437,7 +477,10 @@ export default function HostPricingRulesTab({ token, listings }: Props) {
                 </button>
               </div>
 
-              <div className="text-xs text-gray-500">{formatRuleDetails(rule)}</div>
+              <div className="text-xs text-gray-500">
+                {formatRuleDetails(rule)}
+                {rule.roomTypeId && ` · ${roomTypes.find(rt => rt.id === rule.roomTypeId)?.name ?? 'One room type'} only`}
+              </div>
 
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-3">
@@ -464,7 +507,7 @@ export default function HostPricingRulesTab({ token, listings }: Props) {
       {/* Price Preview Section */}
       <div className="border rounded-xl p-5 bg-white shadow-sm space-y-4">
         <h3 className="text-base font-semibold text-gray-800">Price Preview</h3>
-        <p className="text-xs text-gray-500">Check the effective price for a specific date after all rules are applied.</p>
+        <p className="text-xs text-gray-500">Check the effective price for a specific date after your rules. This is what guests pay for that night, before other discounts and tax.</p>
 
         <div className="flex items-end gap-3 flex-wrap">
           <div>
@@ -475,6 +518,16 @@ export default function HostPricingRulesTab({ token, listings }: Props) {
               className="border rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-orange-500 focus:border-orange-500"
             />
           </div>
+          {roomTypes.length > 0 && (
+            <select
+              value={previewRoomTypeId}
+              onChange={e => setPreviewRoomTypeId(e.target.value)}
+              className="border rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-orange-500 focus:border-orange-500"
+            >
+              <option value="">Whole property price</option>
+              {roomTypes.map(rt => <option key={rt.id} value={rt.id}>{rt.name} ({formatPaise(rt.basePricePaise)})</option>)}
+            </select>
+          )}
           <button
             onClick={handlePreview}
             disabled={previewLoading || !previewDate || !selectedListingId}

@@ -60,7 +60,7 @@ export default function TentHousePage() {
 
       <NearYouStrip type="TENT_HOUSE" />
 
-      <LocalVendors serviceType="TENT_HOUSE" heading="Tent houses near you" sub="Open a tent house to see its packages and book a date." accentText="text-orange-600" />
+      <LocalVendors serviceType="TENT_HOUSE" heading="Tent houses near you" sub="Open a tent house to see its packages and book a date." accentText="text-orange-600" showPrices />
 
       {count === 0 && (
         <section className="max-w-6xl mx-auto px-4 py-10">

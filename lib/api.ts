@@ -1512,9 +1512,13 @@ export const api = {
       headers: { Authorization: `Bearer ${token}` },
     }),
 
-  previewPricingRule: (listingId: string, date: string, token: string) =>
+  getStayPrices: (listingId: string, checkIn: string, checkOut: string) =>
+    apiFetch<import('@/lib/stay-prices').StayPrices>(
+      `/api/v1/listings/${listingId}/pricing-rules/stay-price?checkIn=${checkIn}&checkOut=${checkOut}`),
+
+  previewPricingRule: (listingId: string, date: string, token: string, roomTypeId?: string) =>
     apiFetch<{ date: string; basePricePaise: number; effectivePricePaise: number; rulesApplied: string[] }>(
-      `/api/v1/listings/${listingId}/pricing-rules/preview?date=${date}`,
+      `/api/v1/listings/${listingId}/pricing-rules/preview?date=${date}${roomTypeId ? `&roomTypeId=${roomTypeId}` : ''}`,
       { headers: { Authorization: `Bearer ${token}` } }
     ),
 
@@ -2504,7 +2508,7 @@ export const api = {
 
   /** Customer asks a venue for a date + session (priced per plate server-side; the venue confirms first). */
   bookVenue: (listingId: string, body: {
-    date: string; session: string; guests: number; packageId?: string | null; occasion: string;
+    date: string; session: string; guests: number; packageId?: string | null; extraIds?: string[]; occasion: string;
     customerName: string; customerPhone: string; customerEmail?: string; notes?: string;
   }, token: string) =>
     apiFetch<any>(`/api/v1/services/listings/${listingId}/venue-book`, {

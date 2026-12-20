@@ -46,6 +46,8 @@ export const OCCASIONS: { key: string; label: string }[] = [
 ];
 
 export type VenuePackage = { id: string; name: string; type: 'VEG' | 'NON_VEG'; perPlatePaise: number; includes?: string };
+/** A fixed price per event the customer can tick: tent, stage, decoration… */
+export type VenueExtra = { id: string; name: string; pricePaise: number; includes?: string };
 export type VenueSpace = { name: string; kind: string; seated: number; floating: number };
 export type VenuePricing = {
   sessions: VenueSession[];
@@ -55,6 +57,7 @@ export type VenuePricing = {
   packages: VenuePackage[];
   cateringOptional: boolean;
   spaces: VenueSpace[];
+  extras?: VenueExtra[]; // missing on cards saved before extras existed
   notes?: string;
 };
 export type VenueInfo = {
@@ -71,12 +74,14 @@ export const rupees = (paise?: number | null) =>
   paise == null ? '' : '₹' + Math.round(paise / 100).toLocaleString('en-IN');
 
 /** Mirrors VenueRateCard.estimate on the server (the server's price is the one charged). */
-export function estimateVenue(p: VenuePricing, session: VenueSession, guests: number, packageId: string | null) {
+export function estimateVenue(p: VenuePricing, session: VenueSession, guests: number, packageId: string | null, extraIds: string[] = []) {
   const billable = Math.max(guests, p.minGuests);
   const pkg = packageId ? p.packages.find(x => x.id === packageId) ?? null : null;
   const food = pkg ? billable * pkg.perPlatePaise : 0;
   const rental = p.rentalPaise?.[session] ?? 0;
-  return { billable: pkg ? billable : guests, pkg, food, rental, total: food + rental };
+  const extras = (p.extras ?? []).filter(x => extraIds.includes(x.id));
+  const extrasTotal = extras.reduce((n, x) => n + x.pricePaise, 0);
+  return { billable: pkg ? billable : guests, pkg, food, rental, extras, total: food + rental + extrasTotal };
 }
 
 /** "Dinner · 300 guests · Gold Veg" */
@@ -99,6 +104,7 @@ export function venueRows(md: any): [string, string][] {
     ['Menu', v.packageName ? `${v.packageName} · ${v.packageType === 'NON_VEG' ? 'Non-veg' : 'Veg'} · ${rupees(v.perPlatePaise)}/plate` : 'Venue only (no catering)'],
     ['Food', v.foodPaise ? rupees(v.foodPaise) : null],
     ['Venue rental', v.rentalPaise ? rupees(v.rentalPaise) : null],
+    ...((v.extras ?? []) as VenueExtra[]).map((x): [string, string] => [x.name, rupees(x.pricePaise)]),
   ];
   return rows.filter((r): r is [string, string] => !!r[1]);
 }

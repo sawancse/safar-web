@@ -50,6 +50,7 @@ function VenueDetail() {
   const [session, setSession] = useState<VenueSession | ''>('');
   const [guests, setGuests] = useState(search.get('guests') ?? '');
   const [packageId, setPackageId] = useState<string>('');
+  const [extraIds, setExtraIds] = useState<string[]>([]);
   const [occasion, setOccasion] = useState('WEDDING');
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('');
@@ -121,8 +122,8 @@ function VenueDetail() {
   const est = useMemo(() => {
     if (!p || !session || guestNum < 1) return null;
     if (guestNum > p.maxGuests) return null;
-    return estimateVenue(p, session, guestNum, packageId || null);
-  }, [p, session, guestNum, packageId]);
+    return estimateVenue(p, session, guestNum, packageId || null, extraIds);
+  }, [p, session, guestNum, packageId, extraIds]);
 
   const guestError = p && guestNum > p.maxGuests ? `This venue holds at most ${p.maxGuests.toLocaleString('en-IN')} guests` : '';
   const dateError = date && date < minDate ? `The earliest date this venue takes is ${minDate}` : '';
@@ -140,7 +141,7 @@ function VenueDetail() {
     setSending(true); setError('');
     try {
       const created = await api.bookVenue(listing.id, {
-        date, session: session as string, guests: guestNum, packageId: packageId || null, occasion,
+        date, session: session as string, guests: guestNum, packageId: packageId || null, extraIds, occasion,
         customerName: name.trim(), customerPhone: phone, customerEmail: email.trim() || undefined, notes: notes.trim() || undefined,
       }, token);
       router.push(`/cooks/my-bookings/${created.id}`);
@@ -272,6 +273,27 @@ function VenueDetail() {
                   Billed for at least {p.minGuests.toLocaleString('en-IN')} plates.
                   {sessions.some(s => (p.rentalPaise?.[s] ?? 0) > 0) && ' Venue rental: ' + sessions.filter(s => (p.rentalPaise?.[s] ?? 0) > 0).map(s => `${sessionLabel(s)} ${rupees(p.rentalPaise[s])}`).join(', ') + '.'}
                 </p>
+              </section>
+            )}
+
+            {/* Extras */}
+            {(p?.extras?.length ?? 0) > 0 && (
+              <section className="mb-8">
+                <h2 className="text-lg font-semibold text-gray-900 mb-3">Tent, decoration &amp; extras</h2>
+                <div className="border border-gray-200 rounded-xl divide-y">
+                  {p!.extras!.map(x => (
+                    <div key={x.id} className="flex justify-between gap-4 p-4">
+                      <div>
+                        <p className="font-semibold text-gray-900">{x.name}</p>
+                        {x.includes && <p className="text-sm text-gray-600 mt-0.5">{x.includes}</p>}
+                      </div>
+                      <div className="text-right shrink-0">
+                        <p className="font-bold text-gray-900">{rupees(x.pricePaise)}</p>
+                        <p className="text-[11px] text-gray-500">per event</p>
+                      </div>
+                    </div>
+                  ))}
+                </div>
               </section>
             )}
 
@@ -434,6 +456,22 @@ function VenueDetail() {
                     </select>
                   </label>
 
+                  {(p.extras?.length ?? 0) > 0 && (
+                    <fieldset className="mt-3">
+                      <legend className="text-xs font-medium text-gray-600">Tent, decoration &amp; extras (optional)</legend>
+                      <div className="mt-1 space-y-1.5">
+                        {p.extras!.map(x => (
+                          <label key={x.id} className={`flex items-center gap-2 rounded-lg border px-3 py-2 text-sm cursor-pointer ${extraIds.includes(x.id) ? 'border-rose-500 bg-rose-50' : 'border-gray-200'}`}>
+                            <input type="checkbox" checked={extraIds.includes(x.id)}
+                              onChange={e => setExtraIds(ids => e.target.checked ? [...ids, x.id] : ids.filter(i => i !== x.id))} />
+                            <span className="flex-1">{x.name}</span>
+                            <span className="font-medium">+{rupees(x.pricePaise)}</span>
+                          </label>
+                        ))}
+                      </div>
+                    </fieldset>
+                  )}
+
                   <label className="block mt-3">
                     <span className="text-xs font-medium text-gray-600">Occasion</span>
                     <select value={occasion} onChange={e => setOccasion(e.target.value)} className={input}>
@@ -455,6 +493,9 @@ function VenueDetail() {
                       {est.rental > 0 && (
                         <div className="flex justify-between"><span className="text-gray-600">Venue rental ({sessionLabel(session)})</span><span>{rupees(est.rental)}</span></div>
                       )}
+                      {est.extras.map(x => (
+                        <div key={x.id} className="flex justify-between"><span className="text-gray-600">{x.name}</span><span>{rupees(x.pricePaise)}</span></div>
+                      ))}
                       <div className="flex justify-between font-bold border-t pt-1.5"><span>Estimate</span><span>{rupees(est.total)}</span></div>
                       <p className="text-[11px] text-gray-500">Taxes and extras as per the venue&apos;s terms. The venue may revise the quote when it confirms.</p>
                     </div>
