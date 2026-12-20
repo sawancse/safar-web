@@ -45,6 +45,7 @@ export default function WhatsAppOptInForm({ initialStop, initialCategory, source
   const [phone, setPhone] = useState('');
   const [category, setCategory] = useState(CATEGORIES.some(([c]) => c === initialCategory) ? initialCategory : '');
   const [city, setCity] = useState('');
+  const [pincode, setPincode] = useState('');
   const [agree, setAgree] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -58,13 +59,15 @@ export default function WhatsAppOptInForm({ initialStop, initialCategory, source
     if (!/^[6-9]\d{9}$/.test(mobile)) { setError('Please enter a 10-digit Indian mobile number'); return; }
     if (!stop && !name.trim()) { setError('Please enter your name or business name'); return; }
     if (!stop && !category) { setError('Please choose your type of business'); return; }
+    if (!stop && !city.trim()) { setError('Please enter your city'); return; }
+    if (!stop && !/^[1-9]\d{5}$/.test(pincode)) { setError('Please enter a 6-digit PIN code'); return; }
     if (!stop && !agree) { setError('Please tick the box to agree to WhatsApp messages'); return; }
     setBusy(true);
     setError('');
     try {
       await sendWhatsAppConsent(stop
         ? { action: 'opt-out', phone: mobile, source }
-        : { action: 'opt-in', phone: mobile, name, category, city, consentVersion: CONSENT_VERSION, source });
+        : { action: 'opt-in', phone: mobile, name, category, city, pincode, consentVersion: CONSENT_VERSION, source });
       setDone(stop ? 'out' : 'in');
     } catch (err: any) {
       setError(err?.message || 'Something went wrong. Please try again.');
@@ -118,9 +121,15 @@ export default function WhatsAppOptInForm({ initialStop, initialCategory, source
               {CATEGORIES.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
             </select>
           </label>
-          <label className="block text-sm font-medium text-gray-700">City (optional)
-            <input className={field} value={city} onChange={e => setCity(e.target.value)} maxLength={80} autoComplete="address-level2" />
-          </label>
+          <div className="grid grid-cols-2 gap-4">
+            <label className="block text-sm font-medium text-gray-700">City
+              <input className={field} value={city} onChange={e => setCity(e.target.value)} maxLength={80} autoComplete="address-level2" />
+            </label>
+            <label className="block text-sm font-medium text-gray-700">PIN code
+              <input className={field} inputMode="numeric" autoComplete="postal-code" placeholder="500081"
+                value={pincode} onChange={e => setPincode(e.target.value.replace(/\D/g, '').slice(0, 6))} />
+            </label>
+          </div>
           <label className="flex items-start gap-3 text-sm text-gray-700">
             <input type="checkbox" className="mt-0.5 h-5 w-5 shrink-0 accent-[#003B95]" checked={agree} onChange={e => setAgree(e.target.checked)} />
             <span>{CONSENT_TEXT}</span>

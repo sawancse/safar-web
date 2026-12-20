@@ -3379,7 +3379,7 @@ export const api = {
 
 /** WhatsApp opt-in / opt-out form. Public: sent without the login token, so an expired session can't redirect to sign-in. */
 export async function sendWhatsAppConsent({ action, ...body }: {
-  action: 'opt-in' | 'opt-out'; phone: string; name?: string; category?: string; city?: string; consentVersion?: string; source?: string;
+  action: 'opt-in' | 'opt-out'; phone: string; name?: string; category?: string; city?: string; pincode?: string; consentVersion?: string; source?: string;
 }): Promise<void> {
   let res: Response;
   try {
