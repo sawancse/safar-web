@@ -128,6 +128,7 @@ export default function RootLayout({
                     <li><a href="/host" className="hover:text-[#003B95] transition">List your property</a></li>
                     <li><a href="/host" className="hover:text-[#003B95] transition">Host dashboard</a></li>
                     <li><a href="/broker" className="hover:text-[#003B95] transition">Become a broker</a></li>
+                    <li><a href="/whatsapp?src=footer" className="hover:text-[#003B95] transition">WhatsApp updates for owners</a></li>
                     <li><a href="/services" className="hover:text-[#003B95] transition">Value-added Services</a></li>
                     <li><a href="/aashray" className="hover:text-[#003B95] transition">Aashray (NGO stays)</a></li>
                   </ul>

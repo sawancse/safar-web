@@ -26,6 +26,7 @@ export default function PrivacyPage() {
 
         <h2 className="text-xl font-bold text-gray-900 mt-8 mb-3">3. Data Sharing</h2>
         <p className="text-gray-600 leading-relaxed mb-4">We share your information with hosts (for bookings), payment processors (Razorpay), cloud infrastructure providers (AWS), and communication services (for OTP and notifications). We do not sell your personal data to third parties.</p>
+        <p className="text-gray-600 leading-relaxed mb-4">If you sign up for WhatsApp updates, we keep your name, WhatsApp number, type of business, city and a record of when you agreed. We use these to send you messages through WhatsApp. You can stop any time by replying STOP or at <a href="/whatsapp?stop=1" className="text-[#003B95] hover:underline">bhramankaro.com/whatsapp</a>.</p>
 
         <h2 className="text-xl font-bold text-gray-900 mt-8 mb-3">4. Data Security</h2>
         <p className="text-gray-600 leading-relaxed mb-4">We use AES-256-GCM encryption for sensitive personal information, secure HTTPS connections, and follow industry-standard security practices. Payment data is handled by PCI-DSS compliant processors.</p>

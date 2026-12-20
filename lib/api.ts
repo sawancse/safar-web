@@ -3376,3 +3376,21 @@ export const api = {
     }),
 
 };
+
+/** WhatsApp opt-in / opt-out form. Public: sent without the login token, so an expired session can't redirect to sign-in. */
+export async function sendWhatsAppConsent({ action, ...body }: {
+  action: 'opt-in' | 'opt-out'; phone: string; name?: string; category?: string; city?: string; consentVersion?: string; source?: string;
+}): Promise<void> {
+  let res: Response;
+  try {
+    res = await fetch(`${API_URL}/api/v1/services/whatsapp/${action}`, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body),
+    });
+  } catch {
+    throw new Error('Could not reach BhramanKaro. Please check your connection and try again.');
+  }
+  if (!res.ok) {
+    const j = await res.json().catch(() => null);
+    throw new Error((res.status < 500 && j?.detail) || 'Something went wrong. Please try again.');
+  }
+}
