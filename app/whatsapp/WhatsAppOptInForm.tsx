@@ -11,7 +11,7 @@ const CONSENT_TEXT = 'I agree to receive WhatsApp messages from BhramanKaro abou
 const CATEGORIES = [
   ['pg', 'PG / hostel'], ['stay', 'Hotel, villa or home stay'], ['venue', 'Marriage hall or venue'],
   ['tent', 'Tent house'], ['decorate', 'Decorator'], ['mehndi', 'Mehndi artist'], ['makeup', 'Makeup artist'],
-  ['cook', 'Cook or caterer'], ['photo', 'Photographer'], ['rental', 'Appliance or event rental'], ['other', 'Something else'],
+  ['cook', 'Cook or caterer'], ['photo', 'Photographer'], ['driver', 'Driver or driver agency'], ['rental', 'Appliance or event rental'], ['other', 'Something else'],
 ];
 
 // Answered by a person in the WhatsApp app. Not 6360639012: that one is on the WhatsApp API and has no inbox.
@@ -26,7 +26,7 @@ const chatUrl = (name: string, category: string) => {
 const LIST_AT: Record<string, string> = {
   pg: '/host/new', stay: '/host/new', venue: '/vendor/onboard/venue', tent: '/vendor/onboard/tent-house',
   decorate: '/vendor/onboard/decor', mehndi: '/vendor/onboard/mehndi', makeup: '/vendor/onboard/makeup-artist',
-  cook: '/cooks/register', rental: '/vendor/onboard/appliance-rental',
+  cook: '/cooks/register', driver: '/vendor/onboard/driver-hire', rental: '/vendor/onboard/appliance-rental',
 };
 
 const field = 'mt-1 w-full border border-gray-300 rounded-lg px-3 py-2.5 bg-white text-gray-900 focus:outline-none focus:ring-2 focus:ring-[#003B95]';
