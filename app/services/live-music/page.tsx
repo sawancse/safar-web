@@ -4,8 +4,7 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { api } from '@/lib/api';
 import { youTubeVideos } from '@/lib/youtube';
-import { SINGERS, GENRES, singersForGenre, SingerGenre } from './catalog';
-import LocalVendors from '../_LocalVendors';
+import { GENRES } from './catalog';
 import NearYouStrip from "@/components/search/NearYouStrip";
 
 const INR = (p: number) => `₹${(p / 100).toLocaleString('en-IN')}`;
@@ -17,10 +16,18 @@ const FAQ = [
   { q: 'Is the advance refundable?',                        a: '60% advance locks the singer once they accept. Cancellations up to 12 hours after confirmation are fully refundable. After that advance is non-refundable.' },
 ];
 
-type RealArtist = { id: string; businessName: string; vendorSlug: string; homeCity?: string; cities?: string[]; aboutMd?: string; outstationCapable?: boolean };
+type RealArtist = {
+  id: string; businessName: string; vendorSlug: string; homeCity?: string; cities?: string[];
+  aboutMd?: string; tagline?: string; heroImageUrl?: string; outstationCapable?: boolean;
+  avgRating?: number; ratingCount?: number;
+};
+
+const sameAsName = (text: string | undefined, name: string) => {
+  const n = (x: string) => x.toLowerCase().replace(/[^a-z0-9\u0900-\u097f]+/g, '');
+  return !text || !n(text) || n(text) === n(name);
+};
 
 export default function LiveMusicLandingPage() {
-  const [activeGenre, setActiveGenre] = useState<SingerGenre | 'ALL'>('ALL');
   // Verified singers / bands on the platform: real numbers and real performance videos only.
   const [artists, setArtists] = useState<RealArtist[]>([]);
   useEffect(() => {
@@ -42,7 +49,6 @@ export default function LiveMusicLandingPage() {
     },
     ...FAQ.slice(3),
   ];
-  const visible = activeGenre === 'ALL' ? SINGERS : singersForGenre(activeGenre);
 
   return (
     <div className="min-h-screen bg-white">
@@ -114,66 +120,63 @@ export default function LiveMusicLandingPage() {
         </div>
       </section>
 
-      {/* Genre pills */}
+      {/* Genres: go straight to the request form with the genre chosen */}
       <section id="gallery" className="sticky top-0 bg-white border-b z-20">
         <div className="max-w-6xl mx-auto px-4 py-3 flex gap-2 overflow-x-auto">
-          <button
-            onClick={() => setActiveGenre('ALL')}
-            className={`shrink-0 rounded-full px-4 py-1.5 text-sm font-medium transition ${
-              activeGenre === 'ALL' ? 'bg-amber-600 text-white' : 'bg-gray-100 text-gray-700 hover:bg-amber-50 hover:text-amber-700'
-            }`}>
-            All genres
-          </button>
+          <span className="shrink-0 self-center text-xs font-semibold text-gray-500 mr-1">Pick a genre:</span>
           {GENRES.map(g => (
-            <button
-              key={g.key}
-              onClick={() => setActiveGenre(g.key)}
-              className={`shrink-0 rounded-full px-4 py-1.5 text-sm font-medium transition ${
-                activeGenre === g.key ? 'bg-amber-600 text-white' : 'bg-gray-100 text-gray-700 hover:bg-amber-50 hover:text-amber-700'
-              }`}>
+            <Link key={g.key} href={`/services/live-music/order?genre=${g.key}`}
+              className="shrink-0 rounded-full px-4 py-1.5 text-sm font-medium transition bg-gray-100 text-gray-700 hover:bg-amber-50 hover:text-amber-700">
               {g.label}
-            </button>
+            </Link>
           ))}
         </div>
       </section>
 
-      {/* Singer gallery */}
+      {/* Our artists: real verified singers and bands on BhramanKaro */}
       <section className="max-w-6xl mx-auto px-4 py-12 sm:py-16">
-        <div className="mb-8 flex items-end justify-between">
-          <div>
-            <h2 className="text-2xl sm:text-3xl font-bold text-gray-900">Featured artists</h2>
-            <p className="text-sm text-gray-500 mt-1">Social proof — we'll match you with the best available artist from your chosen genre.</p>
-          </div>
-        </div>
-
-        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
-          {visible.map(s => {
-            const genre = GENRES.find(g => g.key === s.genre);
-            return (
-              <Link key={s.key} href={`/services/live-music/order?genre=${s.genre}`}
+        {artists.length > 0 && (
+          <>
+            <div className="mb-8">
+              <h2 className="text-2xl sm:text-3xl font-bold text-gray-900">Our verified artists</h2>
+              <p className="text-sm text-gray-500 mt-1">Open an artist to watch their videos, see packages and book them directly.</p>
+            </div>
+            <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
+              {artists.map(a => {
+                const name = a.businessName.trim();
+                const blurb = [a.tagline, a.aboutMd?.replace(/https?:\/\/\S+/g, '').trim()].find(t => !sameAsName(t, name));
+                const where = Array.from(new Set([a.homeCity, ...(a.cities ?? [])].filter((c): c is string => !!c && !!c.trim())
+                  .map(c => c.trim().replace(/\b\w/g, ch => ch.toUpperCase()))));
+                return (
+                  <Link key={a.id} href={`/services/storefront/${a.vendorSlug}`}
                     className="group bg-white rounded-2xl overflow-hidden border border-gray-100 hover:shadow-xl hover:border-amber-200 transition-all">
-                <div className="aspect-square overflow-hidden relative bg-gradient-to-br from-amber-100 via-orange-100 to-red-100 flex items-center justify-center">
-                  <span className="text-6xl opacity-40">🎤</span>
-                  <img src={s.photoUrl} alt={s.name} loading="lazy"
-                       onError={e => { (e.currentTarget as HTMLImageElement).style.display = 'none'; }}
-                       className="absolute inset-0 w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" />
-                  <span className="absolute top-2 right-2 bg-white/95 backdrop-blur rounded-full px-2 py-0.5 text-[10px] font-bold text-gray-800">
-                    ⭐ {s.rating.toFixed(1)}
-                  </span>
-                </div>
-                <div className="p-3">
-                  <p className="text-sm font-bold text-gray-900 truncate">{s.name}</p>
-                  <p className="text-[11px] text-amber-700 font-semibold">{genre?.label}</p>
-                  <p className="text-[11px] text-gray-500 mt-0.5 line-clamp-2 leading-snug">{s.tagline}</p>
-                  <div className="flex items-center justify-between mt-2">
-                    <span className="text-[10px] text-gray-400">{s.experienceYears}y exp · {s.languages.slice(0,2).join(', ')}</span>
-                    <span className="text-[11px] text-amber-600 font-bold opacity-0 group-hover:opacity-100 transition">Book →</span>
-                  </div>
-                </div>
-              </Link>
-            );
-          })}
-        </div>
+                    <div className="aspect-square overflow-hidden relative bg-gradient-to-br from-amber-100 via-orange-100 to-red-100 flex items-center justify-center">
+                      <span className="text-6xl opacity-40">🎤</span>
+                      {a.heroImageUrl && (
+                        // eslint-disable-next-line @next/next/no-img-element
+                        <img src={a.heroImageUrl} alt={name} loading="lazy"
+                          onError={e => { (e.currentTarget as HTMLImageElement).style.display = 'none'; }}
+                          className="absolute inset-0 w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" />
+                      )}
+                      <span className="absolute top-2 right-2 bg-white/95 backdrop-blur rounded-full px-2 py-0.5 text-[10px] font-bold text-gray-800">
+                        {a.ratingCount && a.ratingCount > 0 && a.avgRating ? `⭐ ${Number(a.avgRating).toFixed(1)} (${a.ratingCount})` : '✓ Verified'}
+                      </span>
+                    </div>
+                    <div className="p-3">
+                      <p className="text-sm font-bold text-gray-900 truncate">{name}</p>
+                      {where.length > 0 && <p className="text-[11px] text-amber-700 font-semibold truncate">{where.slice(0, 3).join(', ')}</p>}
+                      {blurb && <p className="text-[11px] text-gray-500 mt-0.5 line-clamp-2 leading-snug">{blurb}</p>}
+                      <div className="flex items-center justify-between mt-2">
+                        <span className="text-[10px] text-gray-400">{a.outstationCapable ? 'Travels outstation' : ''}</span>
+                        <span className="text-[11px] text-amber-600 font-bold">View & book →</span>
+                      </div>
+                    </div>
+                  </Link>
+                );
+              })}
+            </div>
+          </>
+        )}
 
         <div className="mt-10 bg-gradient-to-r from-amber-500 to-orange-500 text-white rounded-2xl p-6 sm:p-8 text-center">
           <h3 className="text-xl sm:text-2xl font-bold">Know the genre you want?</h3>
@@ -186,7 +189,6 @@ export default function LiveMusicLandingPage() {
 
       {/* Local vendors */}
       <NearYouStrip type="SINGER" />
-      <LocalVendors serviceType="SINGER" heading="Singers & performers near you" sub="Browse verified performers on BhramanKaro." accentText="text-violet-600" />
 
       {/* How it works — availability-first flow (no instant pay) */}
       <section className="bg-gray-50">
