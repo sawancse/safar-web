@@ -1173,6 +1173,17 @@ export const api = {
       method: 'PUT', body: JSON.stringify(data),
       headers: { Authorization: `Bearer ${token}` },
     }),
+  /** Sends (again) an OTP to the mobile linked to the saved Aadhaar. */
+  sendKycAadhaarOtp: (token: string) =>
+    apiFetch<any>('/api/v1/users/me/kyc/aadhaar-otp', {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${token}` },
+    }),
+  verifyKycAadhaarOtp: (otp: string, token: string) =>
+    apiFetch<any>('/api/v1/users/me/kyc/aadhaar-otp/verify', {
+      method: 'POST', body: JSON.stringify({ otp }),
+      headers: { Authorization: `Bearer ${token}` },
+    }),
   updateKycAddress: (data: any, token: string) =>
     apiFetch<any>('/api/v1/users/me/kyc/address', {
       method: 'PUT', body: JSON.stringify(data),

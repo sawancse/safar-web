@@ -38,6 +38,16 @@ interface KycData {
   completionPercent: number;
   submittedAt: string | null;
   verifiedAt: string | null;
+  // Automatic checks (null provider = checked by the old flow)
+  verificationProvider?: string | null;
+  aadhaarOtpPending?: boolean;
+  checkNotes?: string | null;
+}
+
+/** "Bank: ..." line from the check notes, if any. */
+function checkNote(kyc: KycData | null, key: string): string | null {
+  const line = kyc?.checkNotes?.split('\n').find(l => l.startsWith(key + ': '));
+  return line ? line.slice(key.length + 2) : null;
 }
 
 const STATUS_CONFIG: Record<string, { color: string; label: string; icon: string }> = {
@@ -96,6 +106,7 @@ export default function HostKycTab({ token }: { token: string }) {
   const faceVideoOk = !!kyc?.faceVideoUrl && kyc?.faceVideoStatus !== 'REJECTED';
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [otp, setOtp] = useState('');
   const [error, setError] = useState('');
 
   // Form states
@@ -154,6 +165,23 @@ export default function HostKycTab({ token }: { token: string }) {
         aadhaarNumber: aadhaar, panNumber: pan.toUpperCase(),
       }, token);
       setKyc(data);
+    } catch (e: any) { setError(e.message); }
+    finally { setSaving(false); }
+  }
+
+  async function verifyAadhaarOtp() {
+    setSaving(true); setError('');
+    try {
+      const data = await api.verifyKycAadhaarOtp(otp.trim(), token);
+      setKyc(data); setOtp('');
+    } catch (e: any) { setError(e.message); }
+    finally { setSaving(false); }
+  }
+
+  async function resendAadhaarOtp() {
+    setSaving(true); setError('');
+    try {
+      setKyc(await api.sendKycAadhaarOtp(token));
     } catch (e: any) { setError(e.message); }
     finally { setSaving(false); }
   }
@@ -420,6 +448,34 @@ export default function HostKycTab({ token }: { token: string }) {
               {saving ? 'Verifying...' : 'Verify Identity'}
             </button>
           )}
+
+          {!isVerified && kyc?.aadhaarOtpPending && !kyc?.aadhaarVerified && (
+            <div className="mt-4 border border-orange-200 bg-orange-50 rounded-xl p-4">
+              <p className="text-sm font-semibold text-gray-800">Enter the OTP sent to your Aadhaar-linked mobile</p>
+              {kyc.verificationProvider === 'sandbox' && (
+                <p className="text-xs text-gray-500 mt-1">Test mode: use 123456. No real Aadhaar check is made yet.</p>
+              )}
+              <div className="flex flex-wrap items-center gap-2 mt-3">
+                <input className="w-36 border rounded-lg px-3 py-2.5 text-sm font-mono tracking-widest outline-none focus:ring-2 focus:ring-orange-400"
+                  inputMode="numeric" autoComplete="one-time-code" maxLength={6} placeholder="6-digit OTP"
+                  value={otp} onChange={e => setOtp(e.target.value.replace(/\D/g, ''))} />
+                <button onClick={verifyAadhaarOtp} disabled={saving || otp.length < 4}
+                  className="bg-orange-500 hover:bg-orange-600 text-white font-semibold px-5 py-2.5 rounded-xl text-sm disabled:opacity-50 transition">
+                  {saving ? 'Checking...' : 'Verify OTP'}
+                </button>
+                <button onClick={resendAadhaarOtp} disabled={saving}
+                  className="text-sm font-semibold text-orange-600 hover:underline disabled:opacity-50 px-2">
+                  Send again
+                </button>
+              </div>
+            </div>
+          )}
+          {checkNote(kyc, 'PAN') && (
+            <p className="text-xs text-gray-500 mt-3">PAN {checkNote(kyc, 'PAN')}.</p>
+          )}
+          {checkNote(kyc, 'Aadhaar') && (
+            <p className="text-xs text-gray-500 mt-1">Aadhaar {checkNote(kyc, 'Aadhaar')}.</p>
+          )}
         </StepCard>
 
         {/* Step 2: Address */}
@@ -505,6 +561,11 @@ export default function HostKycTab({ token }: { token: string }) {
               className="mt-4 bg-orange-500 hover:bg-orange-600 text-white font-semibold px-6 py-2.5 rounded-xl text-sm disabled:opacity-50 transition">
               {saving ? 'Verifying...' : 'Verify Bank Account'}
             </button>
+          )}
+          {!bankDone && checkNote(kyc, 'Bank') && (
+            <p className="text-xs text-amber-700 bg-amber-50 rounded-lg px-3 py-2 mt-3">
+              Bank details saved, but {checkNote(kyc, 'Bank')}.
+            </p>
           )}
         </StepCard>
 

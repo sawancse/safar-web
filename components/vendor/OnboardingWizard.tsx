@@ -149,7 +149,7 @@ export default function OnboardingWizard({ config }: Props) {
     } catch { /* error already shown */ }
   }
 
-  async function uploadKyc(field: WizardField, url: string, number?: string) {
+  async function uploadKyc(field: WizardField, url: string, number?: string, dateOfBirth?: string) {
     if (!field.documentType) return;
     let id = listingId;
     if (!id) {
@@ -162,6 +162,7 @@ export default function OnboardingWizard({ config }: Props) {
         documentType: field.documentType,
         documentUrl: url,
         documentNumber: number || null,
+        dateOfBirth: dateOfBirth || null,
       }, token());
       setKycByType(prev => ({ ...prev, [field.documentType!]: { url, number, uploaded: true, status: 'PENDING' } }));
     } catch (e: any) {
@@ -486,7 +487,7 @@ function KycDocField({
 }: {
   field: WizardField;
   kycByType: Record<string, KycEntry>;
-  onUpload: (field: WizardField, url: string, number?: string) => void;
+  onUpload: (field: WizardField, url: string, number?: string, dateOfBirth?: string) => void;
   listingStatus: string;
 }) {
   const docType = field.documentType!;
@@ -494,6 +495,9 @@ function KycDocField({
   const locked = kycLock(existing, listingStatus);
   const rejected = existing?.status === 'REJECTED';
   const [number, setNumber] = useState(existing?.number ?? '');
+  // The licence is checked against government records with its number + the holder's date of birth.
+  const isLicence = docType === 'DRIVING_LICENSE';
+  const [dob, setDob] = useState('');
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const [fileName, setFileName] = useState<string | null>(null);
@@ -521,7 +525,7 @@ function KycDocField({
     try {
       const t = (typeof window !== 'undefined' ? localStorage.getItem('access_token') : '') || '';
       const url = await api.uploadGenericFile(file, 'vendor-kyc', t);
-      await onUpload(field, url, number.trim() || undefined);
+      await onUpload(field, url, number.trim() || undefined, isLicence ? dob || undefined : undefined);
     } catch (ex: any) {
       setErr(ex?.message || 'Upload failed');
     } finally {
@@ -536,7 +540,7 @@ function KycDocField({
     if (!existing?.url) return;
     setBusy(true);
     try {
-      await onUpload(field, existing.url, number.trim() || undefined);
+      await onUpload(field, existing.url, number.trim() || undefined, isLicence ? dob || undefined : undefined);
     } catch (ex: any) {
       setErr(ex?.message || 'Save failed');
     } finally {
@@ -605,10 +609,20 @@ function KycDocField({
           type="text"
           value={number}
           onChange={e => setNumber(e.target.value)}
-          placeholder="Document number (e.g. PAN / GSTIN)"
+          placeholder={isLicence ? 'Licence number (e.g. KA0120190001234)' : 'Document number (e.g. PAN / GSTIN)'}
           className="flex-1 border border-gray-300 rounded-lg px-3 py-2 text-sm"
         />
-        {existing?.uploaded && number !== (existing.number ?? '') && (
+        {isLicence && (
+          <input
+            type="date"
+            value={dob}
+            onChange={e => setDob(e.target.value)}
+            aria-label="Date of birth on the licence"
+            title="Date of birth on the licence"
+            className="w-40 border border-gray-300 rounded-lg px-3 py-2 text-sm"
+          />
+        )}
+        {existing?.uploaded && (number !== (existing.number ?? '') || (isLicence && dob)) && (
           <button
             type="button"
             onClick={saveNumber}
@@ -619,6 +633,11 @@ function KycDocField({
         )}
       </div>}
 
+      {!locked && isLicence && (
+        <p className="text-[11px] text-gray-500 mt-1">
+          Enter the licence number and the date of birth printed on it; we check them with the transport department.
+        </p>
+      )}
       {err && <p className="text-xs text-red-500 mt-2">{err}</p>}
     </div>
   );
