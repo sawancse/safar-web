@@ -1173,6 +1173,20 @@ export const api = {
       method: 'PUT', body: JSON.stringify(data),
       headers: { Authorization: `Bearer ${token}` },
     }),
+  /** Partner agreements (host / vendor / driver), created automatically on KYC or listing submit. */
+  getMyPartnerAgreements: (token: string) =>
+    apiFetch<any[]>('/api/v1/users/me/agreements', {
+      headers: { Authorization: `Bearer ${token}` },
+    }),
+  getMyPartnerAgreement: (id: string, token: string) =>
+    apiFetch<{ agreement: any; contentHtml: string }>(`/api/v1/users/me/agreements/${id}`, {
+      headers: { Authorization: `Bearer ${token}` },
+    }),
+  signMyPartnerAgreement: (id: string, body: { fullName: string; accepted: boolean }, token: string) =>
+    apiFetch<any>(`/api/v1/users/me/agreements/${id}/sign`, {
+      method: 'POST', body: JSON.stringify(body),
+      headers: { Authorization: `Bearer ${token}` },
+    }),
   /** Sends (again) an OTP to the mobile linked to the saved Aadhaar. */
   sendKycAadhaarOtp: (token: string) =>
     apiFetch<any>('/api/v1/users/me/kyc/aadhaar-otp', {
