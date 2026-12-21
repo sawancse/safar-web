@@ -1,4 +1,7 @@
 import type { MetadataRoute } from 'next';
+import { cityPageUrl, storefrontUrl, vendorCities, verifiedListings } from '@/lib/service-seo';
+
+export const revalidate = 3600;
 
 const BASE = 'https://bhramankaro.com';
 
@@ -8,6 +11,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     '', '/search', '/experiences', '/cooks', '/buy', '/buy/search',
     '/aashray', '/aashray/donate', '/aashray/host', '/aashray/ngo',
     '/medical', '/looking-for', '/projects', '/auth', '/whatsapp',
+    '/services', '/services/search', '/services/live-music',
   ].map((path) => ({
     url: `${BASE}${path}`,
     lastModified: new Date(),
@@ -55,5 +59,27 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     }
   } catch {}
 
-  return [...staticPages, ...listingUrls, ...experienceUrls];
+  // Service vendors: each verified storefront, and one city page per (type, city) they serve.
+  const vendors = await verifiedListings();
+  const storefrontUrls: MetadataRoute.Sitemap = vendors.map(l => ({
+    url: `${BASE}${storefrontUrl(l)}`,
+    lastModified: l.updatedAt || l.createdAt || new Date(),
+    changeFrequency: 'weekly' as const,
+    priority: 0.7,
+  }));
+  const cityPages = new Set<string>();
+  for (const l of vendors) {
+    for (const c of vendorCities(l)) {
+      const u = cityPageUrl(l.serviceType, c);
+      if (u) cityPages.add(u);
+    }
+  }
+  const cityUrls: MetadataRoute.Sitemap = Array.from(cityPages).map(u => ({
+    url: `${BASE}${u}`,
+    lastModified: new Date(),
+    changeFrequency: 'daily' as const,
+    priority: 0.8,
+  }));
+
+  return [...staticPages, ...cityUrls, ...storefrontUrls, ...listingUrls, ...experienceUrls];
 }
