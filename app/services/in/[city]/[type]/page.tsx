@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { cache } from 'react';
 import {
-  SITE, SERVICE_TYPES, apiGet, cityName, cityPageUrl, citySlug, clip, fromPrice, inr, jsonLd,
+  SITE, SERVICE_TYPES, apiGet, cityName, cityPageUrl, citySlug, clip, fromPrice, inr, jsonLd, sameAsName,
   storefrontUrl, typeByPath, vendorCities, verifiedListings, type PublicItem, type PublicListing,
 } from '@/lib/service-seo';
 import { withoutYouTubeLinks } from '@/lib/youtube';
@@ -32,7 +32,9 @@ const load = cache(async (cityParam: string, typePath: string) => {
     ok = false;
   }
   // The API matches the city loosely; keep only vendors that really list this city.
-  listings = listings.filter(l => l.status === 'VERIFIED' && vendorCities(l).some(c => citySlug(c) === key));
+  listings = listings
+    .filter(l => l.status === 'VERIFIED' && vendorCities(l).some(c => citySlug(c) === key))
+    .map(l => ({ ...l, businessName: l.businessName.trim() }));
   const cards: Card[] = await Promise.all(listings.slice(0, 30).map(async l => {
     const items = await apiGet<PublicItem[]>(`/api/v1/services/listings/${l.id}/items`, 1800).catch(() => [] as PublicItem[]);
     return { l, from: fromPrice(items ?? []) };
@@ -50,7 +52,7 @@ export async function generateMetadata({ params }: { params: Promise<{ city: str
   const prices = data.cards.map(x => x.from).filter((p): p is number => p != null);
   const title = `${t.plural} in ${data.city} – compare & book online`;
   const description = clip(
-    `${n > 0 ? `${n} verified ${t.plural.toLowerCase()}` : t.plural} in ${data.city} for ${t.occasions}. `
+    `${n === 1 ? `A verified ${t.label.toLowerCase()}` : n > 1 ? `${n} verified ${t.plural.toLowerCase()}` : t.plural} in ${data.city} for ${t.occasions}. `
     + `${prices.length ? `Packages from ${inr(Math.min(...prices))}. ` : ''}See photos, videos and prices, check your date and book on BhramanKaro.`, 160);
   const url = `/services/in/${data.key}/${t.path}`;
   const image = data.cards.find(x => x.l.heroImageUrl)?.l.heroImageUrl ?? undefined;
@@ -119,7 +121,7 @@ export default async function CityServicePage({ params }: { params: Promise<{ ci
         <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4 mt-6">
           {cards.map(({ l, from }) => {
             const about = [l.tagline, withoutYouTubeLinks(l.aboutMd)]
-              .find(x => x && x.trim() && x.trim().toLowerCase() !== l.businessName.trim().toLowerCase());
+              .find(x => !sameAsName(x, l.businessName));
             const serves = vendorCities(l);
             return (
               <Link key={l.id} href={storefrontUrl(l)}

@@ -4,7 +4,7 @@ import { notFound, permanentRedirect } from 'next/navigation';
 import { cache } from 'react';
 import StorefrontClient, { type Item, type Listing } from './StorefrontClient';
 import {
-  SITE, SERVICE_TYPES, NotFoundError, apiGet, cityPageUrl, clip, fromPrice, inr, jsonLd,
+  SITE, SERVICE_TYPES, NotFoundError, apiGet, cityPageUrl, clip, fromPrice, inr, jsonLd, sameAsName,
   vendorCities, type PublicItem, type PublicListing,
 } from '@/lib/service-seo';
 import { withoutYouTubeLinks, youTubeVideos } from '@/lib/youtube';
@@ -27,7 +27,7 @@ const load = cache(async (slug: string): Promise<Loaded | 'missing'> => {
       apiGet<PublicItem[]>(`/api/v1/services/listings/${listing.id}/items`).catch(() => [] as PublicItem[]),
       apiGet<any[]>(`/api/v1/services/listings/${listing.id}/reviews`).catch(() => [] as any[]),
     ]);
-    return { listing, items: items ?? [], reviews: reviews ?? [] };
+    return { listing: { ...listing, businessName: listing.businessName.trim() }, items: items ?? [], reviews: reviews ?? [] };
   } catch (e) {
     return e instanceof NotFoundError ? 'missing' : null;
   }
@@ -40,7 +40,7 @@ function describe(l: PublicListing, items: PublicItem[]) {
   const where = cities[0] ?? '';
   const price = fromPrice(items);
   const about = withoutYouTubeLinks(l.aboutMd);
-  const own = [l.tagline, about].find(x => x && x.trim() && x.trim().toLowerCase() !== l.businessName.trim().toLowerCase()) ?? '';
+  const own = [l.tagline, about].find(x => !sameAsName(x, l.businessName)) ?? '';
   const facts = [
     `${label}${where ? ` in ${where}` : ''}${cities.length > 1 ? ` (also ${cities.slice(1, 4).join(', ')})` : ''}`,
     t ? `for ${t.occasions}` : '',

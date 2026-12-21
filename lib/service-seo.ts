@@ -73,6 +73,12 @@ export function clip(text: string, max: number): string {
   return (sp > max * 0.6 ? cut.slice(0, sp) : cut).replace(/[\s,.;:–-]+$/, '') + '…';
 }
 
+/** True when `text` only repeats the name (e.g. tagline "MausiquiTheBand" for "Mausiqui The Band"). */
+export function sameAsName(text: string | null | undefined, name: string): boolean {
+  const n = (s: string) => s.toLowerCase().replace(/[^a-z0-9\u0900-\u097f]+/g, '');
+  return !text || !n(text) || n(text) === n(name);
+}
+
 /** A JSON-LD <script> body that can't break out of the tag. */
 export function jsonLd(data: unknown): string {
   return JSON.stringify(data).replace(/</g, '\\u003c');
@@ -83,7 +89,8 @@ export class NotFoundError extends Error {}
 /** GET from the API. Throws NotFoundError on 404, Error on anything else (so pages don't 404 when the API is down). */
 export async function apiGet<T>(path: string, revalidate = 300): Promise<T> {
   const res = await fetch(`${API}${path}`, { next: { revalidate } });
-  if (res.status === 404) throw new NotFoundError(path);
+  // The services API answers 400 "not found" for unknown slugs / ids.
+  if (res.status === 404 || res.status === 400) throw new NotFoundError(path);
   if (!res.ok) throw new Error(`${path} → ${res.status}`);
   return res.json() as Promise<T>;
 }
