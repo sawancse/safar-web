@@ -7,7 +7,6 @@ import { api } from '@/lib/api';
 import { WIZARD_CONFIGS } from '@/lib/vendor-wizard-config';
 import AcceptRequestModal from '@/components/vendor/AcceptRequestModal';
 import VendorReviewsTab from '@/components/vendor/VendorReviewsTab';
-import PartnerAgreements from '@/components/PartnerAgreements';
 
 type Listing = {
   id: string;
@@ -320,8 +319,6 @@ function VendorDashboardPageContent() {
         </div>
         <Link href="/vendor/payout" className="shrink-0 text-sm font-semibold text-orange-600 hover:underline">🏦 Payout details</Link>
       </div>
-
-      <PartnerAgreements />
 
       {listings.length > 0 && (bankStatus === 'MISSING' || bankStatus === 'REJECTED') && (
         <div className="mb-6 rounded-xl border border-red-200 bg-red-50 p-4 flex items-start justify-between gap-3 flex-wrap">

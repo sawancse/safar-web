@@ -3,7 +3,6 @@
 import { useEffect, useState } from 'react';
 import { api } from '@/lib/api';
 import DateField from '@/components/DateField';
-import PartnerAgreements from '@/components/PartnerAgreements';
 
 interface KycData {
   id: string;
@@ -262,8 +261,6 @@ export default function HostKycTab({ token }: { token: string }) {
           {status.icon} {status.label}
         </span>
       </div>
-
-      <PartnerAgreements token={token} />
 
       {/* Rejection banner */}
       {isRejected && kyc?.rejectionReason && (
