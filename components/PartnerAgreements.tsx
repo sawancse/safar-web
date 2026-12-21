@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { api } from '@/lib/api';
+import Logo from './Logo';
 
 type Agreement = {
   id: string;
@@ -14,6 +15,9 @@ type Agreement = {
   signedAt?: string | null;
   contentSha256: string;
 };
+
+/** Letterhead for the printed copy (inline SVG so it prints without loading images). Not part of the signed text. */
+const LETTERHEAD = `<div class="lh"><svg width="40" height="40" viewBox="0 0 100 100" aria-hidden="true"><rect width="100" height="100" rx="26" fill="#EA580C"/><path d="M34 23 V61 A16 16 0 1 0 50 45" fill="none" stroke="#fff" stroke-width="9" stroke-linecap="round"/><circle cx="34" cy="21" r="7" fill="#fff"/><circle cx="50" cy="45" r="7.5" fill="#fff"/><circle cx="50" cy="45" r="3" fill="#EA580C"/></svg><div><div class="lh-name">bhraman<span>karo</span></div><div class="lh-sub">bhramankaro.com</div></div></div>`;
 
 const esc = (s: string) => s.replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]!));
 
@@ -72,8 +76,12 @@ export default function PartnerAgreements({ token: given }: { token?: string }) 
       w.document.write(`<!doctype html><html><head><title>${esc(a.referenceNo)}</title><style>
         body{font-family:Georgia,serif;max-width:760px;margin:32px auto;padding:0 16px;line-height:1.55;color:#111}
         h1{font-size:22px}h2{font-size:15px;margin-top:20px}.meta{color:#555;font-size:13px}
-        .sig{margin-top:28px;padding-top:12px;border-top:1px solid #999;font-size:13px;word-break:break-all}</style></head>
-        <body>${r.contentHtml}${signed}</body></html>`);
+        .sig{margin-top:28px;padding-top:12px;border-top:1px solid #999;font-size:13px;word-break:break-all}
+        .lh{display:flex;align-items:center;gap:10px;padding-bottom:12px;margin-bottom:8px;border-bottom:2px solid #EA580C}
+        .lh-name{font-family:Arial,sans-serif;font-weight:700;font-size:22px;letter-spacing:-0.5px;color:#1c1917}.lh-name span{color:#EA580C}
+        .lh-sub{font-family:Arial,sans-serif;font-size:12px;color:#666}
+        *{-webkit-print-color-adjust:exact;print-color-adjust:exact}</style></head>
+        <body>${LETTERHEAD}${r.contentHtml}${signed}</body></html>`);
       w.document.close();
       w.focus();
       w.print();
@@ -112,7 +120,11 @@ export default function PartnerAgreements({ token: given }: { token?: string }) 
             </div>
             {openId === a.id && (
               <div className="border-t px-4 py-4">
-                <div className="max-h-96 overflow-y-auto border rounded-lg p-4 text-sm text-gray-800 bg-gray-50 [&_h1]:text-lg [&_h1]:font-bold [&_h2]:font-semibold [&_h2]:mt-4 [&_ul]:list-disc [&_ul]:pl-5 [&_p]:mt-2 [&_.meta]:text-xs [&_.meta]:text-gray-500"
+                <div className="flex items-center justify-between border border-b-2 border-b-orange-500 rounded-t-lg bg-white px-4 py-3">
+                  <Logo size={32} />
+                  <span className="text-xs text-gray-500">bhramankaro.com</span>
+                </div>
+                <div className="max-h-96 overflow-y-auto border border-t-0 rounded-b-lg p-4 text-sm text-gray-800 bg-gray-50 [&_h1]:text-lg [&_h1]:font-bold [&_h2]:font-semibold [&_h2]:mt-4 [&_ul]:list-disc [&_ul]:pl-5 [&_p]:mt-2 [&_.meta]:text-xs [&_.meta]:text-gray-500"
                   dangerouslySetInnerHTML={{ __html: html }} />
                 <label className="block text-xs font-medium text-gray-600 mt-4 mb-1">
                   Type your full name to sign ({a.partnerName})
