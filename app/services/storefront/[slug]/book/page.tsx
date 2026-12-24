@@ -705,6 +705,11 @@ export default function StorefrontBookPage() {
               </p>
             )}
 
+            <p className="text-[11px] text-gray-500 leading-relaxed">
+              Cancel within 12 hours of booking (6 hours for cakes), or before the vendor accepts, and you get everything back.
+              After that the advance is not refundable. If the vendor cancels, you get everything back.
+            </p>
+
             {error && <div className="rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">{error}</div>}
 
             <button onClick={submit} disabled={processing || (lines.length === 0 && !quoteOnly) || listing.status !== 'VERIFIED' || blocked}

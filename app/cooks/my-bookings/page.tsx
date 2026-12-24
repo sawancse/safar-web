@@ -928,7 +928,7 @@ export default function MyChefBookingsPage() {
                       <button onClick={async () => {
                         const advancePaid = e.status === 'ADVANCE_PAID';
                         const confirmMsg = advancePaid
-                          ? `You've already paid ${formatPaise(e.advanceAmountPaise)} as advance. Cancelling now will start the refund process per our policy. Continue?`
+                          ? `You've already paid ${formatPaise(e.advanceAmountPaise)} as advance. If you booked less than 12 hours ago (6 hours for cakes), all of it is refunded. After that the advance is not refundable, and only a balance you already paid comes back. Cancel this booking?`
                           : 'Cancel this booking?';
                         if (!confirm(confirmMsg)) return;
                         const reason = prompt('Reason for cancellation (optional):') ?? 'Customer cancelled';
