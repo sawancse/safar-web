@@ -476,7 +476,7 @@ export default function EditListingModal({ listing, onClose, onSaved, token }: P
                   <label key={cp} className="flex items-center gap-2 cursor-pointer mb-1">
                     <input type="radio" name="cancellation" value={cp} checked={cancellationPolicy === cp}
                       onChange={() => setCancellationPolicy(cp as any)} className="text-orange-500" />
-                    <span className="text-sm">{cp === 'FREE' ? 'Free cancellation (48h before)' : cp === 'MODERATE' ? 'Moderate (50% refund 24-48h)' : 'Strict (no refund <24h)'}</span>
+                    <span className="text-sm">{cp === 'FREE' ? 'Free (full refund until 48h before check-in, then 50%)' : cp === 'MODERATE' ? 'Moderate (full until 48h before, 50% until 24h, then none)' : 'Strict (50% until 48h before, then none)'}</span>
                   </label>
                 ))}
               </div>

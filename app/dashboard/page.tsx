@@ -50,6 +50,17 @@ export default function DashboardPage() {
   const [cancelModal, setCancelModal] = useState<{ open: boolean; bookingId: string; ref: string }>({ open: false, bookingId: '', ref: '' });
   const [cancelReason, setCancelReason] = useState('');
   const [cancelling, setCancelling] = useState(false);
+  const [cancelInfo, setCancelInfo] = useState<{ allowed: boolean; refundPercent?: number; message: string } | null>(null);
+
+  useEffect(() => {
+    setCancelInfo(null);
+    if (!cancelModal.open || !cancelModal.bookingId || !token) return;
+    let stale = false;
+    api.cancellationPreview(cancelModal.bookingId, token)
+      .then((info) => { if (!stale) setCancelInfo(info); })
+      .catch(() => { /* the general note stays; the server decides on cancel */ });
+    return () => { stale = true; };
+  }, [cancelModal.open, cancelModal.bookingId, token]);
   const [reviewModal, setReviewModal] = useState<{ open: boolean; bookingId: string; listingId: string }>({ open: false, bookingId: '', listingId: '' });
   const [reviewRating, setReviewRating] = useState(5);
   const [reviewComment, setReviewComment] = useState('');
@@ -332,7 +343,8 @@ export default function DashboardPage() {
             const s = booking.status === 'PENDING_PAYMENT' && booking.paymentMode === 'PAY_AT_PROPERTY'
               ? { label: 'Waiting for host', color: 'bg-yellow-100 text-yellow-700' }
               : STATUS_LABEL[booking.status] ?? { label: booking.status, color: 'bg-gray-100 text-gray-600' };
-            const canCancel = ['PENDING_PAYMENT', 'CONFIRMED'].includes(booking.status);
+            const canCancel = booking.status === 'PENDING_PAYMENT'
+              || (booking.status === 'CONFIRMED' && new Date(booking.checkIn) > new Date());
 
             const TYPE_ICONS: Record<string, string> = {
               HOME: '🏠', APARTMENT: '🏢', VILLA: '🏡', PG: '🛏️', COLIVING: '🏘️',
@@ -681,7 +693,16 @@ export default function DashboardPage() {
             </div>
 
             <div className="bg-yellow-50 border border-yellow-200 rounded-xl px-3 py-2 text-xs text-yellow-700 mb-4">
-              Cancellation is subject to the property's cancellation policy. Any applicable refund will be processed within 5-7 business days.
+              {!cancelInfo ? (
+                <>Refunds follow the property&apos;s cancellation policy. Nothing is refunded once the check-in time has passed.</>
+              ) : !cancelInfo.allowed ? (
+                <>{cancelInfo.message}</>
+              ) : (
+                <>
+                  If you paid online, <strong>{cancelInfo.refundPercent}% of it is refunded</strong> ({cancelInfo.message}),
+                  plus any security deposit you paid. Banks usually show it within 5-7 working days.
+                </>
+              )}
             </div>
 
             <div className="flex gap-3">
@@ -694,7 +715,7 @@ export default function DashboardPage() {
               </button>
               <button
                 onClick={handleCancel}
-                disabled={cancelling || !cancelReason}
+                disabled={cancelling || !cancelReason || cancelInfo?.allowed === false}
                 className="flex-1 px-4 py-2.5 rounded-xl bg-red-500 text-white text-sm font-medium hover:bg-red-600 transition disabled:opacity-50"
               >
                 {cancelling ? 'Cancelling...' : 'Yes, Cancel'}

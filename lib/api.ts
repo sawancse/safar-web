@@ -752,6 +752,11 @@ export const api = {
       headers: { Authorization: `Bearer ${token}` },
     }),
 
+  cancellationPreview: (id: string, token: string) =>
+    apiFetch<{ allowed: boolean; refundPercent?: number; message: string }>(`/api/v1/bookings/${id}/cancellation`, {
+      headers: { Authorization: `Bearer ${token}` },
+    }),
+
   cancelBooking: (id: string, reason: string, token: string) =>
     apiFetch<Booking>(`/api/v1/bookings/${id}/cancel?reason=${encodeURIComponent(reason)}`, {
       method: 'POST',

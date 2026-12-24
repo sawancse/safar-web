@@ -1386,9 +1386,14 @@ function BookPageContent() {
               <p className="text-sm text-gray-600 capitalize">
                 {listing.cancellationPolicy?.toLowerCase() ?? 'Moderate'} cancellation
               </p>
-              {listing.freeCancellation && (
-                <p className="text-xs text-green-600 mt-0.5">Free cancellation available</p>
-              )}
+              <p className="text-xs text-gray-500 mt-0.5">
+                {listing.cancellationPolicy === 'FREE'
+                  ? 'Full refund until 48 hours before check-in, then 50%.'
+                  : listing.cancellationPolicy === 'STRICT'
+                    ? '50% refund until 48 hours before check-in, then none.'
+                    : 'Full refund until 48 hours before check-in, 50% until 24 hours before, then none.'}
+                {' '}No refund once the check-in time has passed.
+              </p>
             </div>
           </div>
         </div>
