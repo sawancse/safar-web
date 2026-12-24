@@ -7,6 +7,7 @@ import { api } from '@/lib/api';
 import BankDetailsForm, { type BankAccountView } from '@/components/vendor/BankDetailsForm';
 import FaceVideoKyc from '@/components/kyc/FaceVideoKyc';
 import { vendorFaceVideoLock, vendorReviewStatus } from '@/components/kyc/FaceVideoCards';
+import { PrivateImage, PrivateLink } from '@/components/PrivateMedia';
 
 type Props = { config: WizardConfig };
 
@@ -576,14 +577,13 @@ function KycDocField({
               PDF
             </div>
           ) : (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img src={existing.url} alt={field.label} className="w-14 h-14 object-cover rounded-md border shrink-0" />
+            <PrivateImage src={existing.url} alt={field.label} className="w-14 h-14 object-cover rounded-md border shrink-0" />
           )}
           <div className="flex-1 min-w-0">
-            <a href={existing.url} target="_blank" rel="noopener noreferrer"
+            <PrivateLink href={existing.url} target="_blank" rel="noopener noreferrer"
               className="text-xs font-semibold text-blue-600 hover:underline truncate block">
               View document ↗
-            </a>
+            </PrivateLink>
             <p className="text-[11px] text-gray-400 truncate">{fileName || existing.url}</p>
           </div>
           {!locked && (

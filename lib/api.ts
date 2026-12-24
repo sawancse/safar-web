@@ -1040,6 +1040,14 @@ export const api = {
       { method: 'POST', headers: { Authorization: `Bearer ${token}` } }
     ),
 
+  /** 15-minute link to your own ID document, face video or bank proof. */
+  privateMediaLink: (url: string, token: string) =>
+    apiFetch<{ url: string }>('/api/v1/media/private-link', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+      body: JSON.stringify({ url }),
+    }),
+
   uploadKycDocument: async (file: File, docType: string, token: string): Promise<string> => {
     const { uploadUrl, publicUrl } = await api.kycPresignUpload(docType, file.type, token);
     await fetch(uploadUrl, { method: 'PUT', body: file, headers: { 'Content-Type': file.type } });

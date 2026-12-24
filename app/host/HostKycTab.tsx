@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { api } from '@/lib/api';
 import DateField from '@/components/DateField';
 import PartnerAgreements from '@/components/PartnerAgreements';
+import { PrivateImage } from '@/components/PrivateMedia';
 
 interface KycData {
   id: string;
@@ -400,7 +401,7 @@ export default function HostKycTab({ token }: { token: string }) {
                   <label className="block text-xs font-medium text-gray-600 mb-2">{doc.label}</label>
                   {doc.url ? (
                     <div className="relative">
-                      <img src={doc.url} alt={doc.label} className="w-full h-28 object-cover rounded-lg" />
+                      <PrivateImage src={doc.url} alt={doc.label} className="w-full h-28 object-cover rounded-lg" />
                       {!isVerified && !isSubmitted && (
                         <button type="button" onClick={() => doc.setUrl('')}
                           className="absolute top-1 right-1 bg-red-500 text-white rounded-full w-5 h-5 text-xs flex items-center justify-center">×</button>

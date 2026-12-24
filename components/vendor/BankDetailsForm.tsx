@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { api } from '@/lib/api';
+import { PrivateLink } from '@/components/PrivateMedia';
 
 export type BankAccountView = {
   accountHolderName: string;
@@ -196,7 +197,7 @@ export default function BankDetailsForm({ onSaved, compact = false }: {
             <span className="text-sm font-medium text-gray-700">Cancelled cheque or passbook first page *</span>
             {proofUrl ? (
               <div className="mt-1 flex items-center gap-3 rounded-xl border border-gray-200 bg-gray-50 p-3">
-                <a href={proofUrl} target="_blank" rel="noopener noreferrer" className="text-sm text-orange-600 underline">View uploaded proof</a>
+                <PrivateLink href={proofUrl} target="_blank" rel="noopener noreferrer" className="text-sm text-orange-600 underline">View uploaded proof</PrivateLink>
                 <label className="cursor-pointer text-xs font-semibold text-gray-600 hover:underline">
                   Replace
                   <input type="file" accept="image/*,application/pdf" className="hidden" onChange={pickProof} disabled={uploading} />

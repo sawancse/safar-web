@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { api } from '@/lib/api';
+import { PrivateVideo } from '@/components/PrivateMedia';
 
 /**
  * Face video KYC — the person records a short live clip of their face while
@@ -223,7 +224,7 @@ export default function FaceVideoKyc({ existingUrl, existingCode, folder, disabl
       {/* Existing recording */}
       {phase === 'idle' && existingUrl && (
         <div className="mb-3">
-          <video src={existingUrl} controls playsInline className="w-full max-h-56 rounded-lg bg-black" />
+          <PrivateVideo src={existingUrl} controls playsInline className="w-full max-h-56 rounded-lg bg-black" />
           {existingCode && <p className="text-[11px] text-gray-400 mt-1">Code spoken: {existingCode}</p>}
         </div>
       )}
