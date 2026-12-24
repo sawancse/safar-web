@@ -823,6 +823,14 @@ export const api = {
       headers: { Authorization: `Bearer ${token}` },
     }),
 
+  /** Guest asks to pay cash on arrival; the host still has to confirm. */
+  requestCashOnArrival: (id: string, token: string) =>
+    apiFetch<Booking>(`/api/v1/bookings/${id}/request-cash`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${token}` },
+    }),
+
+  /** Host only: accepts a booking that has not been paid. */
   confirmBooking: (id: string, token: string) =>
     apiFetch<Booking>(`/api/v1/bookings/${id}/confirm`, {
       method: 'POST',

@@ -329,7 +329,9 @@ export default function DashboardPage() {
       ) : (
         <div className="space-y-4">
           {filtered.map((booking) => {
-            const s = STATUS_LABEL[booking.status] ?? { label: booking.status, color: 'bg-gray-100 text-gray-600' };
+            const s = booking.status === 'PENDING_PAYMENT' && booking.paymentMode === 'PAY_AT_PROPERTY'
+              ? { label: 'Waiting for host', color: 'bg-yellow-100 text-yellow-700' }
+              : STATUS_LABEL[booking.status] ?? { label: booking.status, color: 'bg-gray-100 text-gray-600' };
             const canCancel = ['PENDING_PAYMENT', 'CONFIRMED'].includes(booking.status);
 
             const TYPE_ICONS: Record<string, string> = {
@@ -447,7 +449,7 @@ export default function DashboardPage() {
 
                     {/* Actions */}
                     <div className="flex flex-wrap gap-2 mt-3">
-                      {booking.status === 'PENDING_PAYMENT' && (
+                      {booking.status === 'PENDING_PAYMENT' && booking.paymentMode !== 'PAY_AT_PROPERTY' && (
                         <Link href={`/book/${booking.listingId}?checkIn=${checkInDate}&checkOut=${checkOutDate}&guests=${booking.guestsCount}&bookingId=${booking.id}`}
                           className="text-xs px-3 py-1.5 rounded-lg bg-orange-500 text-white hover:bg-orange-600 font-medium transition">
                           Complete Payment

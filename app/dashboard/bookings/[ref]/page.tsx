@@ -72,7 +72,9 @@ export default function BookingDetailPage() {
     </div>
   );
 
-  const s = STATUS_LABEL[booking.status] ?? { label: booking.status, color: 'bg-gray-100 text-gray-600', icon: '?' };
+  const s = booking.status === 'PENDING_PAYMENT' && booking.paymentMode === 'PAY_AT_PROPERTY'
+              ? { label: 'Waiting for host', color: 'bg-yellow-100 text-yellow-700', icon: '⏳' }
+              : STATUS_LABEL[booking.status] ?? { label: booking.status, color: 'bg-gray-100 text-gray-600', icon: '?' };
   const typeIcon = TYPE_ICONS[booking.listingType || ''] || '🏠';
   const typeLabel = booking.listingType?.replace(/_/g, ' ') || 'Stay';
   const unitLabel = booking.pricingUnit === 'MONTH' ? 'month' : booking.pricingUnit === 'HOUR' ? 'hour' : 'night';
@@ -290,7 +292,7 @@ export default function BookingDetailPage() {
 
         {/* Actions */}
         <div className="flex flex-wrap gap-3">
-          {booking.status === 'PENDING_PAYMENT' && (
+          {booking.status === 'PENDING_PAYMENT' && booking.paymentMode !== 'PAY_AT_PROPERTY' && (
             <Link href={`/book/${booking.listingId}?checkIn=${checkInDate}&checkOut=${checkOutDate}&guests=${booking.guestsCount}&bookingId=${booking.id}`}
               className="px-5 py-2.5 rounded-xl bg-[#003B95] text-white hover:bg-[#002d73] font-semibold text-sm transition">
               Complete Payment

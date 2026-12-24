@@ -301,7 +301,9 @@ export default function HostBookingsTab({ token: initialToken }: { token: string
       ) : (
         <div className="space-y-4">
           {filtered.map((b) => {
-            const status = STATUS_BADGE[b.status] ?? { bg: 'bg-gray-100 text-gray-600', label: b.status };
+            const status = b.status === 'PENDING_PAYMENT' && b.paymentMode === 'PAY_AT_PROPERTY'
+              ? { bg: 'bg-orange-100 text-orange-700', label: 'Cash request' }
+              : STATUS_BADGE[b.status] ?? { bg: 'bg-gray-100 text-gray-600', label: b.status };
             const listing = listings[b.listingId];
             const nights = b.nights || daysBetween(b.checkIn, b.checkOut);
             const bPricingUnit = b.pricingUnit || listing?.pricingUnit || 'NIGHT';
@@ -500,11 +502,20 @@ export default function HostBookingsTab({ token: initialToken }: { token: string
                   <div className="border-t px-5 py-3 flex flex-wrap gap-2">
                     {b.status === 'PENDING_PAYMENT' && (
                       <>
-                        <button onClick={() => handleAction(b.id, () => api.confirmBooking(b.id, token))}
-                          disabled={actionLoading === b.id}
-                          className="text-sm px-4 py-2 rounded-xl bg-blue-500 hover:bg-blue-600 text-white font-semibold disabled:opacity-50 transition">
-                          {actionLoading === b.id ? 'Confirming...' : 'Confirm Booking'}
-                        </button>
+                        <p className="w-full text-xs text-gray-500">
+                          {b.paymentMode === 'PAY_AT_PROPERTY'
+                            ? `The guest asked to pay ${formatPaise(b.totalAmountPaise)} in cash on arrival. The dates are held once you confirm.`
+                            : b.paymentMode === 'PARTIAL_PREPAID'
+                              ? 'Waiting for the guest to pay the advance online. The booking confirms by itself then.'
+                              : `The guest has not paid yet. If you confirm now, you collect ${formatPaise(b.totalAmountPaise)} on arrival.`}
+                        </p>
+                        {b.paymentMode !== 'PARTIAL_PREPAID' && (
+                          <button onClick={() => handleAction(b.id, () => api.confirmBooking(b.id, token))}
+                            disabled={actionLoading === b.id}
+                            className="text-sm px-4 py-2 rounded-xl bg-blue-500 hover:bg-blue-600 text-white font-semibold disabled:opacity-50 transition">
+                            {actionLoading === b.id ? 'Confirming...' : 'Confirm · cash on arrival'}
+                          </button>
+                        )}
                         <button onClick={() => { setCancelTarget(b.id); setCancelReason(''); }}
                           disabled={actionLoading === b.id}
                           className="text-sm px-4 py-2 rounded-xl border-2 border-red-300 text-red-600 hover:bg-red-50 font-semibold disabled:opacity-50 transition">

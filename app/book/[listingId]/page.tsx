@@ -768,7 +768,16 @@ function BookPageContent() {
             );
           })() : (
             <div className="space-y-3">
-              {booking.paymentMode === 'PARTIAL_PREPAID' && booking.prepaidAmountPaise != null ? (
+              {booking.paymentMode === 'PAY_AT_PROPERTY' ? (
+                <div className="bg-green-50 border border-green-200 rounded-xl px-4 py-3">
+                  <p className="text-sm font-semibold text-green-800">Waiting for the host to confirm</p>
+                  <p className="text-xs text-green-700 mt-1">
+                    You asked to pay {formatPaise(booking.totalAmountPaise)} in cash on arrival. Your booking is not
+                    confirmed yet; we will tell you as soon as the host answers (within 48 hours).
+                    To pay online instead, use “Modify booking” below.
+                  </p>
+                </div>
+              ) : booking.paymentMode === 'PARTIAL_PREPAID' && booking.prepaidAmountPaise != null ? (
                 <>
                   <p className="text-sm font-semibold text-gray-700">
                     Pay {formatPaise(booking.prepaidAmountPaise)} now to confirm your booking
@@ -786,7 +795,7 @@ function BookPageContent() {
                   <RazorpayButton bookingId={booking.id} amountPaise={booking.totalAmountPaise} token={token} onSuccess={onPaymentSuccess} />
                 </>
               )}
-              {booking.paymentMode !== 'PARTIAL_PREPAID' && (
+              {booking.paymentMode !== 'PARTIAL_PREPAID' && booking.paymentMode !== 'PAY_AT_PROPERTY' && (
                 <>
                   <div className="relative">
                     <div className="absolute inset-0 flex items-center"><div className="w-full border-t border-gray-200" /></div>
@@ -794,14 +803,15 @@ function BookPageContent() {
                   </div>
                   <button onClick={async () => {
                     setLoading(true);
-                    try { await api.confirmBooking(booking.id, token); setSuccess(true); setTimeout(() => router.push('/dashboard'), 2000); }
-                    catch (e: any) { setError(e.message || 'Failed to confirm booking'); }
+                    setError('');
+                    try { setBooking(await api.requestCashOnArrival(booking.id, token)); }
+                    catch (e: any) { setError(e.message || 'Could not send the request to the host'); }
                     finally { setLoading(false); }
                   }} disabled={loading}
                     className="w-full border-2 border-green-500 text-green-700 hover:bg-green-50 font-semibold py-3 rounded-xl disabled:opacity-50 transition flex items-center justify-center gap-2">
-                    &#x1F4B5; {loading ? 'Confirming...' : 'Cash on Arrival'}
+                    &#x1F4B5; {loading ? 'Asking the host...' : 'Cash on Arrival'}
                   </button>
-                  <p className="text-xs text-gray-400 text-center">Pay directly at the property. Host will confirm your booking.</p>
+                  <p className="text-xs text-gray-400 text-center">Pay directly at the property. Your booking is confirmed once the host accepts.</p>
                 </>
               )}
               <div className="pt-1 text-center">
