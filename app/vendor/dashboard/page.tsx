@@ -59,6 +59,7 @@ type Booking = {
   guestCount?: number;
   city?: string;
   venueAddress?: string;
+  locality?: string;
   status: string;
   totalAmountPaise?: number;
   customerName?: string;
@@ -575,7 +576,7 @@ function VendorDashboardPageContent() {
                     {b.eventType ? ` · ${b.eventType}` : ''}
                   </p>
                   <p className="text-xs text-gray-500 truncate">
-                    {b.guestCount ? `${b.guestCount} guests · ` : ''}{b.venueAddress ?? b.city ?? ''}
+                    {b.guestCount ? `${b.guestCount} guests · ` : ''}{b.venueAddress ?? [b.locality, b.city].filter(Boolean).join(', ')}
                   </p>
                 </div>
                 <div className="text-right shrink-0">

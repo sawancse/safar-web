@@ -1,5 +1,6 @@
 'use client';
 
+import ContactCard from '@/components/ContactCard';
 import { useEffect, useState, useRef } from 'react';
 import { venueRows } from '@/lib/venue';
 import { optionLabel, tentRows } from '@/lib/occasions';
@@ -533,26 +534,16 @@ export default function VendorBookingDetailPage() {
           <div className="bg-white rounded-xl border border-gray-200 p-5">
             <h2 className="text-xs font-bold text-gray-500 uppercase tracking-wider mb-2">Customer</h2>
             <p className="text-sm font-semibold text-gray-900">{booking.customerName || '—'}</p>
-            {booking.customerPhone && (
-              <a href={`tel:${booking.customerPhone}`} className="text-xs text-orange-500 hover:underline">
-                📞 {booking.customerPhone}
-              </a>
-            )}
-            {booking.customerEmail && (
-              <p className="text-xs text-gray-500 mt-0.5 truncate">{booking.customerEmail}</p>
-            )}
-            {booking.customerPhone && (
-              <a href={`https://wa.me/91${booking.customerPhone.replace(/\D/g,'').replace(/^91/,'').replace(/^0+/,'')}`}
-                 target="_blank" rel="noopener noreferrer"
-                 className="inline-block text-xs text-green-600 mt-2 hover:underline">
-                💬 Chat on WhatsApp
-              </a>
-            )}
+            <ContactCard viewer="vendor" phone={booking.customerPhone} email={booking.customerEmail}
+              closed={['COMPLETED', 'CANCELLED'].includes(booking.status)} />
           </div>
 
           <div className="bg-white rounded-xl border border-gray-200 p-5">
             <h2 className="text-xs font-bold text-gray-500 uppercase tracking-wider mb-2">Venue</h2>
-            <p className="text-sm text-gray-700">{booking.venueAddress || '—'}</p>
+            <p className="text-sm text-gray-700">{booking.venueAddress || booking.locality || '—'}</p>
+            {!booking.venueAddress && !['COMPLETED', 'CANCELLED'].includes(booking.status) && (
+              <p className="text-xs text-gray-500 mt-0.5">🔒 Full address opens when the advance is paid.</p>
+            )}
             {booking.city && <p className="text-xs text-gray-500 mt-0.5">{booking.city}{booking.pincode ? ` · ${booking.pincode}` : ''}</p>}
             {booking.guestCount > 0 && (
               <p className="text-xs text-gray-500 mt-1">👥 {booking.guestCount} guest{booking.guestCount > 1 ? 's' : ''}</p>

@@ -1,5 +1,6 @@
 'use client';
 
+import ContactCard from '@/components/ContactCard';
 import { Suspense, useEffect, useState, useRef, useCallback } from 'react';
 import { useParams, useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
@@ -815,20 +816,8 @@ function ChefTab({ chef, booking, vendor }: { chef: any; booking: any; vendor?: 
             </div>
           </div>
         </div>
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm">
-          {vendor.vendorPhone && (
-            <a href={`tel:${vendor.vendorPhone}`} className="border rounded-lg p-3 hover:bg-gray-50 transition block">
-              <p className="text-xs text-gray-500">Phone</p>
-              <p className="font-semibold text-gray-800">📞 {vendor.vendorPhone}</p>
-            </a>
-          )}
-          {vendor.vendorEmail && (
-            <a href={`mailto:${vendor.vendorEmail}`} className="border rounded-lg p-3 hover:bg-gray-50 transition block">
-              <p className="text-xs text-gray-500">Email</p>
-              <p className="font-semibold text-gray-800 truncate">✉️ {vendor.vendorEmail}</p>
-            </a>
-          )}
-        </div>
+        <ContactCard viewer="customer" phone={vendor.vendorPhone} email={vendor.vendorEmail}
+          closed={['COMPLETED', 'CANCELLED'].includes(booking?.status)} />
         {vendor.vendorSlug && (
           <Link href={`/services/storefront/${vendor.vendorSlug}`} className="inline-block mt-4 text-sm text-orange-600 font-semibold hover:underline">
             View full profile &amp; reviews →
@@ -1040,7 +1029,7 @@ function OtpTab({ booking, chef, userId }: { booking: any; chef: any; userId: st
         )}
       </div>
       {!partnerPhone && (
-        <p className="text-[11px] text-gray-400 mt-3">{partnerName.charAt(0).toUpperCase() + partnerName.slice(1)} phone unavailable — copy the OTP and share manually.</p>
+        <p className="text-[11px] text-gray-400 mt-3">Tell them this code when they arrive. Don&apos;t send it earlier.</p>
       )}
     </div>
   );
@@ -1728,11 +1717,7 @@ function VendorChip({ bookingId, token }: { bookingId: string; token: string }) 
       <div className="flex-1 min-w-0">
         <div className="text-xs text-gray-500">Service partner assigned</div>
         <div className="font-semibold text-gray-900 truncate">{vendor.vendorBusinessName}</div>
-        {vendor.vendorPhone && (
-          <a href={`tel:${vendor.vendorPhone}`} className="text-xs text-orange-600 hover:underline">
-            📞 {vendor.vendorPhone}
-          </a>
-        )}
+        {vendor.vendorPhone && <ContactCard viewer="customer" phone={vendor.vendorPhone} bare />}
       </div>
       <span className={`text-xs font-medium px-3 py-1 rounded-full ${statusStyle[vendor.status] || 'bg-gray-100 text-gray-700'}`}>
         {vendor.status}

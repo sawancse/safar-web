@@ -29,7 +29,8 @@ export const LINK_META: Record<LinkType, { label: string; icon: string; placehol
   OTHER:     { label: 'Other link', icon: '🔗', placeholder: 'https://…' },
 };
 
-export const LINK_TYPES = Object.keys(LINK_META) as LinkType[];
+/** WhatsApp links would show the vendor's number to everyone, so they can't be added. */
+export const LINK_TYPES = (Object.keys(LINK_META) as LinkType[]).filter(t => t !== 'WHATSAPP');
 
 /** Returns a normalised http(s) URL, or null if the input isn't a safe web link. */
 export function safeUrl(raw: unknown): string | null {
@@ -75,7 +76,7 @@ export function readLinks(options: Record<string, any> | null | undefined): Item
   const out: ItemLink[] = [];
   for (const l of raw) {
     const url = safeUrl(l?.url);
-    if (!url) continue;
+    if (!url || detectLinkType(url) === 'WHATSAPP') continue;
     const type: LinkType = LINK_TYPES.includes(l?.type) ? l.type : detectLinkType(url);
     out.push({ type, url });
     if (out.length >= MAX_ITEM_LINKS) break;

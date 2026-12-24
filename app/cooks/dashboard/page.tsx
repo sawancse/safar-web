@@ -590,7 +590,7 @@ export default function ChefDashboardPage() {
                 {inquiryEvents.map(e => (
                   <ActionCard key={e.id} type="event"
                     title={`${e.customerName || 'Customer'} · ${eventServiceLabel(e)}`}
-                    subtitle={`${formatDate(e.eventDate)} · ${e.guestCount} guests · ${e.city}${e.customerPhone ? ' · ' + e.customerPhone : ''}`}
+                    subtitle={`${formatDate(e.eventDate)} · ${e.guestCount} guests · ${[e.locality, e.city].filter(Boolean).join(', ')}`}
                     note={formatEventMenu(e.menuDescription) || e.cuisinePreferences}
                     amount={e.totalAmountPaise}
                     status={e.status}

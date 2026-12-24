@@ -369,6 +369,9 @@ export default function HostBookingsTab({ token: initialToken }: { token: string
                       <div className="flex flex-wrap gap-x-3 text-xs text-gray-400">
                         {b.guestPhone && <span>{b.guestPhone}</span>}
                         {b.guestEmail && <span>{b.guestEmail}</span>}
+                        {!b.guestPhone && !b.guestEmail && b.status === 'PENDING_PAYMENT' && (
+                          <span>🔒 Guest&apos;s contact opens when the booking is confirmed.</span>
+                        )}
                       </div>
                     </div>
                   </div>

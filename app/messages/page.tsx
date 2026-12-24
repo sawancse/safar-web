@@ -469,6 +469,9 @@ function MessagesPageContent() {
                       )}
                     </button>
                   </div>
+                  <p className="text-[11px] text-gray-400 mt-1.5">
+                    Phone numbers and emails are hidden until a booking is paid. Pay through BhramanKaro to keep refund protection.
+                  </p>
                 </div>
               </>
             )}

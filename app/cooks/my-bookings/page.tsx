@@ -1,5 +1,6 @@
 'use client';
 
+import ContactCard from '@/components/ContactCard';
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
@@ -731,9 +732,7 @@ export default function MyChefBookingsPage() {
                         <div className="flex-1 min-w-0">
                           <p className="text-[10px] uppercase tracking-wider text-orange-700 font-bold">Service partner assigned</p>
                           <p className="text-sm font-semibold text-gray-900 truncate">{v.vendorBusinessName}</p>
-                          {v.vendorPhone && (
-                            <a href={`tel:${v.vendorPhone}`} className="text-xs text-orange-600 hover:underline">📞 {v.vendorPhone}</a>
-                          )}
+                          <ContactCard viewer="customer" phone={v.vendorPhone} bare closed={['COMPLETED', 'CANCELLED'].includes(e.status)} />
                         </div>
                         <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${statusStyle[v.status] || 'bg-gray-100 text-gray-700'}`}>
                           {v.status}

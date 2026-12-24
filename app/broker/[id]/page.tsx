@@ -25,8 +25,6 @@ interface BrokerProfile {
   verified: boolean;
   active: boolean;
   userName?: string;
-  userPhone?: string;
-  userEmail?: string;
   avatarUrl?: string;
   createdAt: string;
 }
@@ -37,7 +35,31 @@ export default function BrokerProfilePage() {
 
   const [broker, setBroker] = useState<BrokerProfile | null>(null);
   const [loading, setLoading] = useState(true);
-  const [showContact, setShowContact] = useState(false);
+  const [showForm, setShowForm] = useState(false);
+  const [message, setMessage] = useState('');
+  const [sending, setSending] = useState(false);
+  const [sent, setSent] = useState(false);
+  const [error, setError] = useState('');
+
+  async function sendEnquiry(e: React.FormEvent) {
+    e.preventDefault();
+    if (!broker) return;
+    const token = localStorage.getItem('access_token');
+    if (!token) {
+      window.location.href = `/auth?next=${encodeURIComponent(`/broker/${id}`)}`;
+      return;
+    }
+    setSending(true);
+    setError('');
+    try {
+      await api.sendMessage({ listingId: broker.id, recipientId: broker.userId, content: message.trim() }, token);
+      setSent(true);
+    } catch (err: any) {
+      setError(err?.message || 'Could not send your enquiry. Please try again.');
+    } finally {
+      setSending(false);
+    }
+  }
 
   useEffect(() => {
     if (!id) return;
@@ -137,53 +159,39 @@ export default function BrokerProfilePage() {
             {/* Contact button */}
             <div className="flex-shrink-0">
               <button
-                onClick={() => setShowContact(!showContact)}
+                onClick={() => setShowForm(!showForm)}
                 className="px-6 py-3 rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-600 hover:to-orange-600 text-black font-semibold transition-all"
               >
-                {showContact ? 'Hide Contact' : 'Contact Broker'}
+                {showForm ? 'Close' : 'Send Enquiry'}
               </button>
             </div>
           </div>
 
-          {/* Contact details */}
-          {showContact && (
+          {/* Enquiry: goes to the broker's messages, no phone numbers on the page */}
+          {showForm && (
             <div className="mt-6 p-4 rounded-xl bg-white/5 border border-white/10">
-              <div className="grid sm:grid-cols-2 gap-4">
-                {broker.userPhone && (
-                  <a
-                    href={`tel:${broker.userPhone}`}
-                    className="flex items-center gap-3 px-4 py-3 rounded-lg bg-green-500/10 border border-green-500/20 text-green-400 hover:bg-green-500/20 transition-colors"
+              {sent ? (
+                <p className="text-green-400">
+                  Enquiry sent. The reply comes to your <Link href="/messages" className="underline">messages</Link>.
+                </p>
+              ) : (
+                <form onSubmit={sendEnquiry} className="space-y-3">
+                  <label htmlFor="enquiry" className="block text-sm text-gray-300">
+                    What are you looking for? Area, budget and dates help.
+                  </label>
+                  <textarea
+                    id="enquiry" required rows={4} maxLength={1000} value={message}
+                    onChange={(e) => setMessage(e.target.value)}
+                    className="w-full rounded-lg bg-gray-900 border border-white/10 px-3 py-2 text-white focus:outline-none focus:border-amber-500"
+                  />
+                  {error && <p className="text-sm text-red-400">{error}</p>}
+                  <button
+                    type="submit" disabled={sending || !message.trim()}
+                    className="px-6 py-2.5 rounded-lg bg-amber-500 hover:bg-amber-600 text-black font-semibold disabled:opacity-50"
                   >
-                    <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z" />
-                    </svg>
-                    {broker.userPhone}
-                  </a>
-                )}
-                {broker.userEmail && (
-                  <a
-                    href={`mailto:${broker.userEmail}`}
-                    className="flex items-center gap-3 px-4 py-3 rounded-lg bg-blue-500/10 border border-blue-500/20 text-blue-400 hover:bg-blue-500/20 transition-colors"
-                  >
-                    <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
-                    </svg>
-                    {broker.userEmail}
-                  </a>
-                )}
-              </div>
-              {broker.website && (
-                <a
-                  href={broker.website}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="mt-3 inline-flex items-center gap-2 text-amber-400 hover:text-amber-300 text-sm"
-                >
-                  <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
-                  </svg>
-                  {broker.website}
-                </a>
+                    {sending ? 'Sending…' : 'Send'}
+                  </button>
+                </form>
               )}
             </div>
           )}
