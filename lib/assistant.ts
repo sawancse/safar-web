@@ -5,13 +5,19 @@ const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8080';
 /** Off unless switched on at build time; turn on ASSISTANT_ENABLED in ai-service too. */
 export const ASSISTANT_ENABLED = process.env.NEXT_PUBLIC_ASSISTANT_ENABLED === 'true';
 
+/**
+ * 'ai': messages go to Anthropic. 'basic': the free helper, nothing leaves our servers.
+ * Must match ASSISTANT_MODE in ai-service, because the privacy wording depends on it.
+ */
+export const ASSISTANT_USES_AI = process.env.NEXT_PUBLIC_ASSISTANT_MODE !== 'basic';
+
 export type AssistantCard = {
   kind: 'stay' | 'service'; id: string; title: string; subtitle: string;
   imageUrl?: string | null; price?: string | null; rating?: number | null; ratingCount: number; href: string;
 };
 
 export type AssistantReply = {
-  conversationId: string; reply: string; cards: AssistantCard[]; humanHelp: boolean;
+  conversationId: string; reply: string; cards: AssistantCard[]; humanHelp: boolean; suggestions?: string[];
 };
 
 export class AssistantError extends Error {

@@ -3,9 +3,9 @@
 import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { ASSISTANT_ENABLED, AssistantError, askAssistant, type AssistantCard } from '@/lib/assistant';
+import { ASSISTANT_ENABLED, ASSISTANT_USES_AI, AssistantError, askAssistant, type AssistantCard } from '@/lib/assistant';
 
-type Line = { from: 'you' | 'assistant'; text: string; cards?: AssistantCard[]; humanHelp?: boolean; failed?: boolean };
+type Line = { from: 'you' | 'assistant'; text: string; cards?: AssistantCard[]; humanHelp?: boolean; suggestions?: string[]; failed?: boolean };
 type Saved = { id: string | null; lines: Line[] };
 
 const STORAGE_KEY = 'bk_assistant_chat';
@@ -73,7 +73,7 @@ function Chat({ pathname }: { pathname: string }) {
     try {
       const r = await askAssistant(text, chatId, pathname);
       if (mine !== session.current) return;
-      keep(r.conversationId, [...asked, { from: 'assistant', text: r.reply, cards: r.cards, humanHelp: r.humanHelp }]);
+      keep(r.conversationId, [...asked, { from: 'assistant', text: r.reply, cards: r.cards, humanHelp: r.humanHelp, suggestions: r.suggestions }]);
     } catch (e) {
       if (mine !== session.current) return;
       const error = e instanceof AssistantError ? e : new AssistantError('Something went wrong. Please try again.', 0);
@@ -101,7 +101,7 @@ function Chat({ pathname }: { pathname: string }) {
           <header className="flex items-center gap-2 bg-[#003B95] px-4 py-3 text-white">
             <div className="flex-1">
               <h2 className="text-sm font-bold">BhramanKaro assistant</h2>
-              <p className="text-xs text-white/80">AI helper. It can make mistakes.</p>
+              <p className="text-xs text-white/80">{ASSISTANT_USES_AI ? 'AI helper. It can make mistakes.' : 'Automatic helper, not a person'}</p>
             </div>
             {lines.length > 0 && (
               <button type="button" onClick={newChat} className="rounded-full px-3 py-1.5 text-xs font-semibold hover:bg-white/15">New chat</button>
@@ -142,6 +142,16 @@ function Chat({ pathname }: { pathname: string }) {
                       Email our support team
                     </a>
                   )}
+                  {!!l.suggestions?.length && i === lines.length - 1 && !waiting && !full && (
+                    <div className="mt-2 flex flex-wrap gap-2">
+                      {l.suggestions.map(s => (
+                        <button key={s} type="button" onClick={() => send(s)}
+                          className="rounded-full border border-gray-300 px-3 py-1.5 text-left text-sm text-gray-800 hover:border-[#003B95] hover:text-[#003B95]">
+                          {s}
+                        </button>
+                      ))}
+                    </div>
+                  )}
                 </div>
               </div>
             ))}
@@ -168,7 +178,7 @@ function Chat({ pathname }: { pathname: string }) {
               </div>
             )}
             <p className="mt-2 text-[11px] text-gray-500">
-              Never share an OTP, card or Aadhaar number here. Messages are processed by an AI provider. <Link href="/privacy" className="underline">Privacy</Link>
+              Never share an OTP, card or Aadhaar number here.{ASSISTANT_USES_AI && ' Messages are processed by an AI provider.'} <Link href="/privacy" className="underline">Privacy</Link>
             </p>
           </form>
         </section>
@@ -178,11 +188,12 @@ function Chat({ pathname }: { pathname: string }) {
 }
 
 function ResultCard({ card, onOpen }: { card: AssistantCard; onOpen: () => void }) {
+  const [broken, setBroken] = useState(false);
   return (
     <Link href={card.href} onClick={onOpen}
       className="flex gap-3 rounded-xl border border-gray-200 p-2 hover:border-[#003B95] hover:shadow-sm">
-      {card.imageUrl
-        ? <img src={card.imageUrl} alt="" loading="lazy" className="h-16 w-16 flex-none rounded-lg bg-gray-100 object-cover" />
+      {card.imageUrl && !broken
+        ? <img src={card.imageUrl} alt="" loading="lazy" onError={() => setBroken(true)} className="h-16 w-16 flex-none rounded-lg bg-gray-100 object-cover" />
         : <span aria-hidden className="flex h-16 w-16 flex-none items-center justify-center rounded-lg bg-gray-100 text-2xl">{card.kind === 'stay' ? '🏠' : '🎉'}</span>}
       <span className="min-w-0 flex-1">
         <span className="block truncate text-sm font-semibold text-gray-900">{card.title}</span>
