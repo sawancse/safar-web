@@ -22,7 +22,7 @@ const TABS: { key: TabKey; label: string; icon: string }[] = [
   { key: 'provider',    label: 'Provider',    icon: '🤝' },
   { key: 'team',        label: 'Your Team',   icon: '🧑‍🍳' },
   { key: 'otp',         label: 'Start OTP',   icon: '🔑' },
-  { key: 'pay',         label: 'Pay Balance', icon: '💳' },
+  { key: 'pay',         label: 'Payment',     icon: '💳' },
   { key: 'rating',      label: 'Rate',        icon: '⭐' },
 ];
 
@@ -1045,7 +1045,18 @@ function OtpTab({ booking, chef, userId }: { booking: any; chef: any; userId: st
   );
 }
 
-/* ────── Tab: Pay balance ────── */
+/* ────── Tab: Payment ────── */
+/** What the customer may pay now. The balance never comes before the advance. */
+function paymentStage(b: any, kind: 'chef' | 'event' | null): 'wait' | 'advance' | 'balance' | 'closed' {
+  if (b.status === 'CANCELLED' || b.status === 'NO_SHOW') return 'closed';
+  if (kind === 'chef') {
+    if (b.status === 'PENDING_PAYMENT') return 'advance';
+    return b.status === 'PENDING' ? 'wait' : 'balance';
+  }
+  if (b.status === 'CONFIRMED' && b.advanceAmountPaise > 0) return 'advance';
+  return ['CONFIRMED', 'ADVANCE_PAID', 'IN_PROGRESS', 'COMPLETED'].includes(b.status) ? 'balance' : 'wait';
+}
+
 function PayTab({ booking, bookingKind, token, totalPaise, advancePaise, balancePaise, onRefresh }: {
   booking: any; bookingKind: 'chef' | 'event' | null; token: string;
   totalPaise: number; advancePaise: number; balancePaise: number; onRefresh: () => void;
@@ -1058,6 +1069,17 @@ function PayTab({ booking, bookingKind, token, totalPaise, advancePaise, balance
     if (!bookingKind || submitting) return;
     setSubmitting(true);
     try {
+      // This page may have been open for a while: check the booking again before taking money.
+      const fresh = bookingKind === 'chef'
+        ? await api.getChefBookingById(bookingId)
+        : await api.getEventBookingById(bookingId);
+      if (fresh.balancePaidAt || paymentStage(fresh, bookingKind) !== 'balance'
+          || (fresh.balanceAmountPaise ?? balancePaise) !== balancePaise) {
+        alert('This booking has changed. Please check the updated details.');
+        setSubmitting(false);
+        onRefresh();
+        return;
+      }
       // Open Razorpay first, then mark our row paid only after checkout
       // success — otherwise we'd flip balancePaidAt with no money transferred.
       const order = await api.createPaymentOrder(bookingId, balancePaise, token);
@@ -1111,6 +1133,29 @@ function PayTab({ booking, bookingKind, token, totalPaise, advancePaise, balance
         <div className="inline-flex items-center justify-center w-16 h-16 rounded-full bg-green-100 text-green-600 text-3xl mb-3">✓</div>
         <h3 className="text-lg font-bold text-gray-900 mb-1">Balance paid</h3>
         <p className="text-sm text-gray-500">on {new Date(booking.balancePaidAt).toLocaleString('en-IN')}</p>
+      </div>
+    );
+  }
+
+  const stage = paymentStage(booking, bookingKind);
+  if (stage !== 'balance') {
+    return (
+      <div className="max-w-md mx-auto text-center py-10">
+        <h3 className="text-lg font-bold text-gray-900 mb-1">
+          {stage === 'advance' ? `Pay ${formatPaise(advancePaise)} advance` : 'Nothing to pay now'}
+        </h3>
+        <p className="text-sm text-gray-500">
+          {stage === 'advance' ? `The remaining ${formatPaise(balancePaise)} is paid later.`
+            : stage === 'closed' ? 'This booking is closed.'
+            : bookingKind === 'chef' ? 'Your booking is waiting to be accepted.'
+            : 'Once your request is accepted, you pay only the advance first.'}
+        </p>
+        {stage === 'advance' && (
+          <Link href={bookingKind === 'event' ? `/cooks/my-bookings?pay=${bookingId}` : '/cooks/my-bookings'}
+            className="inline-block mt-4 bg-green-600 hover:bg-green-700 text-white text-sm font-semibold px-5 py-2.5 rounded-xl">
+            Continue to pay
+          </Link>
+        )}
       </div>
     );
   }
