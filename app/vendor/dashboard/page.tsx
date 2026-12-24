@@ -490,7 +490,7 @@ function VendorDashboardPageContent() {
                     </p>
                   </Link>
                   <div className="text-right shrink-0">
-                    <p className="text-sm font-bold text-gray-900">{formatPaise(b.totalAmountPaise)}</p>
+                    <p className="text-sm font-bold text-gray-900">{isRequest && !b.totalAmountPaise ? 'Needs a quote' : formatPaise(b.totalAmountPaise)}</p>
                     <Link href={`/vendor/bookings/${b.id}`} className="text-[11px] text-orange-500 mt-1 inline-block">View →</Link>
                   </div>
                 </div>
@@ -502,7 +502,7 @@ function VendorDashboardPageContent() {
                     </button>
                     <button onClick={() => respond(b, 'accept')} disabled={respondingId === b.id}
                       className="text-xs font-semibold px-3 py-1.5 rounded-lg bg-green-600 text-white hover:bg-green-700 disabled:opacity-50">
-                      {respondingId === b.id ? 'Saving…' : isRequest ? '✓ Review & accept' : '✓ Accept booking'}
+                      {respondingId === b.id ? 'Saving…' : isRequest ? (b.totalAmountPaise ? '✓ Review & accept' : '✓ Send quote') : '✓ Accept booking'}
                     </button>
                   </div>
                 )}

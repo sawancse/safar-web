@@ -452,9 +452,16 @@ export default function VendorBookingDetailPage() {
           <div className="bg-amber-50 border border-amber-300 rounded-xl p-5 mb-4">
             <h2 className="text-sm font-bold text-amber-900">📬 Booking request. Nothing paid yet</h2>
             <p className="text-xs text-amber-800 mt-1">
-              Check the details below. Accept at your listed price of <strong>{formatPaise(booking.totalAmountPaise || 0)}</strong> or
-              change it. The customer then gets a link to pay the 10% advance.
+              {booking.totalAmountPaise > 0 ? (
+                <>Check the details below. Accept at your listed price of <strong>{formatPaise(booking.totalAmountPaise)}</strong> or
+                change it. The customer then gets a link to pay the 10% advance.</>
+              ) : (
+                <>The customer wants a price from you. Read what they need and send your quote. They then get a link to pay the 10% advance.</>
+              )}
             </p>
+            {!(booking.totalAmountPaise > 0) && booking.specialRequests && (
+              <p className="mt-2 text-sm text-gray-800 whitespace-pre-line bg-white rounded-lg border border-amber-200 px-3 py-2">{booking.specialRequests}</p>
+            )}
             <div className="flex gap-2 mt-3">
               <button onClick={declineRequest} disabled={declining}
                 className="text-sm font-semibold px-4 py-2 rounded-lg border border-gray-300 bg-white text-gray-700 hover:bg-gray-50 disabled:opacity-50">
@@ -462,7 +469,7 @@ export default function VendorBookingDetailPage() {
               </button>
               <button onClick={() => setQuoteOpen(true)}
                 className="text-sm font-semibold px-4 py-2 rounded-lg bg-green-600 text-white hover:bg-green-700">
-                ✓ Review &amp; accept
+                {booking.totalAmountPaise > 0 ? '✓ Review & accept' : '✓ Send quote'}
               </button>
             </div>
           </div>
@@ -470,7 +477,7 @@ export default function VendorBookingDetailPage() {
         {request?.quote && booking.status === 'CONFIRMED' && (
           <div className="bg-blue-50 border border-blue-200 rounded-xl px-4 py-3 mb-4 text-sm text-blue-800">
             ✓ You accepted at <strong>{formatPaise(request.quote.quotedPaise)}</strong>
-            {request.quote.quotedPaise !== request.quote.listedPaise && <> (listed {formatPaise(request.quote.listedPaise)})</>}.
+            {request.quote.listedPaise > 0 && request.quote.quotedPaise !== request.quote.listedPaise && <> (listed {formatPaise(request.quote.listedPaise)})</>}.
             Waiting for the customer to pay the advance.
             {request.quote.note && <p className="text-xs text-blue-700 mt-1">Your note: “{request.quote.note}”</p>}
           </div>

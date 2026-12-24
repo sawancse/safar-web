@@ -569,12 +569,15 @@ export default function StorefrontPage({ initial }: { initial?: { listing: Listi
         {items.length === 0 ? (
           <div className="bg-white border border-gray-200 rounded-2xl p-6 text-center">
             <p className="text-sm text-gray-600 mb-3">
-              {listing.businessName} works on a quote basis. Get in touch to discuss your requirements.
+              {listing.businessName} works on a quote basis. Tell them what you need and they&apos;ll send you a price.
+              The request is free, and you pay only if you accept.
             </p>
-            <a href={`mailto:contact@bhramankaro.com?subject=${encodeURIComponent(`Quote request: ${listing.businessName} (${listing.vendorSlug})`)}&body=${encodeURIComponent('Event date:\nCity / pincode:\nWhat you need:\n')}`}
-              className="inline-block px-5 py-2 rounded-xl bg-orange-500 hover:bg-orange-600 text-white font-semibold text-sm">
-              Request a quote
-            </a>
+            {bookable && (
+              <Link href={bookHref}
+                className="inline-block px-5 py-2 rounded-xl bg-orange-500 hover:bg-orange-600 text-white font-semibold text-sm">
+                Request a quote
+              </Link>
+            )}
           </div>
         ) : (
           <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">

@@ -101,6 +101,7 @@ export default function StorefrontBookPage() {
 
   const [listing, setListing] = useState<Listing | null>(null);
   const [items, setItems] = useState<Item[]>([]);
+  const [itemsLoaded, setItemsLoaded] = useState(false);
   const [cart, setCart] = useState<StorefrontCart>({});
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -157,7 +158,9 @@ export default function StorefrontBookPage() {
       try {
         const l = await api.getServiceListingBySlug(slug);
         setListing(l);
-        setItems((await api.getServiceListingItems(l.id).catch(() => [])) || []);
+        const found = await api.getServiceListingItems(l.id).catch(() => null);
+        setItems(found || []);
+        setItemsLoaded(!!found);
         setCart(readCart(l.id));
         setCity(c => c || l.homeCity || '');
       } catch (e: any) {
@@ -209,7 +212,10 @@ export default function StorefrontBookPage() {
   const depositPaise = isRental ? lines.reduce((n, i) => n + (i.depositPaise ?? 0) * cart[i.id], 0) : 0;
   const advancePaise = rentalAdvancePaise + depositPaise;
   // REQUEST_FIRST vendors review the request (and may revise the price) before anyone pays.
-  const requestFirst = listing?.bookingMode === 'REQUEST_FIRST';
+  // Vendors with nothing listed: the customer describes the job, the vendor sends a price.
+  const quoteOnly = !!listing && itemsLoaded && !items.some(i => i.status === 'ACTIVE')
+    && listing.serviceType !== 'DRIVER_HIRE' && listing.serviceType !== 'VENUE';
+  const requestFirst = quoteOnly || listing?.bookingMode === 'REQUEST_FIRST';
 
   // Re-check coverage whenever the location settles (6-digit pincode or a city).
   useEffect(() => {
@@ -243,9 +249,10 @@ export default function StorefrontBookPage() {
       router.push(`/auth?redirect=${encodeURIComponent(`/services/storefront/${slug}/book`)}`);
       return;
     }
-    if (lines.length === 0) { setError('Your cart is empty'); return; }
+    if (lines.length === 0 && !quoteOnly) { setError('Your cart is empty'); return; }
     if (!startDate) { setError(isRental ? 'Pick a delivery date' : isTent ? 'Pick the setup date' : siteVisit ? 'Pick a day for the site visit' : 'Pick a date'); return; }
     if (siteVisit && notes.trim().length < 10) { setError('Describe the work in a sentence or two, so they know what to measure'); return; }
+    if (quoteOnly && !siteVisit && notes.trim().length < 10) { setError('Describe what you need in a sentence or two, so they can give you a price'); return; }
     if (isRental && endDate && endDate < startDate) { setError('Pickup date must be on or after the delivery date'); return; }
     if (isTent) {
       if (endDate && endDate < startDate) { setError('Removal date must be on or after the setup date'); return; }
@@ -375,7 +382,7 @@ export default function StorefrontBookPage() {
   return (
     <div className="max-w-5xl mx-auto px-4 py-8">
       <Link href={`/services/storefront/${listing.vendorSlug}`} className="text-sm text-orange-600 hover:underline">← {listing.businessName}</Link>
-      <h1 className="text-2xl font-bold text-gray-900 mt-2 mb-6">Book {listing.businessName}</h1>
+      <h1 className="text-2xl font-bold text-gray-900 mt-2 mb-6">{quoteOnly ? `Request a quote from ${listing.businessName}` : `Book ${listing.businessName}`}</h1>
 
       {listing.status !== 'VERIFIED' && (
         <div className="mb-4 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">
@@ -468,6 +475,18 @@ export default function StorefrontBookPage() {
                   placeholder={listing.serviceType === 'CARPENTER'
                     ? 'e.g. Two 7-ft sliding wardrobes in bedroom 2, laminate finish. Also fix a loose kitchen cabinet door.'
                     : 'e.g. New 3BHK, need modular kitchen, wardrobes in 3 bedrooms and a TV wall. Budget around ₹6 lakh.'} />
+              </label>
+            </section>
+          )}
+
+          {quoteOnly && !siteVisit && (
+            <section className="bg-white border border-gray-200 rounded-2xl p-5">
+              <label className="block">
+                <span className="font-semibold text-gray-900">What do you need? *</span>
+                <textarea rows={4} value={notes} onChange={e => setNotes(e.target.value)} className={input}
+                  placeholder={listing.serviceType === 'PANDIT'
+                    ? 'e.g. Griha pravesh puja at our new flat, about 20 guests. Please bring the samagri. We prefer Hindi or Telugu.'
+                    : 'e.g. The function, number of guests, size of the place, and anything you want included.'} />
               </label>
             </section>
           )}
@@ -578,7 +597,7 @@ export default function StorefrontBookPage() {
               <span className="text-sm font-medium text-gray-700">Email</span>
               <input type="email" value={email} onChange={e => setEmail(e.target.value)} className={input} />
             </label>
-            {!siteVisit && (
+            {!siteVisit && !quoteOnly && (
               <label className="block">
                 <span className="text-sm font-medium text-gray-700">Notes for the vendor</span>
                 <textarea rows={2} value={notes} onChange={e => setNotes(e.target.value)} className={input} placeholder="Gate code, preferred delivery slot, …" />
@@ -590,8 +609,10 @@ export default function StorefrontBookPage() {
         {/* Summary */}
         <aside className="lg:col-span-2">
           <div className="bg-white border border-gray-200 rounded-2xl p-5 lg:sticky lg:top-24 space-y-4">
-            <h2 className="font-semibold text-gray-900">Your booking</h2>
-            {lines.length === 0 ? (
+            <h2 className="font-semibold text-gray-900">{quoteOnly ? 'Your request' : 'Your booking'}</h2>
+            {quoteOnly ? (
+              <p className="text-sm text-gray-600">{listing.businessName} will read what you need and send you a price.</p>
+            ) : lines.length === 0 ? (
               <p className="text-sm text-gray-500">
                 Your cart is empty. <Link href={`/services/storefront/${listing.vendorSlug}`} className="text-orange-600 underline">Add items</Link>
               </p>
@@ -636,7 +657,12 @@ export default function StorefrontBookPage() {
               {tentExtraPaise > 0 && (
                 <div className="flex justify-between text-gray-600"><span>{tentExtraDays} extra day{tentExtraDays > 1 ? 's' : ''}</span><span>{rupees(tentExtraPaise)}</span></div>
               )}
-              {requestFirst ? (
+              {quoteOnly ? (
+                <>
+                  <div className="flex justify-between text-green-700"><span>Pay now</span><span>₹0</span></div>
+                  <p className="text-gray-500 text-xs">You pay a 10% advance only if you accept their price.</p>
+                </>
+              ) : requestFirst ? (
                 <>
                   <div className="flex justify-between font-semibold text-gray-900">
                     <span>{siteVisit ? (anyMeasured ? 'Rough estimate' : 'Starting from') : 'Estimated total'}</span><span>{rupees(totalPaise)}</span>
@@ -681,14 +707,19 @@ export default function StorefrontBookPage() {
 
             {error && <div className="rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">{error}</div>}
 
-            <button onClick={submit} disabled={processing || lines.length === 0 || listing.status !== 'VERIFIED' || blocked}
+            <button onClick={submit} disabled={processing || (lines.length === 0 && !quoteOnly) || listing.status !== 'VERIFIED' || blocked}
               className="w-full py-3 rounded-xl bg-orange-500 hover:bg-orange-600 disabled:opacity-50 text-white font-semibold">
-              {processing ? 'Processing…' : siteVisit && requestFirst ? 'Send request (free)' : requestFirst ? 'Send booking request' : `Pay ${rupees(advancePaise)} & book`}
+              {processing ? 'Processing…' : (siteVisit || quoteOnly) && requestFirst ? 'Send request (free)' : requestFirst ? 'Send booking request' : `Pay ${rupees(advancePaise)} & book`}
             </button>
             {siteVisit && requestFirst ? (
               <p className="text-[11px] text-gray-500 leading-relaxed">
                 {listing.businessName} will fix a visit time with you, measure, and send the final price. You&apos;ll see it
                 in My bookings (and by email and SMS) and pay the 10% advance only if you accept. Nothing is charged now.
+              </p>
+            ) : quoteOnly ? (
+              <p className="text-[11px] text-gray-500 leading-relaxed">
+                When {listing.businessName} sends a price, you&apos;ll see it in My bookings with a link to pay the advance.
+                Nothing is charged now.
               </p>
             ) : requestFirst ? (
               <p className="text-[11px] text-gray-500 leading-relaxed">

@@ -36,13 +36,14 @@ function isoToday() {
  */
 export default function AcceptRequestModal({ booking, onClose, onAccepted }: {
   booking: { id: string; bookingRef?: string; totalAmountPaise?: number; customerName?: string; eventDate?: string;
-             menuDescription?: string; eventType?: string };
+             menuDescription?: string; eventType?: string; specialRequests?: string };
   onClose: () => void;
   onAccepted: (totalPaise: number) => void;
 }) {
   const listed = booking.totalAmountPaise ?? 0;
   const siteVisit = isSiteVisitType(typeOf(booking.menuDescription) ?? booking.eventType);
-  const [rupeesInput, setRupeesInput] = useState(String(Math.round(listed / 100)));
+  const unpriced = listed <= 0;   // quote-only request: the vendor sets the first price
+  const [rupeesInput, setRupeesInput] = useState(unpriced ? '' : String(Math.round(listed / 100)));
   const [note, setNote] = useState('');
   const [startDate, setStartDate] = useState('');
   const [saving, setSaving] = useState(false);
@@ -80,13 +81,13 @@ export default function AcceptRequestModal({ booking, onClose, onAccepted }: {
   async function accept() {
     setError(null);
     if (!(totalPaise >= 100)) { setError('Enter a total of at least ₹1'); return; }
-    if (siteVisit) {
+    if (siteVisit || unpriced) {
       if (totalPaise > MAX_SITE_VISIT_PAISE) { setError('Quotes above ₹25 lakh can\'t be paid online. Contact BhramanKaro support'); return; }
     } else if (listed > 0 && totalPaise > listed * MAX_MULTIPLE) {
       setError(`The quote can be at most ${MAX_MULTIPLE}× the listed price`); return;
     }
     if (changed && !note.trim()) {
-      setError(siteVisit ? 'Say what the quote covers: sizes, material, finish' : 'Tell the customer why the price changed'); return;
+      setError(siteVisit ? 'Say what the quote covers: sizes, material, finish' : unpriced ? 'Say what the price covers' : 'Tell the customer why the price changed'); return;
     }
     const token = localStorage.getItem('access_token');
     if (!token) return;
@@ -108,15 +109,20 @@ export default function AcceptRequestModal({ booking, onClose, onAccepted }: {
   return (
     <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4" onClick={() => !saving && onClose()}>
       <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl" onClick={e => e.stopPropagation()}>
-        <h3 className="text-lg font-bold text-gray-900">{siteVisit ? 'Send your quote' : 'Accept booking request'}</h3>
+        <h3 className="text-lg font-bold text-gray-900">{siteVisit || unpriced ? 'Send your quote' : 'Accept booking request'}</h3>
         <p className="text-xs text-gray-500 mt-0.5">
           {booking.bookingRef}{booking.customerName ? ` · ${booking.customerName}` : ''}{booking.eventDate ? ` · ${booking.eventDate}` : ''}
         </p>
 
-        <div className="mt-4 rounded-xl bg-gray-50 border border-gray-200 px-3 py-2 text-sm flex justify-between">
-          <span className="text-gray-600">{siteVisit ? 'At your starting prices' : 'At your listed prices'}</span>
-          <span className="font-semibold">{rupees(listed)}</span>
-        </div>
+        {unpriced && booking.specialRequests && (
+          <p className="mt-4 max-h-40 overflow-y-auto rounded-xl bg-gray-50 border border-gray-200 px-3 py-2 text-sm text-gray-800 whitespace-pre-line">{booking.specialRequests}</p>
+        )}
+        {!unpriced && (
+          <div className="mt-4 rounded-xl bg-gray-50 border border-gray-200 px-3 py-2 text-sm flex justify-between">
+            <span className="text-gray-600">{siteVisit ? 'At your starting prices' : 'At your listed prices'}</span>
+            <span className="font-semibold">{rupees(listed)}</span>
+          </div>
+        )}
 
         {measuredLines.length > 0 && (
           <div className="mt-4 rounded-xl border border-orange-200 bg-orange-50 px-3 py-2">
@@ -145,14 +151,16 @@ export default function AcceptRequestModal({ booking, onClose, onAccepted }: {
             className="mt-1 w-full rounded-xl border border-gray-300 px-3 py-2 text-lg font-semibold" />
           <span className="text-[11px] text-gray-500">
             {siteVisit ? 'The full price for the job you measured, including material and labour.'
+                       : unpriced ? 'The full price for what the customer asked for, including travel and materials.'
                        : 'Keep it as is, or change it for travel, extra hours, a bigger setup, etc.'}
           </span>
         </label>
 
         <label className="block mt-3">
-          <span className="text-sm font-medium text-gray-700">{siteVisit ? 'What the quote covers' : 'Note to the customer'} {changed ? '*' : '(optional)'}</span>
+          <span className="text-sm font-medium text-gray-700">{siteVisit || unpriced ? 'What the quote covers' : 'Note to the customer'} {changed ? '*' : '(optional)'}</span>
           <textarea rows={siteVisit ? 3 : 2} maxLength={500} value={note} onChange={e => setNote(e.target.value)}
             placeholder={siteVisit ? 'e.g. 2 sliding wardrobes, 7 × 6 ft, 18 mm HDHMR, Merino laminate, soft-close channels. Fitting included.'
+              : unpriced ? 'e.g. The full service for about 3 hours, with materials and travel included.'
               : changed ? 'e.g. Includes travel to Lonavala and 2 extra hours' : 'e.g. Looking forward to it! We arrive 1 hour early to set up.'}
             className="mt-1 w-full rounded-xl border border-gray-300 px-3 py-2 text-sm" />
         </label>
@@ -180,7 +188,7 @@ export default function AcceptRequestModal({ booking, onClose, onAccepted }: {
           </button>
           <button onClick={accept} disabled={saving}
             className="flex-1 px-4 py-2.5 rounded-xl bg-green-600 hover:bg-green-700 text-white text-sm font-semibold disabled:opacity-50">
-            {saving ? 'Sending…' : siteVisit ? `Send quote of ${rupees(totalPaise)}` : changed ? `Accept at ${rupees(totalPaise)}` : 'Accept & send payment link'}
+            {saving ? 'Sending…' : siteVisit || unpriced ? `Send quote of ${rupees(totalPaise)}` : changed ? `Accept at ${rupees(totalPaise)}` : 'Accept & send payment link'}
           </button>
         </div>
       </div>

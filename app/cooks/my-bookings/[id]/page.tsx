@@ -268,12 +268,13 @@ function ChefBookingDetailPageContent() {
             );
           }
           if (booking.status === 'CONFIRMED' && sq.quote) {
-            const changed = sq.quote.quotedPaise !== sq.quote.listedPaise;
+            const priced = sq.quote.listedPaise > 0;   // quote-only requests have no earlier price
+            const changed = priced && sq.quote.quotedPaise !== sq.quote.listedPaise;
             return (
               <div className="mb-4 rounded-xl border border-green-200 bg-green-50 px-4 py-3 text-sm text-green-900 flex items-center justify-between gap-3 flex-wrap">
                 <div className="min-w-0">
                   <p className="font-semibold">
-                    {sq.vendor} accepted your request{changed ? <> at {formatPaise(sq.quote.quotedPaise)} <span className="line-through text-gray-400 font-normal">{formatPaise(sq.quote.listedPaise)}</span></> : null}
+                    {sq.vendor} {priced ? 'accepted your request' : `sent a quote of ${formatPaise(sq.quote.quotedPaise)}`}{changed ? <> at {formatPaise(sq.quote.quotedPaise)} <span className="line-through text-gray-400 font-normal">{formatPaise(sq.quote.listedPaise)}</span></> : null}
                   </p>
                   {sq.quote.note && <p className="text-xs text-gray-700 mt-0.5">Vendor&apos;s note: “{sq.quote.note}”</p>}
                   {siteVisitOf(booking.menuDescription).workStartDate && (
