@@ -928,10 +928,12 @@ export default function MyChefBookingsPage() {
                       <button onClick={async () => {
                         const advancePaid = e.status === 'ADVANCE_PAID';
                         const confirmMsg = advancePaid
-                          ? `You've already paid ${formatPaise(e.advanceAmountPaise)} as advance. If you booked less than 12 hours ago (6 hours for cakes), all of it is refunded. After that the advance is not refundable, and only a balance you already paid comes back. Cancel this booking?`
-                          : 'Cancel this booking?';
+                          ? `You've already paid ${formatPaise(e.advanceAmountPaise)} as advance. If you booked less than 12 hours ago (6 hours for cakes), all of it is refunded. After that the advance is not refundable, and only a balance you already paid comes back. Cancel booking ${e.bookingRef}?`
+                          : `Cancel booking ${e.bookingRef}?`;
                         if (!confirm(confirmMsg)) return;
-                        const reason = prompt('Reason for cancellation (optional):') ?? 'Customer cancelled';
+                        const answer = prompt(`Reason for cancelling ${e.bookingRef} (optional). Press OK to cancel the booking:`);
+                        if (answer === null) return;   // closed the pop-up: keep the booking
+                        const reason = answer.trim() || 'Customer cancelled';
                         try {
                           const token = localStorage.getItem('access_token')!;
                           const updated = await api.cancelEvent(e.id, reason, token);
