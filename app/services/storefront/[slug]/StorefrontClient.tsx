@@ -10,7 +10,8 @@ import { isSiteVisitType } from '@/lib/site-visit';
 import { DEFAULT_SIZE, isMeasured, maxQty, perSuffix, priceUnitFor, qtyLabel } from '@/lib/price-unit';
 import SizeInput from '@/components/SizeInput';
 import { readCart, writeCart, MAX_QTY, rupees, type StorefrontCart } from '@/lib/storefront-cart';
-import { carRateLine, type RateCard } from '@/lib/driver-rates';
+import { carRateLine, currentOffer, offerDates, type RateCard } from '@/lib/driver-rates';
+import PhotoStrip from '@/components/PhotoStrip';
 import StorefrontSuggestions from '@/components/StorefrontSuggestions';
 import { youTubeVideos, withoutYouTubeLinks } from '@/lib/youtube';
 import { LINK_META, STANDARD_GENRES, bookingConfig, initials, itemPhotos, lineupSummary, readArtists, readIncludes, readLinks, readVideos } from '@/lib/item-extras';
@@ -125,8 +126,24 @@ export type Item = {
 function DriverRatesSection({ listing }: { listing: any }) {
   const card: RateCard | null = listing.driverRates ?? null;
   const quoteHref = `/services/driver-hire/partner/${listing.vendorSlug}`;
+  const offer = currentOffer(card);
   return (
     <section className="mb-10">
+      {offer && (
+        <div className="mb-6 rounded-2xl border border-green-200 bg-green-50 p-4 flex items-start gap-3">
+          <span className="shrink-0 rounded-lg bg-green-700 text-white text-sm font-bold px-2.5 py-1">{offer.percentOff}% off</span>
+          <div>
+            <p className="font-semibold text-green-900">{offer.title}</p>
+            <p className="text-sm text-green-800">For trips {offerDates(offer)}. Taken off your estimate automatically.</p>
+          </div>
+        </div>
+      )}
+      {!!card?.photos?.length && (
+        <div className="mb-8">
+          <h2 className="text-lg font-bold text-gray-900 mb-3">Photos</h2>
+          <PhotoStrip photos={card.photos} alt={listing.businessName} />
+        </div>
+      )}
       <h2 className="text-lg font-bold text-gray-900 mb-4">Rates</h2>
       {!card ? (
         <div className="bg-white border border-gray-200 rounded-2xl p-6 text-center text-sm text-gray-600">
@@ -148,6 +165,7 @@ function DriverRatesSection({ listing }: { listing: any }) {
             <div key={c.id} className="bg-white border border-gray-200 rounded-2xl p-4">
               <p className="font-semibold text-gray-900">🚘 {c.name} <span className="text-xs font-normal text-gray-500">· {c.seats} seats · {c.ac ? 'AC' : 'Non-AC'} · {c.fuelType.toLowerCase()}</span></p>
               <p className="text-sm text-gray-600 mt-1">{carRateLine(c)}</p>
+              {!!c.photos?.length && <div className="mt-3"><PhotoStrip photos={c.photos} alt={c.name} /></div>}
             </div>
           ))}
           <p className="text-xs text-gray-500">Tolls, parking and state permits extra at actuals. GST: 18% driver only, 5% car with driver. Final bill uses the odometer.</p>

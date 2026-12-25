@@ -16,7 +16,13 @@ type Listing = {
   aboutMd?: string;
   foundedYear?: number;
   bookingMode?: BookingMode;
+  pendingChanges?: string;
 };
+
+/** A new name waiting for admin approval, if any. */
+function pendingName(l: Listing | null): string | null {
+  try { return JSON.parse(l?.pendingChanges || '{}').businessName ?? null; } catch { return null; }
+}
 
 type BookingMode = 'PAY_ADVANCE' | 'REQUEST_FIRST';
 
@@ -31,8 +37,8 @@ const THIS_YEAR = new Date().getFullYear();
 
 /**
  * Storefront profile: the vendor edits what customers see at the top of their
- * storefront (hero photo, tagline, about, founded year). None of these fields
- * need admin re-review, so on a live listing they apply immediately.
+ * storefront (name, hero photo, tagline, about, founded year). On a live listing a
+ * new name waits for admin approval; everything else applies immediately.
  */
 export default function VendorStorefrontProfilePage() {
   const params = useParams<{ id: string }>();
@@ -45,6 +51,7 @@ export default function VendorStorefrontProfilePage() {
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
 
+  const [name, setName] = useState('');
   const [hero, setHero] = useState('');
   const [tagline, setTagline] = useState('');
   const [about, setAbout] = useState('');
@@ -55,6 +62,7 @@ export default function VendorStorefrontProfilePage() {
 
   function hydrate(l: Listing) {
     setListing(l);
+    setName(pendingName(l) ?? l.businessName ?? '');
     setHero(l.heroImageUrl ?? '');
     setTagline(l.tagline ?? '');
     setAbout(l.aboutMd ?? '');
@@ -100,6 +108,10 @@ export default function VendorStorefrontProfilePage() {
 
     // Send only what changed. Empty string clears a text field (null would be ignored by the API).
     const body: Record<string, any> = {};
+    const newName = name.trim().replace(/\s+/g, ' ');
+    const nameChanged = newName !== (pendingName(listing) ?? listing.businessName ?? '').trim();
+    if (nameChanged && newName.length < 3) { setError('Business name must be at least 3 characters'); return; }
+    if (nameChanged) body.businessName = newName;
     if (hero !== (listing.heroImageUrl ?? '')) body.heroImageUrl = hero;
     if (tagline.trim() !== (listing.tagline ?? '')) body.tagline = tagline.trim();
     if (about.trim() !== (listing.aboutMd ?? '')) body.aboutMd = about.trim();
@@ -111,7 +123,9 @@ export default function VendorStorefrontProfilePage() {
     try {
       const saved = await api.updateServiceListing(listing.id, body, token());
       hydrate(saved);
-      setNotice(isLive ? 'Saved — your storefront is updated.' : 'Saved.');
+      setNotice(!isLive ? 'Saved.' : nameChanged && pendingName(saved)
+        ? 'Saved. Your new name is waiting for our approval; customers see the current name until then.'
+        : 'Saved. Customers see it on your page within about 5 minutes.');
     } catch (e: any) {
       setError(e?.message || 'Save failed');
     } finally {
@@ -163,6 +177,16 @@ export default function VendorStorefrontProfilePage() {
 
           <section className="bg-white border border-gray-200 rounded-2xl p-5 space-y-4">
             <h2 className="font-semibold text-gray-900">About your business</h2>
+            <label className="block">
+              <span className="text-sm font-medium text-gray-700">Business name</span>
+              <input value={name} onChange={e => setName(e.target.value)} maxLength={100}
+                className="mt-1 w-full rounded-xl border border-gray-300 px-3 py-2 text-sm" placeholder="Name customers know you by" />
+              <span className="text-xs text-gray-500">
+                {pendingName(listing)
+                  ? <>“{pendingName(listing)}” is waiting for approval. Customers still see “{listing.businessName}”.</>
+                  : isLive ? 'The heading of your page. We check a new name before it goes live. Your page link and QR code stay the same.' : 'The heading of your page.'}
+              </span>
+            </label>
             <label className="block">
               <span className="text-sm font-medium text-gray-700">Tagline</span>
               <input value={tagline} onChange={e => setTagline(e.target.value)} maxLength={120}

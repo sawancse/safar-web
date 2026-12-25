@@ -18,9 +18,15 @@ export type CarRates = {
   dailyRentPaise?: number; kmIncludedPerDay?: number; extraKmPaise?: number;
   driverAllowancePaise: number; nightAllowancePaise: number;
   fuel: FuelMode; mileageKmpl?: number; fuelPricePaise?: number;
+  photos?: string[];
 };
 
-export type RateCard = { driverOnly?: DriverOnlyRates; cars: CarRates[]; terms?: string };
+/** Percentage off trips that start between two dates (both included), before GST. */
+export type DriverOffer = { title: string; percentOff: number; from: string; to: string };
+
+export const MAX_DRIVER_PHOTOS = 8;
+
+export type RateCard = { driverOnly?: DriverOnlyRates; cars: CarRates[]; terms?: string; photos?: string[]; offer?: DriverOffer };
 
 export type TripInput = {
   service: 'DRIVER_ONLY' | 'WITH_CAR'; carId?: string; mode: 'LOCAL' | 'OUTSTATION';
@@ -46,7 +52,8 @@ export const FUEL_MODE_OPTIONS: { value: FuelMode; label: string; hint: string }
   { value: 'BY_MILEAGE',    label: 'Fuel billed by mileage', hint: 'Bill = km driven ÷ your car\'s mileage × fuel price.' },
 ];
 
-export const rupees = (paise: number) => {
+export const rupees = (paise: number): string => {
+  if (paise < 0) return `-${rupees(-paise)}`;
   const r = Math.floor(paise / 100), p = paise % 100;
   const s = r.toLocaleString('en-IN');
   return `₹${p === 0 ? s : `${s}.${String(p).padStart(2, '0')}`}`;
@@ -61,8 +68,25 @@ export function isNightShift(slot: string, hours: number): boolean {
 
 const trimNum = (d: number) => (Number.isInteger(d) ? String(d) : String(d));
 
-/** Mirrors DriverRateCard.estimate. Throws Error with a readable message. */
-export function estimateTrip(card: RateCard, t: TripInput): Estimate {
+/** Today in India as YYYY-MM-DD, whatever the visitor's own time zone. */
+export const todayIST = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata' }).format(new Date());
+
+/** The partner's offer until its last trip date has passed, else null. */
+export const currentOffer = (card?: RateCard | null): DriverOffer | null =>
+  card?.offer && card.offer.to >= todayIST() ? card.offer : null;
+
+/** The offer for a trip starting on this date (YYYY-MM-DD), else null. */
+export const offerFor = (card: RateCard | null | undefined, date: string): DriverOffer | null =>
+  card?.offer && date && date >= card.offer.from && date <= card.offer.to ? card.offer : null;
+
+const shortDate = (d: string) =>
+  new Date(`${d}T00:00:00Z`).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
+
+export const offerDates = (o: DriverOffer) => (o.from === o.to ? `on ${shortDate(o.from)}`
+  : o.from <= todayIST() ? `until ${shortDate(o.to)}` : `from ${shortDate(o.from)} to ${shortDate(o.to)}`);
+
+/** Mirrors DriverRateCard.estimate. Pass the offer the trip gets (offerFor). Throws Error with a readable message. */
+export function estimateTrip(card: RateCard, t: TripInput, offer?: DriverOffer | null): Estimate {
   const local = t.mode === 'LOCAL';
   const days = local ? 1 : t.days;
   if (!local && (days < 1 || days > 15)) throw new Error('Outstation trips are 1 to 15 days');
@@ -114,7 +138,12 @@ export function estimateTrip(card: RateCard, t: TripInput): Estimate {
     }
     notes.push('Tolls, parking and state permits are extra, at actuals.');
   }
-  const subtotal = lines.reduce((s, l) => s + l.paise, 0);
+  let subtotal = lines.reduce((s, l) => s + l.paise, 0);
+  if (offer) {
+    const off = Math.round(subtotal * offer.percentOff / 100);
+    lines.push({ label: `${offer.title} (${offer.percentOff}% off)`, paise: -off });
+    subtotal -= off;
+  }
   const gst = Math.round(subtotal * gstPct / 100);
   return { lines, subtotal, gstPct, gst, total: subtotal + gst, notes };
 }

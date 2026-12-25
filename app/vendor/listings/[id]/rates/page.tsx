@@ -6,16 +6,20 @@ import Link from 'next/link';
 import { api } from '@/lib/api';
 import {
   CAR_TYPE_OPTIONS, FUEL_TYPE_OPTIONS, FUEL_MODE_OPTIONS, RateCard, CarRates, CarPricing, FuelMode,
-  estimateTrip, rupees,
+  MAX_DRIVER_PHOTOS, estimateTrip, rupees, todayIST,
 } from '@/lib/driver-rates';
+import DateField from '@/components/DateField';
+import PhotoPicker from '@/components/PhotoPicker';
 
 // Form state keeps rupees as strings; converted to paise on save.
 type DriverForm = { enabled: boolean; base: string; baseHours: string; extraHour: string; night: string; outDay: string; nightAllow: string };
 type CarForm = {
   id: string; name: string; carType: string; seats: string; fuelType: string; ac: boolean; pricing: CarPricing;
   perKm: string; minKmLocal: string; minKmPerDay: string; daily: string; kmIncl: string; extraKm: string;
-  da: string; nightAllow: string; fuel: FuelMode; kmpl: string; fuelPrice: string;
+  da: string; nightAllow: string; fuel: FuelMode; kmpl: string; fuelPrice: string; photos: string[];
 };
+type OfferForm = { on: boolean; title: string; pct: string; from: string; to: string };
+const NO_OFFER: OfferForm = { on: false, title: '', pct: '10', from: '', to: '' };
 
 const input = 'mt-1 w-full rounded-lg border border-gray-300 px-3 py-2 text-sm';
 
@@ -40,10 +44,11 @@ const EMPTY_DRIVER: DriverForm = { enabled: true, base: '499', baseHours: '4', e
 const emptyCar = (): CarForm => ({
   id: newId(), name: '', carType: 'SEDAN', seats: '4', fuelType: 'DIESEL', ac: true, pricing: 'PER_KM',
   perKm: '13', minKmLocal: '80', minKmPerDay: '250', daily: '2500', kmIncl: '250', extraKm: '12',
-  da: '300', nightAllow: '300', fuel: 'INCLUDED', kmpl: '15', fuelPrice: '95',
+  da: '300', nightAllow: '300', fuel: 'INCLUDED', kmpl: '15', fuelPrice: '95', photos: [],
 });
 
-function cardToForm(card?: RateCard | null): { driver: DriverForm; cars: CarForm[]; terms: string } {
+function cardToForm(card?: RateCard | null): { driver: DriverForm; cars: CarForm[]; terms: string; photos: string[]; offer: OfferForm } {
+  const o = card?.offer;
   const d = card?.driverOnly;
   return {
     driver: d ? { enabled: true, base: toRs(d.hourlyBasePaise), baseHours: String(d.baseHours), extraHour: toRs(d.extraHourPaise),
@@ -54,13 +59,16 @@ function cardToForm(card?: RateCard | null): { driver: DriverForm; cars: CarForm
       perKm: toRs(c.perKmPaise) || '13', minKmLocal: String(c.minKmLocal ?? 80), minKmPerDay: String(c.minKmPerDay ?? 250),
       daily: toRs(c.dailyRentPaise) || '2500', kmIncl: String(c.kmIncludedPerDay ?? 250), extraKm: toRs(c.extraKmPaise) || '12',
       da: toRs(c.driverAllowancePaise), nightAllow: toRs(c.nightAllowancePaise), fuel: c.fuel,
-      kmpl: c.mileageKmpl != null ? String(c.mileageKmpl) : '15', fuelPrice: toRs(c.fuelPricePaise) || '95',
+      kmpl: c.mileageKmpl != null ? String(c.mileageKmpl) : '15', fuelPrice: toRs(c.fuelPricePaise) || '95', photos: c.photos ?? [],
     })),
     terms: card?.terms ?? '',
+    photos: card?.photos ?? [],
+    // An offer that has ended is switched off, so saving other changes still works.
+    offer: o ? { on: o.to >= todayIST(), title: o.title, pct: String(o.percentOff), from: o.from, to: o.to } : NO_OFFER,
   };
 }
 
-function formToCard(driver: DriverForm, cars: CarForm[], terms: string): RateCard {
+function formToCard(driver: DriverForm, cars: CarForm[], terms: string, photos: string[] = [], offer: OfferForm = NO_OFFER): RateCard {
   return {
     ...(driver.enabled ? { driverOnly: {
       enabled: true, hourlyBasePaise: toPaise(driver.base), baseHours: Number(driver.baseHours) || 0,
@@ -75,7 +83,10 @@ function formToCard(driver: DriverForm, cars: CarForm[], terms: string): RateCar
         : { dailyRentPaise: toPaise(c.daily), kmIncludedPerDay: Number(c.kmIncl) || 0, extraKmPaise: toPaise(c.extraKm) }),
       driverAllowancePaise: toPaise(c.da), nightAllowancePaise: toPaise(c.nightAllow), fuel: c.fuel,
       ...(c.fuel === 'BY_MILEAGE' ? { mileageKmpl: Number(c.kmpl) || 0, fuelPricePaise: toPaise(c.fuelPrice) } : {}),
+      photos: c.photos,
     })),
+    photos,
+    ...(offer.on ? { offer: { title: offer.title.trim(), percentOff: Number(offer.pct) || 0, from: offer.from, to: offer.to } } : {}),
     ...(terms.trim() ? { terms: terms.trim() } : {}),
   };
 }
@@ -93,13 +104,17 @@ export default function DriverRatesPage() {
   const [driver, setDriver] = useState<DriverForm>(EMPTY_DRIVER);
   const [cars, setCars] = useState<CarForm[]>([]);
   const [terms, setTerms] = useState('');
+  const [photos, setPhotos] = useState<string[]>([]);
+  const [offer, setOffer] = useState<OfferForm>(NO_OFFER);
+  const [uploads, setUploads] = useState(0);
+  const onBusy = (busy: boolean) => setUploads(n => Math.max(0, n + (busy ? 1 : -1)));
 
   const token = () => (typeof window !== 'undefined' ? localStorage.getItem('access_token') : null) || '';
 
   function hydrate(l: any) {
     setListing(l);
     const f = cardToForm(l.driverRates);
-    setDriver(f.driver); setCars(f.cars); setTerms(f.terms);
+    setDriver(f.driver); setCars(f.cars); setTerms(f.terms); setPhotos(f.photos); setOffer(f.offer);
   }
 
   useEffect(() => {
@@ -124,11 +139,20 @@ export default function DriverRatesPage() {
     if (!driver.enabled && cars.length === 0) { setError('Offer driver-only service, at least one car, or both.'); return; }
     const missing = cars.findIndex(c => !c.name.trim());
     if (missing >= 0) { setError(`Car ${missing + 1}: enter the car model.`); return; }
+    if (uploads > 0) { setError('Wait for the photos to finish uploading.'); return; }
+    if (offer.on) {
+      if (offer.title.trim().length < 3) { setError('Offer: give it a name, e.g. Wedding season offer.'); return; }
+      const pct = Number(offer.pct);
+      if (!Number.isInteger(pct) || pct < 1 || pct > 50) { setError('Offer: the discount must be a whole number from 1 to 50%.'); return; }
+      if (!offer.from || !offer.to) { setError('Offer: choose the first and last trip dates.'); return; }
+      if (offer.to < offer.from) { setError('Offer: the last date is before the first date.'); return; }
+      if (offer.to < todayIST()) { setError('Offer: the last trip date has already passed.'); return; }
+    }
     setSaving(true);
     try {
-      const saved = await api.setDriverRates(listingId, formToCard(driver, cars, terms), token());
+      const saved = await api.setDriverRates(listingId, formToCard(driver, cars, terms, photos, offer), token());
       hydrate(saved);
-      setNotice('Rates saved. New quotes use them straight away.');
+      setNotice('Saved. New quotes use this straight away; your page shows it within about 5 minutes.');
     } catch (e: any) { setError(e?.message || 'Save failed'); }
     finally { setSaving(false); }
   }
@@ -149,7 +173,7 @@ export default function DriverRatesPage() {
   return (
     <div className="max-w-3xl mx-auto px-4 py-8">
       <Link href="/vendor/dashboard" className="text-sm text-orange-600 hover:underline">← Vendor dashboard</Link>
-      <h1 className="text-2xl font-bold text-gray-900 mt-2">Your rates</h1>
+      <h1 className="text-2xl font-bold text-gray-900 mt-2">Rates, car photos &amp; offers</h1>
       {listing && <p className="text-sm text-gray-500 mb-6">{listing.businessName} · customers get an estimate from these rates; you confirm or change it before they pay. The final bill uses the odometer.</p>}
 
       {error && <div className="mb-4 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">{error}</div>}
@@ -196,6 +220,12 @@ export default function DriverRatesPage() {
                          placeholder="Car model, e.g. Toyota Innova Crysta" className={`${input} mt-0 font-medium`} />
                   <button type="button" onClick={() => setCars(cs => cs.filter((_, j) => j !== i))}
                           className="text-xs text-red-600 hover:underline shrink-0">Remove</button>
+                </div>
+                <div>
+                  <p className="text-xs font-medium text-gray-600 mb-1">Photos of this car ({c.photos.length}/{MAX_DRIVER_PHOTOS}): front, side, seats and boot</p>
+                  <PhotoPicker photos={c.photos} max={MAX_DRIVER_PHOTOS} folder="service-items" onBusy={onBusy}
+                    onChange={p => setCar(i, { photos: p })}
+                    onAppend={urls => setCars(cs => cs.map(x => (x.id === c.id ? { ...x, photos: [...x.photos, ...urls].slice(0, MAX_DRIVER_PHOTOS) } : x)))} />
                 </div>
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
                   <label className="block"><span className="text-xs font-medium text-gray-600">Type</span>
@@ -260,6 +290,43 @@ export default function DriverRatesPage() {
             ))}
           </section>
 
+          <section className="bg-white border border-gray-200 rounded-2xl p-5 space-y-3">
+            <div>
+              <h2 className="font-semibold text-gray-900">Other photos (optional)</h2>
+              <p className="text-xs text-gray-500">You with the car, trips you have done, a car decorated for a wedding. Use your own photos, without phone numbers.</p>
+            </div>
+            <PhotoPicker photos={photos} max={MAX_DRIVER_PHOTOS} folder="service-items" onBusy={onBusy} onChange={setPhotos}
+              onAppend={urls => setPhotos(p => [...p, ...urls].slice(0, MAX_DRIVER_PHOTOS))} />
+          </section>
+
+          <section className="bg-white border border-gray-200 rounded-2xl p-5 space-y-3">
+            <label className="flex items-center justify-between gap-3">
+              <span>
+                <span className="block font-semibold text-gray-900">Seasonal offer</span>
+                <span className="block text-xs text-gray-500">A discount for trips on certain dates. It shows on your page, comes off the estimate by itself, and ends by itself.</span>
+              </span>
+              <input type="checkbox" checked={offer.on} onChange={e => setOffer({ ...offer, on: e.target.checked })} className="w-5 h-5 accent-orange-500" />
+            </label>
+            {!offer.on && offer.to && offer.to < todayIST() && <p className="text-xs text-gray-500">“{offer.title}” has ended. Switch this on and choose new dates to run it again.</p>}
+            {offer.on && (
+              <>
+                <div className="grid grid-cols-1 sm:grid-cols-[2fr_1fr] gap-3">
+                  <label className="block"><span className="text-xs font-medium text-gray-600">Offer name</span>
+                    <input value={offer.title} onChange={e => setOffer({ ...offer, title: e.target.value })} maxLength={60}
+                           placeholder="e.g. Wedding season offer" className={input} /></label>
+                  <Num label="Discount (1 to 50)" value={offer.pct} onChange={v => setOffer({ ...offer, pct: v })} suffix="% off" />
+                </div>
+                <div className="grid grid-cols-2 gap-3">
+                  <label className="block"><span className="text-xs font-medium text-gray-600">First trip date</span>
+                    <DateField value={offer.from} onChange={e => setOffer({ ...offer, from: e.target.value })} className={input} /></label>
+                  <label className="block"><span className="text-xs font-medium text-gray-600">Last trip date</span>
+                    <DateField value={offer.to} min={offer.from || todayIST()} onChange={e => setOffer({ ...offer, to: e.target.value })} className={input} /></label>
+                </div>
+                <p className="text-[11px] text-gray-500">The discount is on the trip price before GST, including any fuel you bill. It is not on tolls or parking. Trips booked with the offer keep it, even if you switch it off later.</p>
+              </>
+            )}
+          </section>
+
           <section className="bg-white border border-gray-200 rounded-2xl p-5 space-y-2">
             <h2 className="font-semibold text-gray-900">Terms (optional)</h2>
             <textarea value={terms} onChange={e => setTerms(e.target.value)} rows={3} maxLength={1000}
@@ -270,15 +337,15 @@ export default function DriverRatesPage() {
 
           {samples.length > 0 && (
             <section className="bg-gray-50 border border-gray-200 rounded-2xl p-5">
-              <h2 className="font-semibold text-gray-900 mb-2">What customers will see (incl. GST)</h2>
+              <h2 className="font-semibold text-gray-900 mb-2">What customers will see (incl. GST{offer.on ? ', before the offer' : ''})</h2>
               {samples.map(s => (
                 <div key={s.label} className="flex justify-between text-sm py-1"><span className="text-gray-600">{s.label}</span><span className="font-semibold">{rupees(s.total)}</span></div>
               ))}
             </section>
           )}
 
-          <button onClick={save} type="button" className="px-6 py-2.5 rounded-xl bg-orange-500 hover:bg-orange-600 disabled:opacity-50 text-white font-semibold text-sm">
-            {saving ? 'Saving…' : 'Save rates'}
+          <button onClick={save} type="button" disabled={uploads > 0} className="px-6 py-2.5 rounded-xl bg-orange-500 hover:bg-orange-600 disabled:opacity-50 text-white font-semibold text-sm">
+            {saving ? 'Saving…' : uploads > 0 ? 'Uploading photos…' : 'Save'}
           </button>
         </fieldset>
       )}

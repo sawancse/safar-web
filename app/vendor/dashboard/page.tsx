@@ -699,7 +699,7 @@ function VendorDashboardPageContent() {
                   ) : l.serviceType === 'DRIVER_HIRE' ? (
                     <Link href={`/vendor/listings/${l.id}/rates`}
                       className="text-xs text-orange-600 hover:underline font-semibold">
-                      {l.driverRates ? 'Your rates →' : 'Set your rates →'}
+                      {l.driverRates ? 'Rates, car photos & offers →' : 'Set your rates →'}
                     </Link>
                   ) : (
                     <Link href={`/vendor/listings/${l.id}/items`}

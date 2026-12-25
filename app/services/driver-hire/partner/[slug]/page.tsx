@@ -8,7 +8,7 @@ import MapLocationPicker from '@/components/MapLocationPicker';
 import PhoneInput from '@/components/PhoneInput';
 import { api } from '@/lib/api';
 import { isValidPhone } from '@/lib/phone';
-import { RateCard, estimateTrip, rupees, carRateLine, CAR_TYPE_OPTIONS } from '@/lib/driver-rates';
+import { RateCard, estimateTrip, rupees, carRateLine, currentOffer, offerDates, offerFor, CAR_TYPE_OPTIONS } from '@/lib/driver-rates';
 import { PICKUP_SLOTS, formatSlot } from '../../catalog';
 
 type Service = 'DRIVER_ONLY' | 'WITH_CAR';
@@ -79,9 +79,9 @@ export default function DriverPartnerBookPage() {
   const quote = useMemo(() => {
     if (!card) return { est: null, err: '' };
     try {
-      return { est: estimateTrip(card, { service, carId, mode, hours, days, km: kmNum, pickupSlot: slot }), err: '' };
+      return { est: estimateTrip(card, { service, carId, mode, hours, days, km: kmNum, pickupSlot: slot }, offerFor(card, date)), err: '' };
     } catch (e: any) { return { est: null, err: e.message as string }; }
-  }, [card, service, carId, mode, hours, days, kmNum, slot]);
+  }, [card, service, carId, mode, hours, days, kmNum, slot, date]);
 
   const ready = !!quote.est && !!date && !!slot && (mode === 'LOCAL' || destination.trim().length > 1)
     && !!address.trim() && !!city.trim() && !!name.trim() && isValidPhone(phone) && agree;
@@ -117,6 +117,7 @@ export default function DriverPartnerBookPage() {
 
   const pill = (on: boolean) => `rounded-lg border px-3 py-2 text-sm font-medium transition ${on ? 'border-indigo-500 bg-indigo-50 text-indigo-700' : 'border-gray-200 text-gray-700 hover:border-gray-300'}`;
   const car = card.cars.find(c => c.id === carId);
+  const offer = currentOffer(card);
 
   return (
     <div className="min-h-screen bg-gray-50">
@@ -144,9 +145,16 @@ export default function DriverPartnerBookPage() {
                 <p className="text-sm font-semibold text-gray-900">Choose a car</p>
                 {card.cars.map(c => (
                   <button key={c.id} type="button" onClick={() => setCarId(c.id)}
-                          className={`w-full text-left rounded-xl border p-3 ${carId === c.id ? 'border-indigo-500 bg-indigo-50' : 'border-gray-200 hover:border-gray-300'}`}>
-                    <p className="text-sm font-semibold text-gray-900">{c.name} <span className="text-xs font-normal text-gray-500">· {carTypeLabel(c.carType)} · {c.seats} seats · {c.ac ? 'AC' : 'Non-AC'} · {c.fuelType.toLowerCase()}</span></p>
-                    <p className="text-[11px] text-gray-600 mt-0.5">{carRateLine(c)}</p>
+                          className={`w-full text-left rounded-xl border p-3 flex gap-3 items-start ${carId === c.id ? 'border-indigo-500 bg-indigo-50' : 'border-gray-200 hover:border-gray-300'}`}>
+                    {c.photos?.[0] && (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img src={c.photos[0]} alt="" className="w-20 aspect-[4/3] rounded-lg object-cover bg-gray-100 shrink-0"
+                        onError={e => { e.currentTarget.style.display = 'none'; }} />
+                    )}
+                    <span className="block min-w-0">
+                    <span className="block text-sm font-semibold text-gray-900">{c.name} <span className="text-xs font-normal text-gray-500">· {carTypeLabel(c.carType)} · {c.seats} seats · {c.ac ? 'AC' : 'Non-AC'} · {c.fuelType.toLowerCase()}</span></span>
+                    <span className="block text-[11px] text-gray-600 mt-0.5">{carRateLine(c)}</span>
+                    </span>
                   </button>
                 ))}
               </div>
@@ -228,11 +236,16 @@ export default function DriverPartnerBookPage() {
         <aside className="bg-white rounded-xl border p-5 lg:sticky lg:top-20 lg:self-start">
           <h3 className="font-semibold text-gray-900">Estimate</h3>
           {service === 'WITH_CAR' && car && <p className="text-xs text-gray-500 mb-2">{car.name}</p>}
+          {offer && !offerFor(card, date) && (
+            <p className="text-xs text-green-800 bg-green-50 border border-green-200 rounded-lg px-2 py-1.5 mt-2">
+              <b>{offer.title}: {offer.percentOff}% off</b> trips starting {offerDates(offer)}. {date ? 'Your date is outside the offer.' : 'Choose your date to see it.'}
+            </p>
+          )}
           {quote.err && <p className="text-sm text-amber-700 mt-2">{quote.err}</p>}
           {quote.est && (
             <div className="text-sm space-y-1.5 mt-2">
               {quote.est.lines.map((l, i) => (
-                <div key={i} className="flex justify-between gap-3"><span className="text-gray-600">{l.label}</span><span className="font-medium shrink-0">{rupees(l.paise)}</span></div>
+                <div key={i} className="flex justify-between gap-3"><span className={l.paise < 0 ? 'text-green-700' : 'text-gray-600'}>{l.label}</span><span className={`font-medium shrink-0 ${l.paise < 0 ? 'text-green-700' : ''}`}>{rupees(l.paise)}</span></div>
               ))}
               <div className="flex justify-between text-gray-500"><span>GST {quote.est.gstPct}%</span><span>{rupees(quote.est.gst)}</span></div>
               <div className="flex justify-between font-bold text-gray-900 border-t pt-2 mt-2"><span>Estimated total</span><span>{rupees(quote.est.total)}</span></div>
