@@ -14,10 +14,18 @@ export const ASSISTANT_USES_AI = process.env.NEXT_PUBLIC_ASSISTANT_MODE !== 'bas
 export type AssistantCard = {
   kind: 'stay' | 'service'; id: string; title: string; subtitle: string;
   imageUrl?: string | null; price?: string | null; rating?: number | null; ratingCount: number; href: string;
+  offer?: string | null;
 };
+
+/** A next step: a link, or replies to tap (another city, a budget). */
+export type AssistantAction = { kind: 'city' | 'budget' | 'link'; label: string; options: string[]; href?: string | null };
+
+/** Part of a long answer, shown closed under its title. */
+export type AssistantSection = { title: string; text: string };
 
 export type AssistantReply = {
   conversationId: string; reply: string; cards: AssistantCard[]; humanHelp: boolean; suggestions?: string[];
+  actions?: AssistantAction[]; sections?: AssistantSection[];
 };
 
 export class AssistantError extends Error {

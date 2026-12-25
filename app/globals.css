@@ -35,3 +35,16 @@ body {
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
 }
+
+/* Chat helper: the panel slides up, the dots bounce while it looks something up. */
+@keyframes chat-in {
+  from { opacity: 0; transform: translateY(16px); }
+}
+@keyframes chat-dot {
+  0%, 60%, 100% { transform: translateY(0); opacity: 0.5; }
+  30% { transform: translateY(-4px); opacity: 1; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .chat-in { animation: chat-in 0.2s ease-out; }
+  .chat-dot { animation: chat-dot 1.2s infinite; }
+}
