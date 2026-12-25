@@ -152,7 +152,7 @@ export default function DriverRatesPage() {
     try {
       const saved = await api.setDriverRates(listingId, formToCard(driver, cars, terms, photos, offer), token());
       hydrate(saved);
-      setNotice('Saved. New quotes use this straight away; your page shows it within about 5 minutes.');
+      setNotice('Saved. Refresh your page to see it. New quotes use it straight away.');
     } catch (e: any) { setError(e?.message || 'Save failed'); }
     finally { setSaving(false); }
   }

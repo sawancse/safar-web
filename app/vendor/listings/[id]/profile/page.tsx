@@ -125,7 +125,7 @@ export default function VendorStorefrontProfilePage() {
       hydrate(saved);
       setNotice(!isLive ? 'Saved.' : nameChanged && pendingName(saved)
         ? 'Saved. Your new name is waiting for our approval; customers see the current name until then.'
-        : 'Saved. Customers see it on your page within about 5 minutes.');
+        : 'Saved. Refresh your page to see it.');
     } catch (e: any) {
       setError(e?.message || 'Save failed');
     } finally {

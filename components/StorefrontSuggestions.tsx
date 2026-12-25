@@ -88,7 +88,7 @@ export default function StorefrontSuggestions({ current }: { current: Vendor }) 
       setItems(picked.slice(0, MAX_ITEMS));
     })();
     return () => { cancelled = true; };
-  }, [current]);
+  }, [current.id]); // eslint-disable-line react-hooks/exhaustive-deps -- refreshed details of the same vendor need no reload
 
   if (vendors.length === 0 && items.length === 0) return null;
 

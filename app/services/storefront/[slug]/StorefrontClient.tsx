@@ -404,10 +404,24 @@ export default function StorefrontPage({ initial }: { initial?: { listing: Listi
   useEffect(() => {
     if (!slug) return;
     if (initial) {
-      // Already loaded on the server: only the ?item=<id> deep link is left to handle.
       const wanted = new URLSearchParams(window.location.search).get('item');
-      if (wanted && initial.items.some(i => i.id === wanted)) setOpenItemId(wanted);
-      return;
+      const known = !!wanted && initial.items.some(i => i.id === wanted);
+      if (known) setOpenItemId(wanted);
+      // The server copy can be some minutes old. Swap in the latest, so a vendor sees an edit on the
+      // next refresh; anything that fails to load keeps the server copy.
+      let gone = false;
+      const id = initial.listing.id;
+      Promise.allSettled([api.getServiceListingBySlug(slug), api.getServiceListingItems(id), api.getServiceListingReviews(id)])
+        .then(([l, it, rv]) => {
+          if (gone) return;
+          if (l.status === 'fulfilled' && l.value?.id === id) setListing({ ...l.value, businessName: String(l.value.businessName ?? '').trim() });
+          if (it.status === 'fulfilled' && Array.isArray(it.value)) {
+            setItems(it.value);
+            if (wanted && !known && it.value.some((i: Item) => i.id === wanted)) setOpenItemId(wanted);
+          }
+          if (rv.status === 'fulfilled' && Array.isArray(rv.value)) setReviews(rv.value);
+        });
+      return () => { gone = true; };
     }
     let cancelled = false;
     (async () => {
