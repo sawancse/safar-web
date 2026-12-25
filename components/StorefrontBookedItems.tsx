@@ -44,6 +44,29 @@ export function storefrontRequestInfo(booking: any): { vendor: string; quote: St
   };
 }
 
+/** "8:06 pm today" / "8:00 am tomorrow" / "8:00 am, 28 Dec" in Indian time; null once it has passed. */
+export function replyByLabel(at?: string | null): string | null {
+  const t = at ? new Date(at) : null;
+  if (!t || isNaN(t.getTime()) || t.getTime() <= Date.now()) return null;
+  const zone = { timeZone: 'Asia/Kolkata' } as const;
+  const day = (d: Date) => d.toLocaleDateString('en-CA', zone);
+  const time = t.toLocaleTimeString('en-IN', { ...zone, hour: 'numeric', minute: '2-digit' });
+  if (day(t) === day(new Date())) return `${time} today`;
+  if (day(t) === day(new Date(Date.now() + 86400000))) return `${time} tomorrow`;
+  return `${time}, ${t.toLocaleDateString('en-IN', { ...zone, day: 'numeric', month: 'short' })}`;
+}
+
+/** What the customer is told while the vendor still has to confirm. */
+export function ReplyDeadline({ at }: { at?: string | null }) {
+  const by = replyByLabel(at);
+  if (!by) return null;
+  return (
+    <p className="mt-1">
+      ⏰ They have until <strong>{by}</strong> to confirm. If they don&apos;t, we cancel the request automatically and you pay nothing.
+    </p>
+  );
+}
+
 export function soundLabel(c: StorefrontLine['choices'], addonPaise?: number): string | null {
   switch (c?.sound) {
     case 'WITH': return `With sound equipment${addonPaise ? ` (+${rupees(addonPaise)})` : ''}`;

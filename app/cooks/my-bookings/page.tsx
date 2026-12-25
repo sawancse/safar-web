@@ -12,7 +12,7 @@ import DateField from '@/components/DateField';
 import PeopleAlsoBooked from '@/components/PeopleAlsoBooked';
 import { StarInput } from '@/components/reviews/Stars';
 import { GENRES as SINGER_GENRES } from '@/app/services/live-music/catalog';
-import StorefrontBookedItems, { storefrontChoiceTags, storefrontLines, storefrontRequestInfo } from '@/components/StorefrontBookedItems';
+import StorefrontBookedItems, { ReplyDeadline, storefrontChoiceTags, storefrontLines, storefrontRequestInfo } from '@/components/StorefrontBookedItems';
 import { siteVisitOf, visitDateLabel } from '@/lib/site-visit';
 import { driverHeading, driverRows } from '@/lib/driver-hire';
 import { venueHeading, venueRows } from '@/lib/venue';
@@ -679,7 +679,7 @@ export default function MyChefBookingsPage() {
                         <span className="text-xs text-orange-500">→</span>
                       </Link>
                       <p className="text-xs text-gray-500">Ref: {e.bookingRef} · {formatDateTime(e.eventDate, e.eventTime)}{e.eventType ? ` · ${formatOccasion(e.eventType)}` : ''}</p>
-                      <p className="text-xs text-gray-500">{e.guestCount} guests | {e.venueAddress}</p>
+                      <p className="text-xs text-gray-500">{e.guestCount > 1 ? `${e.guestCount} guests | ` : ''}{e.venueAddress}</p>
                       {e.createdAt && <p className="text-[11px] text-gray-400 mt-0.5">Booked on {formatBookedOn(e.createdAt)}</p>}
                       {e.menuDescription && (() => {
                         try {
@@ -701,7 +701,7 @@ export default function MyChefBookingsPage() {
                       })()}
                     </div>
                     <div className="text-right">
-                      <span className={`text-xs px-2 py-1 rounded-full font-medium ${STATUS_COLORS[e.status] || 'bg-gray-100'}`}>{e.status}</span>
+                      <span className={`text-xs whitespace-nowrap px-2 py-1 rounded-full font-medium ${STATUS_COLORS[e.status] || 'bg-gray-100'}`}>{e.status === 'INQUIRY' ? 'Not confirmed' : e.status}</span>
                       {e.totalAmountPaise > 0 && <p className="text-sm font-bold mt-1">{formatPaise(e.totalAmountPaise)}</p>}
                     </div>
                   </div>
@@ -721,6 +721,7 @@ export default function MyChefBookingsPage() {
                   {/* Assigned partner vendor — visible from INQUIRY onward once admin assigns one */}
                   {eventVendors[e.id] && (() => {
                     const v = eventVendors[e.id];
+                    const waiting = e.status === 'INQUIRY' && v.status === 'ASSIGNED' && !!storefrontRequestInfo(e);
                     const statusStyle: Record<string, string> = {
                       ASSIGNED:  'bg-amber-100 text-amber-700',
                       CONFIRMED: 'bg-blue-100 text-blue-700',
@@ -730,12 +731,12 @@ export default function MyChefBookingsPage() {
                       <div className="mt-2 bg-orange-50 border border-orange-200 rounded-lg px-3 py-2 flex items-center gap-3 flex-wrap">
                         <span className="text-lg shrink-0">🤝</span>
                         <div className="flex-1 min-w-0">
-                          <p className="text-[10px] uppercase tracking-wider text-orange-700 font-bold">Service partner assigned</p>
+                          <p className="text-[10px] uppercase tracking-wider text-orange-700 font-bold">{waiting ? 'Your request is with' : 'Service partner assigned'}</p>
                           <p className="text-sm font-semibold text-gray-900 truncate">{v.vendorBusinessName}</p>
                           <ContactCard viewer="customer" phone={v.vendorPhone} bare closed={['COMPLETED', 'CANCELLED'].includes(e.status)} />
                         </div>
                         <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${statusStyle[v.status] || 'bg-gray-100 text-gray-700'}`}>
-                          {v.status}
+                          {waiting ? 'Waiting for reply' : v.status}
                         </span>
                       </div>
                     );
@@ -814,6 +815,7 @@ export default function MyChefBookingsPage() {
                       return (
                         <div className="mt-2 bg-yellow-50 border border-yellow-200 rounded-lg px-3 py-2 text-xs text-yellow-800">
                           Request sent to <strong>{sq.vendor}</strong>. They'll review it and confirm the price, then you'll get a link to pay the advance. <strong>Nothing to pay yet.</strong>
+                          <ReplyDeadline at={eventVendors[e.id]?.respondBy} />
                         </div>
                       );
                     }
@@ -969,7 +971,12 @@ export default function MyChefBookingsPage() {
                     })()}
                     {e.ratingGiven && <span className="text-xs text-gray-500">{'★'.repeat(e.ratingGiven)} Rated</span>}
                     {e.status === 'CANCELLED' && e.cancellationReason && (
-                      <span className="text-xs text-red-400">{e.cancellationReason}</span>
+                      <span className="text-xs text-red-400">
+                        {e.cancellationReason}
+                        {e.cancellationReason.includes("didn't confirm in time") && (
+                          <> · <Link href="/services" className="text-orange-600 font-semibold hover:underline">Book someone else</Link></>
+                        )}
+                      </span>
                     )}
                   </div>
                 </div>

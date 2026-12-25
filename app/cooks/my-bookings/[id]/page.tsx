@@ -8,7 +8,7 @@ import { api } from '@/lib/api';
 import { Stars, StarInput } from "@/components/reviews/Stars";
 import { formatPaise } from '@/lib/utils';
 import PeopleAlsoBooked from '@/components/PeopleAlsoBooked';
-import StorefrontBookedItems, { storefrontLines, storefrontRequestInfo } from '@/components/StorefrontBookedItems';
+import StorefrontBookedItems, { ReplyDeadline, storefrontLines, storefrontRequestInfo } from '@/components/StorefrontBookedItems';
 import { isSiteVisitType, siteVisitOf, visitDateLabel } from '@/lib/site-visit';
 import { driverRows } from '@/lib/driver-hire';
 import { venueRows } from '@/lib/venue';
@@ -38,6 +38,7 @@ function normalizeTab(raw: string | null): TabKey {
 const STATUS_COLORS: Record<string, { label: string; color: string }> = {
   PENDING_PAYMENT: { label: 'Awaiting Payment', color: 'bg-yellow-100 text-yellow-700' },
   PENDING:         { label: 'Pending Chef',     color: 'bg-yellow-100 text-yellow-700' },
+  INQUIRY:         { label: 'Not confirmed',    color: 'bg-yellow-100 text-yellow-700' },
   QUOTED:          { label: 'Quote Received',   color: 'bg-yellow-100 text-yellow-700' },
   CONFIRMED:       { label: 'Confirmed',        color: 'bg-green-100 text-green-700' },
   ADVANCE_PAID:    { label: 'Advance Paid',     color: 'bg-green-100 text-green-700' },
@@ -265,6 +266,7 @@ function ChefBookingDetailPageContent() {
               <div className="mb-4 rounded-xl border border-yellow-200 bg-yellow-50 px-4 py-3 text-sm text-yellow-800">
                 <p className="font-semibold">Request sent to {sq.vendor}</p>
                 <p className="text-xs mt-0.5">They&apos;ll review it and confirm the price. You&apos;ll get a link by email, SMS and here to pay the advance. Nothing to pay yet.</p>
+                <div className="text-xs"><ReplyDeadline at={vendor?.respondBy} /></div>
               </div>
             );
           }
@@ -306,7 +308,7 @@ function ChefBookingDetailPageContent() {
         )}
 
         {/* Bespoke vendor chip — only renders if the booking has an assigned vendor */}
-        <VendorChip bookingId={bookingId} token={token} />
+        <VendorChip bookingId={bookingId} token={token} request={booking.status === 'INQUIRY' && !!storefrontRequestInfo(booking)} />
 
 
         {/* Tabs — Pay/Rate/OTP-content are customer-only actions. When a vendor
@@ -1689,7 +1691,7 @@ function TeamTab({ booking, bookingKind, token }: { booking: any; bookingKind: '
 }
 
 /* ────── Bespoke vendor chip ────── */
-function VendorChip({ bookingId, token }: { bookingId: string; token: string }) {
+function VendorChip({ bookingId, token, request }: { bookingId: string; token: string; request: boolean }) {
   const [vendor, setVendor] = useState<any>(null);
   const [loaded, setLoaded] = useState(false);
 
@@ -1702,6 +1704,7 @@ function VendorChip({ bookingId, token }: { bookingId: string; token: string }) 
   }, [bookingId, token]);
 
   if (!loaded || !vendor) return null;
+  const waiting = request && vendor.status === 'ASSIGNED';
 
   const statusStyle: Record<string, string> = {
     ASSIGNED:  'bg-amber-100 text-amber-700',
@@ -1715,12 +1718,12 @@ function VendorChip({ bookingId, token }: { bookingId: string; token: string }) 
         🤝
       </div>
       <div className="flex-1 min-w-0">
-        <div className="text-xs text-gray-500">Service partner assigned</div>
+        <div className="text-xs text-gray-500">{waiting ? 'Your request is with' : 'Service partner assigned'}</div>
         <div className="font-semibold text-gray-900 truncate">{vendor.vendorBusinessName}</div>
         {vendor.vendorPhone && <ContactCard viewer="customer" phone={vendor.vendorPhone} bare />}
       </div>
       <span className={`text-xs font-medium px-3 py-1 rounded-full ${statusStyle[vendor.status] || 'bg-gray-100 text-gray-700'}`}>
-        {vendor.status}
+        {waiting ? 'Waiting for reply' : vendor.status}
       </span>
     </div>
   );
