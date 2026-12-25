@@ -22,6 +22,18 @@ const PROPERTY_TYPES = [
   { key: 'COMMERCIAL', label: 'Commercial',    icon: '🏢' },
 ];
 
+/** Only kinds that have vendors today. */
+const EVENT_SERVICES = [
+  { type: 'DRIVER_HIRE',   label: 'Car & driver', icon: '🚗' },
+  { type: 'PANDIT',        label: 'Pandit',       icon: '🪔' },
+  { type: 'DECORATOR',     label: 'Decorator',    icon: '🌸' },
+  { type: 'TENT_HOUSE',    label: 'Tent house',   icon: '⛺' },
+  { type: 'MEHENDI',       label: 'Mehndi',       icon: '🌿' },
+  { type: 'MAKEUP_ARTIST', label: 'Makeup',       icon: '💄' },
+  { type: 'CAKE_DESIGNER', label: 'Cakes',        icon: '🎂' },
+  { type: 'SINGER',        label: 'Singers',      icon: '🎤' },
+];
+
 export default async function HomePage() {
 
   return (
@@ -65,37 +77,29 @@ export default async function HomePage() {
         </div>
       </section>
 
-      {/* ── Zero Commission Banner (below hero, like Genius strip) ── */}
-      <section className="bg-gradient-to-r from-orange-500 to-amber-500">
-        <div className="max-w-5xl mx-auto px-4 sm:px-6 py-4 flex flex-col sm:flex-row items-center justify-between gap-3">
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 bg-white/20 rounded-full flex items-center justify-center shrink-0">
-              <span className="text-white font-extrabold text-sm">0%</span>
-            </div>
+      {/* ── Event services strip ── */}
+      <section className="border-b border-orange-200 bg-orange-50">
+        <div className="max-w-5xl mx-auto px-4 sm:px-6 py-5">
+          <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
             <div>
-              <p className="text-white font-bold text-sm sm:text-base">Zero Commission Platform</p>
-              <p className="text-white/80 text-xs sm:text-sm">Hosts keep 100% of earnings. Verified listings across 50+ Indian cities.</p>
+              <h2 className="text-lg font-bold text-gray-900">Wedding, puja or trip coming up?</h2>
+              <p className="text-sm text-gray-700">Compare local vendors and prices, and pay online by UPI or card.</p>
             </div>
+            <Link href="/services#enquiry"
+              className="rounded-xl bg-[#003B95] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#002b6e]">
+              Tell us what you need
+            </Link>
           </div>
-          <div className="flex items-center gap-4 sm:gap-6 shrink-0">
-            <div className="text-center">
-              <p className="text-white font-extrabold text-lg">10K+</p>
-              <p className="text-white/70 text-[10px] uppercase tracking-wide">Listings</p>
-            </div>
-            <div className="w-px h-8 bg-white/30" />
-            <div className="text-center">
-              <p className="text-white font-extrabold text-lg">4.8</p>
-              <p className="text-white/70 text-[10px] uppercase tracking-wide">Avg Rating</p>
-            </div>
-            <div className="w-px h-8 bg-white/30" />
-            <div className="text-center">
-              <p className="text-white font-extrabold text-lg">50+</p>
-              <p className="text-white/70 text-[10px] uppercase tracking-wide">Cities</p>
-            </div>
+          <div className="mt-4 -mx-4 flex gap-2 overflow-x-auto px-4 scrollbar-hide sm:mx-0 sm:flex-wrap sm:px-0">
+            {EVENT_SERVICES.map(({ type, label, icon }) => (
+              <Link key={type} href={`/services/search?type=${type}`}
+                className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border border-orange-200 bg-white px-3.5 py-2 text-sm font-medium text-gray-900 hover:border-orange-500">
+                <span aria-hidden>{icon}</span>{label}
+              </Link>
+            ))}
           </div>
         </div>
       </section>
-
 
       {/* Recent Searches */}
       <RecentSearches />
@@ -120,29 +124,29 @@ export default async function HomePage() {
               Why hosts choose BhramanKaro
             </h2>
             <p className="text-slate-500 mt-3 max-w-lg mx-auto">
-              Zero commission. AI-powered tools. Full control over your property.
+              Online bookings and payments, with full control over your property.
             </p>
           </div>
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
             {[
               {
-                icon: '💰',
-                title: '0% commission',
-                desc: 'Keep 100% of every booking. Pay a flat monthly subscription — ₹999/month.',
+                icon: '💳',
+                title: 'Online bookings and payments',
+                desc: 'Guests book and pay by UPI or card. You see every booking and payout in your dashboard.',
                 accent: 'from-green-500/10 to-emerald-500/5',
                 border: 'border-green-200',
               },
               {
-                icon: '🤖',
-                title: 'AI autopilot',
-                desc: "Smart pricing, guest messaging, calendar optimization — AI runs your listing while you sleep.",
+                icon: '📅',
+                title: 'Your calendar and tenants in one place',
+                desc: 'Manage rooms, dates, PG tenants, rent bills and invoices from one dashboard.',
                 accent: 'from-blue-500/10 to-indigo-500/5',
                 border: 'border-blue-200',
               },
               {
                 icon: '🛡️',
-                title: 'Verified & insured',
-                desc: 'Every listing is verified by our team. Zero deposit micro-insurance protects every booking.',
+                title: 'Checked by our team',
+                desc: 'We review every listing before it goes live, so guests can book with confidence.',
                 accent: 'from-orange-500/10 to-amber-500/5',
                 border: 'border-orange-200',
               },

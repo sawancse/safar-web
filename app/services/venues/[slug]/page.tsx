@@ -6,6 +6,7 @@ import { useParams, useRouter, useSearchParams } from 'next/navigation';
 import PhoneInput from '@/components/PhoneInput';
 import { api } from '@/lib/api';
 import ReviewsSection from '@/components/reviews/ReviewsSection';
+import EnquiryForm from '@/components/EnquiryForm';
 import { isValidPhone } from '@/lib/phone';
 import {
   OCCASIONS, SESSIONS, VENUE_AMENITIES, VENUE_TYPES, VenueInfo, VenuePricing, VenueSession,
@@ -385,6 +386,7 @@ function VenueDetail() {
               {v?.address && <p className="text-sm text-gray-600 mt-4">📍 {v.address}</p>}
             </section>
 
+            <EnquiryForm key={listing.id} need="VENUE" city={listing.homeCity} listingId={listing.id} vendorName={listing.businessName} />
             <ReviewsSection reviews={reviews} avgRating={listing.avgRating} ratingCount={listing.ratingCount} businessName={listing.businessName} />
           </div>
 

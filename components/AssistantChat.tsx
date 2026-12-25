@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
+import { track } from '@/lib/track';
 import {
   ASSISTANT_ENABLED, ASSISTANT_USES_AI, AssistantError, askAssistant,
   type AssistantAction, type AssistantCard, type AssistantSection,
@@ -121,6 +122,7 @@ function Chat({ pathname }: { pathname: string }) {
     try {
       const r = await askAssistant(text, chatId, pathname);
       if (mine !== session.current) return;
+      track('chat_message');
       keep(r.conversationId, [...asked, {
         from: 'assistant', text: r.reply, cards: r.cards, humanHelp: r.humanHelp, suggestions: r.suggestions,
         actions: r.actions, sections: r.sections,
@@ -147,7 +149,7 @@ function Chat({ pathname }: { pathname: string }) {
   return (
     <div className="print:hidden">
       {!open && (
-        <button ref={openerRef} type="button" onClick={() => setOpen(true)} aria-label="Open the BhramanKaro assistant"
+        <button ref={openerRef} type="button" onClick={() => { setOpen(true); track('chat_open'); }} aria-label="Open the BhramanKaro assistant"
           className={`fixed bottom-24 right-4 z-40 flex h-12 items-center justify-center gap-2 rounded-full bg-[#003B95] text-sm font-semibold text-white shadow-lg ring-2 ring-white hover:bg-[#002b6e] focus:outline-none focus-visible:ring-orange-400 sm:right-6 sm:w-auto sm:px-5 ${compact ? 'w-12' : 'px-5'}`}>
           <ChatIcon /> <span className={compact ? 'hidden sm:inline' : ''}>Ask us</span>
         </button>

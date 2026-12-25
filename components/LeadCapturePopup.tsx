@@ -77,7 +77,7 @@ export default function LeadCapturePopup() {
             className="absolute top-3 right-3 text-white/50 hover:text-white text-xl">&times;</button>
           <p className="text-[#FFB700] text-sm font-bold uppercase tracking-wide">Exclusive Deals</p>
           <h3 className="text-white text-xl font-bold mt-1">Get 10% off your first stay</h3>
-          <p className="text-white/70 text-sm mt-1">Join 50,000+ travellers getting the best deals in India</p>
+          <p className="text-white/70 text-sm mt-1">Up to ₹1,000 off. We’ll send the code to your email.</p>
         </div>
 
         {submitted ? (

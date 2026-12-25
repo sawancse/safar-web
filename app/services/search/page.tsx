@@ -2,6 +2,7 @@
 
 import { Suspense, useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
+import EnquiryForm from '@/components/EnquiryForm';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { api } from '@/lib/api';
 import ServiceSearchBar from '@/components/search/ServiceSearchBar';
@@ -257,14 +258,16 @@ function SearchInner() {
               </>
             );
           })() : (
+            <>
             <EmptyState
               hasLocation={!!location} cat={sub?.plural ?? cat?.plural ?? null} landing={cat?.landing ?? null}
               filtersOn={activeFilters > 0}
               clearFilters={() => setParams({ date: null, rating: null, top: null, travel: null, km: null })}
               clearType={effType ? () => setParams({ type: null, kind: null, q: null }) : null}
               clearKind={effKind ? () => setParams({ type: effType, kind: null, q: effQ }) : null}
-              allOfType={cat?.plural ?? null}
-            />
+              allOfType={cat?.plural ?? null} />
+            <div className="mt-6"><EnquiryForm key={effType ?? 'any'} need={effType ?? ''} city={location?.where ?? ''} /></div>
+            </>
           )}
 
           {/* Pro CTA */}
@@ -535,7 +538,7 @@ function EmptyState({ hasLocation, cat, landing, filtersOn, clearFilters, clearT
         No {cat ?? 'partners'} {hasLocation ? 'serve this area yet' : 'found'}
       </p>
       <p className="text-sm text-slate-500 mt-1 max-w-md mx-auto">
-        We’re adding verified partners every week. Try a nearby city, widen your filters, or tell us what you need and we’ll find someone for you.
+        We’re adding verified partners every week. Try a nearby city, widen your filters, or tell us what you need below and we’ll look for someone.
       </p>
       <div className="mt-5 flex flex-wrap justify-center gap-2">
         {filtersOn && <button onClick={clearFilters} className="border border-slate-300 rounded-full px-4 py-2 text-sm font-semibold text-slate-800 hover:border-slate-500">Clear filters</button>}

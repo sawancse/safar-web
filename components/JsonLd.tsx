@@ -5,7 +5,7 @@ export function OrganizationJsonLd() {
     name: 'BhramanKaro',
     url: 'https://bhramankaro.com',
     logo: 'https://bhramankaro.com/logo.png',
-    description: 'India\'s zero-commission property rental marketplace. Book homes, PGs, hotels, villas, and unique stays.',
+    description: 'Book PGs, hotels, villas and homestays, plus event services such as drivers, pandits, decorators, mehndi and makeup artists.',
     foundingDate: '2026',
     address: {
       '@type': 'PostalAddress',

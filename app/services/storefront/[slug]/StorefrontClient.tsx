@@ -12,6 +12,7 @@ import SizeInput from '@/components/SizeInput';
 import { readCart, writeCart, MAX_QTY, rupees, type StorefrontCart } from '@/lib/storefront-cart';
 import { carRateLine, currentOffer, offerDates, type RateCard } from '@/lib/driver-rates';
 import PhotoStrip from '@/components/PhotoStrip';
+import EnquiryForm from '@/components/EnquiryForm';
 import StorefrontSuggestions from '@/components/StorefrontSuggestions';
 import { youTubeVideos, withoutYouTubeLinks } from '@/lib/youtube';
 import { LINK_META, STANDARD_GENRES, bookingConfig, initials, itemPhotos, lineupSummary, readArtists, readIncludes, readLinks, readVideos } from '@/lib/item-extras';
@@ -704,6 +705,10 @@ export default function StorefrontPage({ initial }: { initial?: { listing: Listi
         <ItemDetail item={openItem} isRental={isRental} serviceType={listing.serviceType} onClose={() => setOpenItemId(null)}
           footer={cartControl(openItem)} />
       )}
+
+      <div className="mb-10">
+        <EnquiryForm key={listing.id} need={listing.serviceType} city={listing.homeCity} listingId={listing.id} vendorName={listing.businessName} />
+      </div>
 
       {/* Reviews */}
       <ReviewsSection reviews={reviews} avgRating={listing.avgRating} ratingCount={listing.ratingCount} businessName={listing.businessName} />

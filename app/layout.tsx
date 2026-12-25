@@ -11,11 +11,11 @@ import { I18nProvider } from '@/lib/i18n';
 export const metadata: Metadata = {
   metadataBase: new URL('https://bhramankaro.com'),
   title: {
-    default: 'BhramanKaro — Find Your Perfect Stay in India',
+    default: 'BhramanKaro — Stays, PGs and Event Services in India',
     template: '%s | BhramanKaro',
   },
   description:
-    'Book homes, PGs, hotels, villas, and unique stays across India. Zero commission for hosts. Instant UPI payments. AI-powered pricing.',
+    'Book PGs, hotels, villas and homestays, plus drivers, pandits, decorators, mehndi and makeup artists. Pay online by UPI or card.',
   keywords: [
     'property rental india', 'homestay india', 'PG accommodation', 'airbnb alternative india',
     'hotel booking india', 'villa rental', 'co-living india', 'safar', 'ysafar',
@@ -29,21 +29,21 @@ export const metadata: Metadata = {
     locale: 'en_IN',
     url: 'https://bhramankaro.com',
     siteName: 'BhramanKaro',
-    title: 'BhramanKaro — Find Your Perfect Stay in India',
-    description: 'Book homes, PGs, hotels, villas across India. Zero commission for hosts.',
+    title: 'BhramanKaro — Stays, PGs and Event Services in India',
+    description: 'Book PGs, hotels, villas and homestays, plus drivers, pandits, decorators, mehndi and makeup artists. Pay online by UPI or card.',
     images: [
       {
         url: '/og-image.png',
         width: 1200,
         height: 630,
-        alt: 'BhramanKaro — Property Rental Marketplace India',
+        alt: 'BhramanKaro — stays and event services in India',
       },
     ],
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'BhramanKaro — Find Your Perfect Stay in India',
-    description: 'Book homes, PGs, hotels, villas across India. Zero commission for hosts.',
+    title: 'BhramanKaro — Stays, PGs and Event Services in India',
+    description: 'Book PGs, hotels, villas and homestays, plus drivers, pandits, decorators, mehndi and makeup artists. Pay online by UPI or card.',
     images: ['/og-image.png'],
   },
   robots: {
@@ -154,14 +154,14 @@ export default function RootLayout({
                   <div className="flex items-center gap-3">
                     <Logo size={28} className="text-lg" textClassName="text-[#003B95]" />
                     <span className="text-xs text-gray-400">|</span>
-                    <span className="text-xs text-gray-500">Zero commission platform</span>
+                    <span className="text-xs text-gray-500">Stays and event services</span>
                   </div>
                   <div className="flex items-center gap-4 text-gray-400">
                     <span className="text-xs px-2 py-1 border border-gray-300 rounded font-medium text-gray-600">INR &#8377;</span>
                   </div>
                 </div>
                 <p className="text-xs text-gray-400 text-center mt-4">
-                  BhramanKaro is India's zero-commission property rental marketplace. Hosts keep 100% of earnings.
+                  BhramanKaro is a marketplace for stays and event services in India.
                 </p>
                 <p className="text-xs text-gray-400 text-center mt-1">
                   &copy; {new Date().getFullYear()} BhramanKaro India Pvt. Ltd. All rights reserved.

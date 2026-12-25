@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import LocalVendors from './_LocalVendors';
+import EnquiryForm from '@/components/EnquiryForm';
 import ServiceSearchBar from '@/components/search/ServiceSearchBar';
 import CategoryRating from '@/components/reviews/CategoryRating';
 import { loadSavedLocation, searchHref, SearchLocation } from '@/lib/service-search';
@@ -293,6 +294,10 @@ export default function ServicesPage() {
           </div>
         </div>
       </section>
+
+      <div className="max-w-3xl mx-auto px-4 pt-14">
+        <EnquiryForm />
+      </div>
 
       {/* How It Works */}
       <section className="max-w-7xl mx-auto px-4 py-16">

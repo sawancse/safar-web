@@ -44,6 +44,8 @@ import type {
   HotelSearchResponse,
 } from '@/lib/hotels';
 
+import { counted, type Campaign } from '@/lib/track';
+
 const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8080';
 
 // Server-side rendering can reach the gateway directly (e.g. http://localhost:8080) instead of
@@ -681,7 +683,7 @@ export const api = {
       method: 'POST',
       body: JSON.stringify(data),
       headers: { Authorization: `Bearer ${token}` },
-    }),
+    }).then(counted('booking_request', { kind: 'stay' })),
 
   // Validate a coupon against the cart (public; token optional for per-user limit).
   validateCoupon: (body: { code: string; listingId: string; subtotalPaise: number }, token?: string) =>
@@ -889,7 +891,7 @@ export const api = {
       method: 'POST',
       body: JSON.stringify(data),
       headers: { Authorization: `Bearer ${token}` },
-    }),
+    }).then(counted('purchase', { kind: 'stay' })),
 
   createBalancePaymentLink: (
     data: {
@@ -2513,7 +2515,7 @@ export const api = {
       method: 'POST',
       headers: token ? { Authorization: `Bearer ${token}` } : {},
       body: JSON.stringify(data),
-    }),
+    }).then(counted('booking_request', { kind: 'service' })),
 
   // Ranked verified pandits for the customer's puja criteria (public, no PII).
   matchPandits: (criteria: {
@@ -2696,7 +2698,7 @@ export const api = {
       method: 'POST',
       headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
       body: JSON.stringify(body),
-    }),
+    }).then(counted('booking_request', { kind: 'vendor' })),
 
   /** Vendor: assignment status per booking → [{ bookingId, assignmentId, status, source, respondBy, payoutPaise }] */
   getVendorAssignments: (token: string) =>
@@ -2725,7 +2727,7 @@ export const api = {
       method: 'POST',
       headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
       body: JSON.stringify(body),
-    }),
+    }).then(counted('booking_request', { kind: 'driver' })),
 
   /** Driver partner: odometer readings (+ tolls / parking paid) → final bill. */
   settleDriverTrip: (eventId: string, body: {
@@ -2842,7 +2844,7 @@ export const api = {
     apiFetch<any>(`/api/v1/chef-events/${eventId}/advance-paid?razorpayOrderId=${encodeURIComponent(razorpayOrderId)}&razorpayPaymentId=${encodeURIComponent(razorpayPaymentId)}`, {
       method: 'POST',
       headers: { Authorization: `Bearer ${token}` },
-    }),
+    }).then(counted('purchase', { kind: 'service' })),
 
   cancelEvent: (eventId: string, reason: string, token: string) =>
     apiFetch<any>(`/api/v1/chef-events/${eventId}/cancel?reason=${encodeURIComponent(reason)}`, {
@@ -3423,13 +3425,24 @@ export const api = {
 
 };
 
+/** "Tell us what you need" form. Public, and sent without the login token like the form below. */
+export async function sendEnquiry(body: {
+  name: string; phone: string; serviceType: string; city: string; eventDate?: string; message?: string; listingId?: string; page?: string;
+} & Campaign): Promise<void> {
+  await postPublic('/api/v1/services/enquiries', body);
+}
+
 /** WhatsApp opt-in / opt-out form. Public: sent without the login token, so an expired session can't redirect to sign-in. */
 export async function sendWhatsAppConsent({ action, ...body }: {
   action: 'opt-in' | 'opt-out'; phone: string; name?: string; category?: string; city?: string; pincode?: string; consentVersion?: string; source?: string;
 }): Promise<void> {
+  await postPublic(`/api/v1/services/whatsapp/${action}`, body);
+}
+
+async function postPublic(path: string, body: unknown): Promise<void> {
   let res: Response;
   try {
-    res = await fetch(`${API_URL}/api/v1/services/whatsapp/${action}`, {
+    res = await fetch(`${API_URL}${path}`, {
       method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body),
     });
   } catch {

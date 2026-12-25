@@ -7,6 +7,7 @@ import {
   storefrontUrl, typeByPath, vendorCities, verifiedListings, type PublicItem, type PublicListing,
 } from '@/lib/service-seo';
 import { withoutYouTubeLinks } from '@/lib/youtube';
+import EnquiryForm from '@/components/EnquiryForm';
 
 /*
  * City page for one kind of vendor, e.g. /services/in/lucknow/singers — what someone searching
@@ -113,7 +114,7 @@ export default async function CityServicePage({ params }: { params: Promise<{ ci
         {cards.length > 0
           ? <>Book {cards.length === 1 ? 'a verified' : `one of ${cards.length} verified`} {t.label.toLowerCase()}{cards.length === 1 ? '' : 's'} in {city} for {t.occasions}. Compare photos, videos and package prices, check your date and book online on BhramanKaro.</>
           : ok
-            ? <>We don&apos;t have a verified {t.label.toLowerCase()} in {city} yet. Browse all {t.plural.toLowerCase()} or check back soon.</>
+            ? <>We don&apos;t have a verified {t.label.toLowerCase()} in {city} yet. Tell us what you need below and we&apos;ll look for one.</>
             : <>We couldn&apos;t load {t.plural.toLowerCase()} right now. Please try again in a minute.</>}
       </p>
 
@@ -158,6 +159,11 @@ export default async function CityServicePage({ params }: { params: Promise<{ ci
           </Link>
         </div>
       )}
+
+      <div className="mt-10">
+        <EnquiryForm need={type} city={city}
+          title={cards.length > 0 ? undefined : `Need a ${t.label.toLowerCase()} in ${city}? We’ll look for one`} />
+      </div>
 
       {otherTypes.length > 0 && (
         <section className="mt-12">
