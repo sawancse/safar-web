@@ -11,7 +11,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     '', '/search', '/experiences', '/cooks', '/buy', '/buy/search',
     '/aashray', '/aashray/donate', '/aashray/host', '/aashray/ngo',
     '/medical', '/looking-for', '/projects', '/auth', '/whatsapp',
-    '/services', '/supaul', '/services/search', '/services/live-music',
+    '/services', '/supaul', '/tent', '/services/search', '/services/live-music',
   ].map((path) => ({
     url: `${BASE}${path}`,
     lastModified: new Date(),

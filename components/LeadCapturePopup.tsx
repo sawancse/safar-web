@@ -22,7 +22,7 @@ export default function LeadCapturePopup() {
     const token = localStorage.getItem('access_token');
 
     if (alreadyShown || alreadySubmitted || token) return;
-    if (window.location.pathname.startsWith('/supaul')) return;   // has its own form, in Hindi
+    if (/^\/(supaul|tent)(\/|$)/.test(window.location.pathname)) return;   // these have their own form
 
     // Show after 30 seconds of browsing
     const timer = setTimeout(() => {

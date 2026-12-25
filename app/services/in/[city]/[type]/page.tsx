@@ -1,12 +1,13 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { notFound } from 'next/navigation';
+import { notFound, permanentRedirect } from 'next/navigation';
 import { cache } from 'react';
 import {
   SITE, SERVICE_TYPES, apiGet, cityName, cityPageUrl, citySlug, clip, fromPrice, inr, jsonLd, sameAsName,
   storefrontUrl, typeByPath, vendorCities, verifiedListings, type PublicItem, type PublicListing,
 } from '@/lib/service-seo';
 import { withoutYouTubeLinks } from '@/lib/youtube';
+import { tentCity } from '@/lib/tents';
 import EnquiryForm from '@/components/EnquiryForm';
 
 /*
@@ -72,6 +73,8 @@ export default async function CityServicePage({ params }: { params: Promise<{ ci
   const data = await load(c, tp);
   if (!data) notFound();
   const { type, city, key, cards, ok } = data;
+  const tent = type === 'TENT_HOUSE' && tentCity(key);
+  if (tent) permanentRedirect(`/tent/${tent.slug}`);
   const t = SERVICE_TYPES[type];
   const url = `${SITE}/services/in/${key}/${t.path}`;
 

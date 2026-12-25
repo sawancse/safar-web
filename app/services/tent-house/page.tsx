@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { api } from '@/lib/api';
+import { TENT_CITIES } from '@/lib/tents';
 import LocalVendors from '../_LocalVendors';
 import NearYouStrip from "@/components/search/NearYouStrip";
 
@@ -87,6 +88,13 @@ export default function TentHousePage() {
         <p className="mt-6 text-sm text-gray-600">
           <span className="font-semibold text-gray-800">Also from most tent houses:</span> {SUPPLIES.join(' · ')}
         </p>
+      </section>
+
+      <section className="max-w-6xl mx-auto px-4 pb-12">
+        <h2 className="text-2xl font-bold text-gray-900">Tents in your city</h2>
+        <ul className="mt-2 flex flex-wrap gap-x-5">
+          {TENT_CITIES.map(c => <li key={c.slug}><Link href={`/tent/${c.slug}`} lang={c.lang} className="inline-flex min-h-11 items-center text-[#003B95] underline underline-offset-4">{c.name}</Link></li>)}
+        </ul>
       </section>
 
       <section className="bg-gray-50">

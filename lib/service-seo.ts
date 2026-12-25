@@ -4,6 +4,9 @@
  * Only used from server components / route handlers.
  */
 
+import { citySlug } from './city-slug';
+import { tentCity } from './tents';
+
 export const SITE = 'https://bhramankaro.com';
 
 const API = process.env.API_INTERNAL_URL || process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8080';
@@ -30,9 +33,7 @@ export function typeByPath(path: string): string | null {
   return Object.keys(SERVICE_TYPES).find(t => SERVICE_TYPES[t].path === p) ?? null;
 }
 
-export function citySlug(city: string): string {
-  return city.trim().toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
-}
+export { citySlug };
 
 export function cityName(slugOrName: string): string {
   return decodeURIComponent(slugOrName).replace(/-/g, ' ').trim()
@@ -46,6 +47,8 @@ export function storefrontUrl(l: { serviceType?: string; vendorSlug: string }): 
 export function cityPageUrl(type: string, city: string): string | null {
   const t = SERVICE_TYPES[type];
   const c = citySlug(city);
+  const tent = type === 'TENT_HOUSE' && tentCity(c);
+  if (tent) return `/tent/${tent.slug}`;
   return t && c ? `/services/in/${c}/${t.path}` : null;
 }
 

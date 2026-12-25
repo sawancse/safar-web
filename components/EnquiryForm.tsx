@@ -23,8 +23,8 @@ const tenDigits = (raw: string) => {
 const todayIST = () => new Date(Date.now() + 5.5 * 3600e3).toISOString().slice(0, 10);
 
 /** "Tell us what you need": BhramanKaro staff call the customer back. The request is not sent to a vendor. */
-export default function EnquiryForm({ need = '', city: startCity = '', listingId, vendorName, title, lang = 'en' }: {
-  need?: string; city?: string; listingId?: string; vendorName?: string; title?: string; lang?: 'en' | 'hi';
+export default function EnquiryForm({ need = '', city: startCity = '', listingId, vendorName, title, note, lang = 'en' }: {
+  need?: string; city?: string; listingId?: string; vendorName?: string; title?: string; note?: string; lang?: 'en' | 'hi';
 }) {
   const id = useId();
   const t = ENQUIRY_TEXT[lang];
@@ -51,10 +51,10 @@ export default function EnquiryForm({ need = '', city: startCity = '', listingId
     setBusy(true);
     try {
       await sendEnquiry({
-        name, phone: mobile, serviceType: type, city, eventDate: date || undefined, message: message || undefined,
+        name, phone: mobile, serviceType: type, city, eventDate: date || undefined, message: [note, message.trim()].filter(Boolean).join('. ').slice(0, 500) || undefined,
         listingId, page: window.location.pathname, ...campaign(),
       });
-      track('generate_lead', { service_type: type, from: listingId ? 'vendor_page' : lang === 'hi' ? 'supaul' : 'form' });
+      track('generate_lead', { service_type: type, from: listingId ? 'vendor_page' : window.location.pathname.split('/')[1] || 'form' });
       setDone(true);
     } catch (err: any) {
       setError((lang === 'en' && err?.message) || t.failed);
