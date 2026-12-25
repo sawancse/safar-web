@@ -33,7 +33,7 @@ const EXAMPLES = ['PG in Hyderabad under ₹12,000', 'पूजा के लि
 const CHIP = 'min-h-[36px] rounded-full border border-gray-300 bg-white px-3.5 py-1.5 text-left text-sm text-gray-800 '
   + 'hover:border-[#003B95] hover:text-[#003B95] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#003B95]';
 /** Work areas, payment steps and print pages stay clear of the chat button. */
-const HIDDEN_ON = /^\/(host|vendor|auth|book|builder|broker|messages|pg-dashboard|qr|q)(\/|$)|\/(order|book)$/;
+const HIDDEN_ON = /^\/(host|vendor|auth|book|builder|broker|messages|pg-dashboard|qr|q|supaul\/(share|flyer))(\/|$)|\/(order|book)$/;
 
 export default function AssistantChat() {
   const pathname = usePathname() ?? '/';
