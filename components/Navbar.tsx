@@ -7,6 +7,7 @@ import { useState, useEffect, useRef } from 'react';
 import { useTranslation } from '@/lib/i18n';
 import { api } from '@/lib/api';
 import LanguageSelector from './LanguageSelector';
+import { ServicesMenuDesktop, ServicesMenuMobile } from '@/components/ServicesMenu';
 import Logo from './Logo';
 import NotificationBell from './NotificationBell';
 import { useWorkspaces } from '@/lib/workspaces';
@@ -222,73 +223,7 @@ export default function Navbar() {
                   Hotels
                 </Link>
               )}
-              <div className="relative group">
-                {/* Clicking "Services" lands on the /services marketplace.
-                    Hover still reveals the sub-category dropdown below. */}
-                <Link href="/services" className="hover:text-white transition flex items-center gap-1">
-                  Services <span className="text-[10px]">▼</span>
-                </Link>
-                <div className="absolute top-full left-0 mt-2 w-56 bg-white rounded-xl shadow-lg border border-gray-100 py-2 opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all z-50">
-                  <Link href="/services" className="flex items-center gap-3 px-4 py-2.5 hover:bg-orange-50 transition border-b">
-                    <span className="text-lg">🎉</span>
-                    <div>
-                      <p className="text-sm font-medium text-gray-900">House Parties</p>
-                      <p className="text-[11px] text-gray-400">Chef + waiters + photographer + more</p>
-                    </div>
-                  </Link>
-                  <Link href="/cooks" className="flex items-center gap-3 px-4 py-2.5 hover:bg-orange-50 transition">
-                    <span className="text-lg">👨‍🍳</span>
-                    <div>
-                      <p className="text-sm font-medium text-gray-900">BhramanKaro Cooks</p>
-                      <p className="text-[11px] text-gray-400">Home cooks & caterers</p>
-                    </div>
-                  </Link>
-                  <Link href="/experiences" className="flex items-center gap-3 px-4 py-2.5 hover:bg-orange-50 transition">
-                    <span className="text-lg">✨</span>
-                    <div>
-                      <p className="text-sm font-medium text-gray-900">Experiences</p>
-                      <p className="text-[11px] text-gray-400">Tours & activities</p>
-                    </div>
-                  </Link>
-                  <Link href="/medical" className="flex items-center gap-3 px-4 py-2.5 hover:bg-orange-50 transition">
-                    <span className="text-lg">🏥</span>
-                    <div>
-                      <p className="text-sm font-medium text-gray-900">Medical Stays</p>
-                      <p className="text-[11px] text-gray-400">Hospital-partnered housing</p>
-                    </div>
-                  </Link>
-                  <Link href="/aashray" className="flex items-center gap-3 px-4 py-2.5 hover:bg-orange-50 transition">
-                    <span className="text-lg">🏠</span>
-                    <div>
-                      <p className="text-sm font-medium text-gray-900">Aashray</p>
-                      <p className="text-[11px] text-gray-400">Refugee & emergency housing</p>
-                    </div>
-                  </Link>
-                  <div className="border-t my-1" />
-                  <Link href="/buy" className="flex items-center gap-3 px-4 py-2.5 hover:bg-orange-50 transition">
-                    <span className="text-lg">🏡</span>
-                    <div>
-                      <p className="text-sm font-medium text-gray-900">Buy / Sell</p>
-                      <p className="text-[11px] text-gray-400">Property marketplace</p>
-                    </div>
-                  </Link>
-                  <Link href="/projects" className="flex items-center gap-3 px-4 py-2.5 hover:bg-orange-50 transition">
-                    <span className="text-lg">🏗️</span>
-                    <div>
-                      <p className="text-sm font-medium text-gray-900">New Projects</p>
-                      <p className="text-[11px] text-gray-400">Builder developments</p>
-                    </div>
-                  </Link>
-                  <div className="border-t my-1" />
-                  <Link href="/services/insurance" className="flex items-center gap-3 px-4 py-2.5 hover:bg-orange-50 transition">
-                    <span className="text-lg">🛡️</span>
-                    <div>
-                      <p className="text-sm font-medium text-gray-900">Insurance & Loans</p>
-                      <p className="text-[11px] text-gray-400">Protect your trip, home & more</p>
-                    </div>
-                  </Link>
-                </div>
-              </div>
+              <ServicesMenuDesktop />
             </>
           )}
         </div>
@@ -554,34 +489,7 @@ export default function Navbar() {
               {/* Services section for logged-in users */}
               {!isInHostMode && (
                 <div className="border-t mt-2 pt-2">
-                  <Link href="/services" className="flex items-center justify-between py-1" onClick={() => setMenuOpen(false)}>
-                    <p className="text-xs font-semibold text-gray-400 uppercase tracking-wide">Services</p>
-                    <span className="text-[10px] text-orange-500 font-semibold">View all →</span>
-                  </Link>
-                  <Link href="/services" className="flex items-center gap-3 py-2 text-gray-700 hover:text-orange-500" onClick={() => setMenuOpen(false)}>
-                    <span className="w-5 text-center">🎉</span> House Parties
-                  </Link>
-                  <Link href="/cooks" className="flex items-center gap-3 py-2 text-gray-700 hover:text-orange-500" onClick={() => setMenuOpen(false)}>
-                    <span className="w-5 text-center">{'\u{1F468}\u{200D}\u{1F373}'}</span> BhramanKaro Cooks
-                  </Link>
-                  <Link href="/experiences" className="flex items-center gap-3 py-2 text-gray-700 hover:text-orange-500" onClick={() => setMenuOpen(false)}>
-                    <span className="w-5 text-center">{'\u{2728}'}</span> Experiences
-                  </Link>
-                  <Link href="/medical" className="flex items-center gap-3 py-2 text-gray-700 hover:text-orange-500" onClick={() => setMenuOpen(false)}>
-                    <span className="w-5 text-center">{'\u{1F3E5}'}</span> Medical Stays
-                  </Link>
-                  <Link href="/aashray" className="flex items-center gap-3 py-2 text-teal-700 hover:text-teal-600 font-medium" onClick={() => setMenuOpen(false)}>
-                    <span className="w-5 text-center">{'\u{1F3E0}'}</span> Aashray
-                  </Link>
-                  <Link href="/buy" className="flex items-center gap-3 py-2 text-gray-700 hover:text-orange-500" onClick={() => setMenuOpen(false)}>
-                    <span className="w-5 text-center">{'\u{1F3E1}'}</span> Buy / Sell
-                  </Link>
-                  <Link href="/projects" className="flex items-center gap-3 py-2 text-gray-700 hover:text-orange-500" onClick={() => setMenuOpen(false)}>
-                    <span className="w-5 text-center">{'\u{1F3D7}'}</span> New Projects
-                  </Link>
-                  <Link href="/services/insurance" className="flex items-center gap-3 py-2 text-gray-700 hover:text-orange-500" onClick={() => setMenuOpen(false)}>
-                    <span className="w-5 text-center">{'\u{1F6E1}'}</span> Insurance & Loans
-                  </Link>
+                  <ServicesMenuMobile onNavigate={() => setMenuOpen(false)} />
                 </div>
               )}
 
@@ -622,34 +530,9 @@ export default function Navbar() {
                   <span className="w-5 text-center">{'\u{1F3E8}'}</span> Hotels
                 </Link>
               )}
-              <Link href="/services" className="flex items-center justify-between pt-3 pb-1" onClick={() => setMenuOpen(false)}>
-                <p className="text-xs font-semibold text-gray-400 uppercase tracking-wide">Services</p>
-                <span className="text-[10px] text-orange-500 font-semibold">View all →</span>
-              </Link>
-              <Link href="/services" className="flex items-center gap-3 py-2 text-gray-700 hover:text-orange-500" onClick={() => setMenuOpen(false)}>
-                <span className="w-5 text-center">🎉</span> House Parties
-              </Link>
-              <Link href="/cooks" className="flex items-center gap-3 py-2 text-gray-700 hover:text-orange-500" onClick={() => setMenuOpen(false)}>
-                <span className="w-5 text-center">{'\u{1F468}\u{200D}\u{1F373}'}</span> BhramanKaro Cooks
-              </Link>
-              <Link href="/experiences" className="flex items-center gap-3 py-2 text-gray-700 hover:text-orange-500" onClick={() => setMenuOpen(false)}>
-                <span className="w-5 text-center">{'\u{2728}'}</span> Experiences
-              </Link>
-              <Link href="/medical" className="flex items-center gap-3 py-2 text-gray-700 hover:text-orange-500" onClick={() => setMenuOpen(false)}>
-                <span className="w-5 text-center">{'\u{1F3E5}'}</span> Medical Stays
-              </Link>
-              <Link href="/aashray" className="flex items-center gap-3 py-2 text-teal-700 hover:text-teal-600 font-medium" onClick={() => setMenuOpen(false)}>
-                <span className="w-5 text-center">{'\u{1F3E0}'}</span> Aashray
-              </Link>
-              <Link href="/buy" className="flex items-center gap-3 py-2 text-gray-700 hover:text-orange-500" onClick={() => setMenuOpen(false)}>
-                <span className="w-5 text-center">{'\u{1F3E1}'}</span> Buy / Sell
-              </Link>
-              <Link href="/projects" className="flex items-center gap-3 py-2 text-gray-700 hover:text-orange-500" onClick={() => setMenuOpen(false)}>
-                <span className="w-5 text-center">{'\u{1F3D7}'}</span> New Projects
-              </Link>
-              <Link href="/services/insurance" className="flex items-center gap-3 py-2 text-gray-700 hover:text-orange-500" onClick={() => setMenuOpen(false)}>
-                <span className="w-5 text-center">{'\u{1F6E1}'}</span> Insurance & Loans
-              </Link>
+              <div className="pt-3">
+                <ServicesMenuMobile onNavigate={() => setMenuOpen(false)} />
+              </div>
               <div className="border-t my-2" />
               <Link href="/become-a-partner" className="flex items-center gap-3 py-2.5 text-gray-700 hover:text-orange-500" onClick={() => setMenuOpen(false)}>
                 <span className="w-5 text-center">{'\u{1F91D}'}</span> Become a partner
