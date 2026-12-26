@@ -2,6 +2,7 @@
 
 import { Suspense, useState, useEffect, useRef, useCallback } from 'react';
 import { useSearchParams } from 'next/navigation';
+import VendorOfferBanner from '@/components/vendor/VendorOfferBanner';
 import { api } from '@/lib/api';
 import { generateDeviceFingerprint, getDeviceName } from '@/lib/device-fingerprint';
 
@@ -814,6 +815,10 @@ function AuthPageContent() {
   return (
     <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-orange-50 to-rose-50 px-4">
       <div className="w-full max-w-md">
+        {/* Sent here from "join as a vendor": keep the offer in view while signing up */}
+        {redirect?.startsWith('/vendor/onboard/') && (
+          <VendorOfferBanner serviceType={redirect.startsWith('/vendor/onboard/tent') ? 'TENT_HOUSE' : 'OTHER'} className="py-4" />
+        )}
         {/* Card */}
         <div className="bg-white rounded-2xl shadow-xl overflow-hidden">
           {/* Header */}

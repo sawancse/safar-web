@@ -43,6 +43,7 @@ export default function WhatsAppOptInForm({ initialStop, initialCategory, source
   const [stop, setStop] = useState(initialStop);
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('');
+  const [email, setEmail] = useState('');
   const [category, setCategory] = useState(CATEGORIES.some(([c]) => c === initialCategory) ? initialCategory : '');
   const [city, setCity] = useState('');
   const [pincode, setPincode] = useState('');
@@ -58,6 +59,7 @@ export default function WhatsAppOptInForm({ initialStop, initialCategory, source
     const mobile = tenDigits(phone);
     if (!/^[6-9]\d{9}$/.test(mobile)) { setError('Please enter a 10-digit Indian mobile number'); return; }
     if (!stop && !name.trim()) { setError('Please enter your name or business name'); return; }
+    if (!stop && !/^[^\s@,]+@[^\s@,]+\.[a-z]{2,}$/i.test(email.trim())) { setError('Please enter a valid email address'); return; }
     if (!stop && !category) { setError('Please choose your type of business'); return; }
     if (!stop && !city.trim()) { setError('Please enter your city'); return; }
     if (!stop && !/^[1-9]\d{5}$/.test(pincode)) { setError('Please enter a 6-digit PIN code'); return; }
@@ -67,7 +69,7 @@ export default function WhatsAppOptInForm({ initialStop, initialCategory, source
     try {
       await sendWhatsAppConsent(stop
         ? { action: 'opt-out', phone: mobile, source }
-        : { action: 'opt-in', phone: mobile, name, category, city, pincode, consentVersion: CONSENT_VERSION, source });
+        : { action: 'opt-in', phone: mobile, name, email: email.trim(), category, city, pincode, consentVersion: CONSENT_VERSION, source });
       setDone(stop ? 'out' : 'in');
     } catch (err: any) {
       setError(err?.message || 'Something went wrong. Please try again.');
@@ -115,6 +117,11 @@ export default function WhatsAppOptInForm({ initialStop, initialCategory, source
       </label>
       {!stop && (
         <>
+          <label className="block text-sm font-medium text-gray-700">Email address
+            <input className={field} type="email" autoComplete="email" autoCapitalize="none" placeholder="name@gmail.com" maxLength={160}
+              value={email} onChange={e => setEmail(e.target.value)} aria-describedby="email-why" />
+            <span id="email-why" className="mt-1 block font-normal text-gray-500">Needed to create your BhramanKaro account.</span>
+          </label>
           <label className="block text-sm font-medium text-gray-700">Type of business
             <select className={field} value={category} onChange={e => setCategory(e.target.value)}>
               <option value="">Choose one</option>

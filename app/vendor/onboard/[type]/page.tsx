@@ -2,6 +2,7 @@
 
 import { useParams, useRouter, useSearchParams } from 'next/navigation';
 import { Suspense, useEffect, useState } from 'react';
+import VendorOfferBanner from '@/components/vendor/VendorOfferBanner';
 import OnboardingWizard from '@/components/vendor/OnboardingWizard';
 import { WIZARD_CONFIGS } from '@/lib/vendor-wizard-config';
 import { api } from '@/lib/api';
@@ -129,6 +130,7 @@ function VendorOnboardPageContent() {
           </div>
         </div>
       )}
+      <VendorOfferBanner serviceType={serviceType} className="max-w-3xl mx-auto px-4 mt-6" />
       <OnboardingWizard config={config} />
     </>
   );

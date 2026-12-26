@@ -274,6 +274,27 @@ export type InsurancePlan = {
   sandbox: boolean;
 };
 
+export type VendorOffer = {
+  amountPaise: number; minBookingPaise: number; bigAmountPaise: number | null; bigMinBookingPaise: number | null;
+  holdDays: number; validUntil: string | null;
+};
+
+export type VendorWallet = {
+  balancePaise: number;
+  offerAmountPaise: number | null;   // null = no offer for this vendor
+  minBookingPaise: number;
+  bigAmountPaise: number | null;     // tent houses only
+  bigMinBookingPaise: number | null;
+  holdDays: number;
+  validUntil: string | null;         // last day of the offer
+  approved: boolean;
+  accepted: boolean;
+  entries: {
+    kind: 'FIRST_BOOKING' | 'REVERSAL'; amountPaise: number; status: 'PENDING' | 'HELD' | 'AVAILABLE' | 'PAID' | 'REJECTED';
+    bookingRef?: string; availableAt: string; note?: string; payoutRef?: string; paidAt?: string;
+  }[];
+};
+
 export const api = {
   /* ── Search ───────────────────────────────────────────────── */
   search: async (params: Record<string, string>): Promise<SearchResponse> => {
@@ -3293,6 +3314,13 @@ export const api = {
     apiFetch<any[]>('/api/v1/services/listings/me', {
       headers: { Authorization: `Bearer ${token}` },
     }),
+  /** The first-booking offer for new vendors. Public; undefined when there is none today. */
+  getVendorOffer: () => apiFetch<VendorOffer | undefined>('/api/v1/services/listings/vendor-offer'),
+  /** Vendor wallet: first-booking offer and rewards. */
+  getMyVendorWallet: (token: string) =>
+    apiFetch<VendorWallet>('/api/v1/services/listings/me/wallet', {
+      headers: { Authorization: `Bearer ${token}` },
+    }),
   /** Vendor payout bank account (masked number). undefined = not added yet. */
   getMyBankAccount: (token: string) =>
     apiFetch<any | undefined>('/api/v1/services/listings/me/bank-account', {
@@ -3434,7 +3462,7 @@ export async function sendEnquiry(body: {
 
 /** WhatsApp opt-in / opt-out form. Public: sent without the login token, so an expired session can't redirect to sign-in. */
 export async function sendWhatsAppConsent({ action, ...body }: {
-  action: 'opt-in' | 'opt-out'; phone: string; name?: string; category?: string; city?: string; pincode?: string; consentVersion?: string; source?: string;
+  action: 'opt-in' | 'opt-out'; phone: string; name?: string; email?: string; category?: string; city?: string; pincode?: string; consentVersion?: string; source?: string;
 }): Promise<void> {
   await postPublic(`/api/v1/services/whatsapp/${action}`, body);
 }

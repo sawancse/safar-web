@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import VendorOfferBanner from '@/components/vendor/VendorOfferBanner';
 
 type Vertical = {
   emoji: string;
@@ -159,6 +160,8 @@ export default function BecomePartnerPage() {
           Set your own prices, calendar, and service area. Free to join.
         </p>
       </section>
+
+      <VendorOfferBanner className="max-w-5xl mx-auto px-4 pb-8" />
 
       {/* Verticals grid */}
       <section className="max-w-5xl mx-auto px-4 pb-12">

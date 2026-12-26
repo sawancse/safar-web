@@ -7,6 +7,7 @@ import { api } from '@/lib/api';
 import { WIZARD_CONFIGS } from '@/lib/vendor-wizard-config';
 import AcceptRequestModal from '@/components/vendor/AcceptRequestModal';
 import VendorReviewsTab from '@/components/vendor/VendorReviewsTab';
+import VendorRewardCard from '@/components/vendor/VendorRewardCard';
 import PartnerAgreements from '@/components/PartnerAgreements';
 
 type Listing = {
@@ -323,6 +324,7 @@ function VendorDashboardPageContent() {
       </div>
 
       <PartnerAgreements />
+      <VendorRewardCard />
 
       {listings.length > 0 && (bankStatus === 'MISSING' || bankStatus === 'REJECTED') && (
         <div className="mb-6 rounded-xl border border-red-200 bg-red-50 p-4 flex items-start justify-between gap-3 flex-wrap">
