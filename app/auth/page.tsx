@@ -4,6 +4,7 @@ import { Suspense, useState, useEffect, useRef, useCallback } from 'react';
 import { useSearchParams } from 'next/navigation';
 import VendorOfferBanner from '@/components/vendor/VendorOfferBanner';
 import { api } from '@/lib/api';
+import { cleanLoginInput, loginInputProblem } from '@/lib/login-input';
 import { generateDeviceFingerprint, getDeviceName } from '@/lib/device-fingerprint';
 
 declare global {
@@ -211,7 +212,22 @@ function AuthPageContent() {
 
   // Auto-detect if input is email or phone
   const isEmail = inputValue.includes('@');
-  const isPhone = /^\d+$/.test(inputValue) && inputValue.length >= 8;
+  const inputProblem = loginInputProblem(inputValue, countryCode);
+  const isPhone = !isEmail && !!inputValue && !inputProblem;
+  const loginInputRef = useRef<HTMLInputElement>(null);
+
+  const changeInput = useCallback((raw: string) => {
+    const next = cleanLoginInput(raw, countryCode, COUNTRY_CODES.map(c => c.code));
+    setCountryCode(next.countryCode);
+    setInputValue(next.value);
+  }, [countryCode]);
+
+  // The phone may fill the box, or the person type in it, before the page is ready: use what is there.
+  useEffect(() => {
+    const early = loginInputRef.current?.value;
+    if (early) changeInput(early);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   // Resend timer countdown
   useEffect(() => {
@@ -896,19 +912,15 @@ function AuthPageContent() {
 
                   {/* Main input */}
                   <input
+                    ref={loginInputRef}
                     type={isEmail ? 'email' : 'text'}
+                    autoComplete="username"
                     inputMode={isEmail ? 'email' : 'tel'}
                     value={inputValue}
                     onChange={(e) => {
-                      let v = e.target.value;
-                      // If user is entering a phone number (no @ yet, starts with a digit), cap at 10 digits.
-                      if (!v.includes('@') && /^\d/.test(v)) {
-                        v = v.replace(/\D/g, '').slice(0, 10);
-                      }
-                      setInputValue(v);
+                      changeInput(e.target.value);
                       setError('');
                     }}
-                    maxLength={!inputValue.includes('@') && /^\d/.test(inputValue) ? 10 : undefined}
                     onKeyDown={(e) => e.key === 'Enter' && (isEmail || isPhone) && handleContinue()}
                     placeholder="Phone number or email"
                     className="w-full px-4 py-3.5 text-sm outline-none placeholder-gray-400"
@@ -916,12 +928,7 @@ function AuthPageContent() {
                   />
                 </div>
                 {/* Phone-mode validation hint */}
-                {!isEmail && /^\d/.test(inputValue) && inputValue.length > 0 && inputValue.length < 10 && (
-                  <p className="text-xs text-red-500 -mt-2">Phone must be 10 digits ({10 - inputValue.length} more)</p>
-                )}
-                {!isEmail && /^\d{10}$/.test(inputValue) && countryCode === '+91' && !/^[6-9]/.test(inputValue) && (
-                  <p className="text-xs text-red-500 -mt-2">Indian mobile numbers must start with 6, 7, 8, or 9</p>
-                )}
+                {inputProblem && <p role="status" className="text-xs text-red-500 -mt-2">{inputProblem}</p>}
 
                 {/* Continue button */}
                 <button
