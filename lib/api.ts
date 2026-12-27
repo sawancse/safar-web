@@ -46,6 +46,9 @@ import type {
 
 import { counted, type Campaign } from '@/lib/track';
 
+/** notWorking: our emails to this address have been coming back. */
+export type EmailStatus = { email: string | null; verified: boolean; notWorking: boolean };
+
 const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8080';
 
 // Server-side rendering can reach the gateway directly (e.g. http://localhost:8080) instead of
@@ -543,6 +546,15 @@ export const api = {
       method: 'POST',
       body: JSON.stringify({ refreshToken: localStorage.getItem('refresh_token') || '' }),
     }),
+
+  /* ── Confirm or change my email ──────────────────────────── */
+  getMyEmailStatus: () => apiFetch<EmailStatus>('/api/v1/auth/email/status'),
+
+  sendEmailConfirmCode: (email: string) =>
+    apiFetch<void>('/api/v1/auth/email/code', { method: 'POST', body: JSON.stringify({ email }) }),
+
+  confirmMyEmail: (email: string, code: string) =>
+    apiFetch<EmailStatus>('/api/v1/auth/email/confirm', { method: 'POST', body: JSON.stringify({ email, code }) }),
 
   /* ── Profile ─────────────────────────────────────────────── */
   getMyProfile: (token: string) =>

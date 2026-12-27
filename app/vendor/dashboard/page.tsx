@@ -8,6 +8,7 @@ import { WIZARD_CONFIGS } from '@/lib/vendor-wizard-config';
 import AcceptRequestModal from '@/components/vendor/AcceptRequestModal';
 import VendorReviewsTab from '@/components/vendor/VendorReviewsTab';
 import VendorRewardCard from '@/components/vendor/VendorRewardCard';
+import VendorEmailCard from '@/components/vendor/VendorEmailCard';
 import PartnerAgreements from '@/components/PartnerAgreements';
 
 type Listing = {
@@ -323,6 +324,7 @@ function VendorDashboardPageContent() {
         <Link href="/vendor/payout" className="shrink-0 text-sm font-semibold text-orange-600 hover:underline">🏦 Payout details</Link>
       </div>
 
+      <VendorEmailCard />
       <PartnerAgreements />
       <VendorRewardCard />
 
@@ -370,7 +372,7 @@ function VendorDashboardPageContent() {
           <button
             key={t.key}
             onClick={() => setTab(t.key)}
-            className={`px-4 py-2 text-sm font-medium transition border-b-2 -mb-px ${
+            className={`px-2 sm:px-4 py-2 text-sm font-medium transition border-b-2 -mb-px ${
               tab === t.key
                 ? 'border-orange-500 text-orange-600'
                 : 'border-transparent text-gray-500 hover:text-gray-700'

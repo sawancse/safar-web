@@ -3,7 +3,8 @@
 import { useEffect, useState, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
-import { api } from '@/lib/api';
+import { api, type EmailStatus } from '@/lib/api';
+import ConfirmEmailForm from '@/components/ConfirmEmailForm';
 import DateField from '@/components/DateField';
 import PhoneInput from '@/components/PhoneInput';
 import type { UserProfile, CoTraveler, SavedPaymentMethod } from '@/types';
@@ -38,7 +39,8 @@ export default function AccountPage() {
   const [editFirstName, setEditFirstName] = useState('');
   const [editLastName, setEditLastName] = useState('');
   const [editDisplayName, setEditDisplayName] = useState('');
-  const [editEmail, setEditEmail] = useState('');
+  const [emailStatus, setEmailStatus] = useState<EmailStatus | null>(null);
+  useEffect(() => { api.getMyEmailStatus().then(setEmailStatus).catch(() => { /* no badge then */ }); }, []);
   const [editPhone, setEditPhone] = useState('');
   const [editDob, setEditDob] = useState('');
   const [editNationality, setEditNationality] = useState('');
@@ -155,7 +157,6 @@ export default function AccountPage() {
     setEditFirstName(firstName);
     setEditLastName(lastName);
     setEditDisplayName(profile!.displayName || '');
-    setEditEmail(profile!.email || '');
     setEditPhone((profile!.phone || '').replace('+91', ''));
     setEditDob(profile!.dateOfBirth || '');
     setEditNationality(profile!.nationality || 'India');
@@ -177,9 +178,6 @@ export default function AccountPage() {
           break;
         case 'displayName':
           data = { displayName: editDisplayName.trim() };
-          break;
-        case 'email':
-          data = { email: editEmail.trim() };
           break;
         case 'phone':
           data = { phone: editPhone.trim() ? `+91${editPhone.trim()}` : undefined };
@@ -441,20 +439,26 @@ export default function AccountPage() {
                     <div className="flex-1">
                       <p className="text-sm font-medium text-gray-500 mb-1">Email address</p>
                       {editingField === 'email' ? (
-                        <div className="space-y-3 mt-2">
-                          <input type="email" value={editEmail} onChange={(e) => setEditEmail(e.target.value)} className="w-full border rounded-lg px-3 py-2 text-sm outline-none focus:border-orange-500" placeholder="you@example.com" />
-                          <div className="flex gap-2">
-                            <button onClick={() => saveField('email')} disabled={saving} className="bg-orange-500 text-white text-sm font-medium px-5 py-2 rounded-lg hover:bg-orange-600 transition disabled:opacity-50">{saving ? 'Saving...' : 'Save'}</button>
-                            <button onClick={() => setEditingField(null)} className="text-sm text-gray-500 px-4 py-2 hover:text-gray-700">Cancel</button>
-                          </div>
+                        <div className="mt-2">
+                          <ConfirmEmailForm
+                            initialEmail={profile.email || ''}
+                            onCancel={() => setEditingField(null)}
+                            onDone={(st) => {
+                              setEmailStatus(st);
+                              setProfile({ ...profile, email: st.email ?? undefined } as UserProfile);
+                              setEditingField(null);
+                            }}
+                          />
                         </div>
                       ) : (
                         <div>
                           <div className="flex items-center gap-2">
                             <p className="text-sm text-gray-800">{profile.email || <span className="text-gray-400">Not provided</span>}</p>
-                            {profile.email && (
-                              <span className="text-xs bg-green-100 text-green-700 font-medium px-2 py-0.5 rounded-full">Verified</span>
-                            )}
+                            {profile.email && emailStatus && (emailStatus.notWorking
+                              ? <span className="text-xs bg-red-100 text-red-700 font-medium px-2 py-0.5 rounded-full">Not working</span>
+                              : emailStatus.verified && emailStatus.email?.toLowerCase() === profile.email.toLowerCase()
+                                ? <span className="text-xs bg-green-100 text-green-700 font-medium px-2 py-0.5 rounded-full">Verified</span>
+                                : <span className="text-xs bg-amber-100 text-amber-800 font-medium px-2 py-0.5 rounded-full">Not confirmed</span>)}
                           </div>
                           {profile.email && (
                             <p className="text-xs text-gray-400 mt-1">This is the email address you use to sign in. It&apos;s also where we send your booking confirmations.</p>
@@ -466,9 +470,6 @@ export default function AccountPage() {
                       <button onClick={() => startEdit('email')} className="text-sm text-orange-500 font-medium hover:underline shrink-0">Edit</button>
                     )}
                   </div>
-                  {editingField !== 'email' && profile.email && (
-                    <button className="text-xs text-orange-500 hover:underline mt-2">Change email with phone verification</button>
-                  )}
                 </div>
 
                 {/* Phone */}
