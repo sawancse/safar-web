@@ -3,6 +3,7 @@ import { notFound } from 'next/navigation';
 import type { Metadata } from 'next';
 import { PANDIT_CITIES, findCity } from '../../cities';
 import { PUJAS } from '../../catalog';
+import { loadFixedPrices, priced } from '@/lib/fixed-prices';
 
 const INR = (p: number) => `₹${(p / 100).toLocaleString('en-IN')}`;
 
@@ -33,7 +34,8 @@ export default async function PanditCityPage({ params }: { params: Promise<{ cit
   const city = findCity((await params).city);
   if (!city) notFound();
 
-  const popular = POPULAR_KEYS.map(k => PUJAS.find(p => p.key === k)).filter(Boolean) as typeof PUJAS;
+  const pujas = priced(await loadFixedPrices(), 'PUJA', PUJAS, 'pricePaise');
+  const popular = POPULAR_KEYS.map(k => pujas.find(p => p.key === k)).filter(Boolean) as typeof PUJAS;
   const otherCities = PANDIT_CITIES.filter(c => c.slug !== city.slug);
 
   const faq = [

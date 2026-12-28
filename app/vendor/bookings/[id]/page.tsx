@@ -568,7 +568,7 @@ export default function VendorBookingDetailPage() {
               <div className="flex justify-between"><span className="text-gray-600">Refundable deposit (held by BhramanKaro)</span><span>{formatPaise(depositPaise)}</span></div>
             )}
             <div className="flex justify-between"><span className="text-gray-600">Balance</span><span>{formatPaise(booking.balanceAmountPaise || 0)}</span></div>
-            <div className="flex justify-between border-t border-gray-100 pt-2 mt-2"><span className="text-gray-600">Platform fee (15%)</span><span className="text-red-600">– {formatPaise(booking.platformFeePaise || 0)}</span></div>
+            <div className="flex justify-between border-t border-gray-100 pt-2 mt-2"><span className="text-gray-600">Platform fee{booking.totalAmountPaise > 0 ? ` (${Math.round((booking.platformFeePaise || 0) * 1000 / booking.totalAmountPaise) / 10}%)` : ''}</span><span className="text-red-600">– {formatPaise(booking.platformFeePaise || 0)}</span></div>
             <div className="flex justify-between text-sm font-bold"><span>Your earnings</span><span className="text-emerald-600">{formatPaise(booking.chefEarningsPaise || 0)}</span></div>
           </div>
           {booking.advanceCashAt && (

@@ -9,7 +9,9 @@ import PhoneInput from '@/components/PhoneInput';
 import { api } from '@/lib/api';
 import { isValidPhone } from '@/lib/phone';
 import { formatPaise } from '@/lib/utils';
-import { CAKES, WEIGHTS, FLAVOURS, TIER_SURCHARGE } from '../catalog';
+import { CAKES, WEIGHTS as STANDARD_WEIGHTS, FLAVOURS, TIER_SURCHARGE } from '../catalog';
+import { livePrice, priced } from '@/lib/fixed-prices';
+import { useFixedPrices } from '@/lib/useFixedPrices';
 
 const GST_RATE = 0.18;
 const COUPON_CODE = 'SAFARSWEET';
@@ -18,6 +20,9 @@ const COUPON_DISCOUNT_PAISE = 5000;  // ₹50
 type Step = 'design' | 'summary';
 
 function DesignerCakeOrderPageContent() {
+  const prices = useFixedPrices();
+  const WEIGHTS = priced(prices, 'CAKE_WEIGHT', STANDARD_WEIGHTS, 'basePaise');
+  const designExtra = (c: (typeof CAKES)[number]) => livePrice(prices, 'CAKE_DESIGN', c.key, TIER_SURCHARGE[c.tier]);
   const router = useRouter();
   const searchParams = useSearchParams();
   // Pre-select a cake from the landing gallery via ?cake=<key>.
@@ -87,7 +92,7 @@ function DesignerCakeOrderPageContent() {
   const priceBreakdown = useMemo(() => {
     if (!selectedWeight || !selectedCake) return null;
     const weightBase = selectedWeight.basePaise;
-    const tierAdd = TIER_SURCHARGE[selectedCake.tier];
+    const tierAdd = designExtra(selectedCake);
     const egglessAdd = eggless ? Math.round(weightBase * 0.10) : 0;
     const serviceCharges = weightBase + tierAdd + egglessAdd;
     const discount = couponApplied ? COUPON_DISCOUNT_PAISE : 0;
@@ -95,7 +100,7 @@ function DesignerCakeOrderPageContent() {
     const gst = Math.round(taxable * GST_RATE);
     const total = taxable + gst;
     return { weightBase, tierAdd, egglessAdd, serviceCharges, discount, gst, total };
-  }, [selectedWeight, selectedCake, eggless, couponApplied]);
+  }, [selectedWeight, selectedCake, eggless, couponApplied, prices]);
 
   const canProceedToSummary = selectedWeight && selectedCake && flavour;
   const canPay = !!priceBreakdown && !!deliveryDate && !!address.trim() && !!city.trim()
@@ -261,7 +266,7 @@ function DesignerCakeOrderPageContent() {
                             <span className={`text-[9px] font-bold px-1.5 py-0.5 rounded ${c.tier === 'LUXURY' ? 'bg-purple-100 text-purple-700' : c.tier === 'PREMIUM' ? 'bg-amber-100 text-amber-700' : 'bg-gray-100 text-gray-600'}`}>
                               {c.tier}
                             </span>
-                            {TIER_SURCHARGE[c.tier] > 0 && <span className="text-[9px] text-gray-400">+{formatPaise(TIER_SURCHARGE[c.tier])}</span>}
+                            {designExtra(c) > 0 && <span className="text-[9px] text-gray-400">+{formatPaise(designExtra(c))}</span>}
                           </div>
                         </div>
                       </button>

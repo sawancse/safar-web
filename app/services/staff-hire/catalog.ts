@@ -2,6 +2,8 @@
 // use the same flow — only role metadata (label, photo, rate) differs.
 // `?role=<key>` on the URL switches between them.
 
+import { livePrice, type FixedPrices } from '@/lib/fixed-prices';
+
 export type StaffRole = 'waiter' | 'bartender' | 'cleaner';
 
 export type RoleSpec = {
@@ -104,8 +106,18 @@ const DEFAULT_SHIFT_HOURS = 4;
 const GST_RATE = 0.18;
 const ADVANCE_PCT = 0.60;
 
-export function computePrice(role: StaffRole, count: number, hours: number, couponDiscountPaise = 0) {
-  const spec = ROLES[role];
+/** The role with the prices an admin set. */
+export function roleSpec(role: StaffRole, prices: FixedPrices): RoleSpec {
+  const spec = ROLES[role] ?? ROLES.waiter;
+  return {
+    ...spec,
+    baseShiftPaise: livePrice(prices, 'STAFF', role, spec.baseShiftPaise),
+    perHourPaise: livePrice(prices, 'STAFF_EXTRA_HOUR', role, spec.perHourPaise),
+  };
+}
+
+export function computePrice(role: StaffRole, count: number, hours: number, couponDiscountPaise = 0, prices: FixedPrices = {}) {
+  const spec = roleSpec(role, prices);
   if (!spec || count < 1) return null;
   const extraHours = Math.max(0, hours - DEFAULT_SHIFT_HOURS);
   const perPerson  = spec.baseShiftPaise + extraHours * spec.perHourPaise;

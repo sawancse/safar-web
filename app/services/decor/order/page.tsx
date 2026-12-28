@@ -9,7 +9,9 @@ import PhoneInput from '@/components/PhoneInput';
 import { api } from '@/lib/api';
 import { isValidPhone } from '@/lib/phone';
 import { formatPaise } from '@/lib/utils';
-import { DECORATIONS, OCCASIONS, ARRIVAL_SLOTS, formatSlot, decorationsForOccasion } from '../catalog';
+import { DECORATIONS as STANDARD_DECORATIONS, OCCASIONS, ARRIVAL_SLOTS, formatSlot, decorationsForOccasion } from '../catalog';
+import { priced } from '@/lib/fixed-prices';
+import { useFixedPrices } from '@/lib/useFixedPrices';
 
 const GST_RATE = 0.18;
 const ADVANCE_PCT = 0.60;                 // 60% advance, 40% balance on delivery
@@ -19,6 +21,8 @@ const COUPON_DISCOUNT_PAISE = 5000;       // ₹50
 type Step = 'design' | 'summary';
 
 function DecorOrderPageContent() {
+  const prices = useFixedPrices();
+  const DECORATIONS = priced(prices, 'DECOR', STANDARD_DECORATIONS, 'pricePaise');
   const router = useRouter();
   const searchParams = useSearchParams();
   const preselectedDecor = searchParams.get('decor') ?? '';
@@ -80,7 +84,7 @@ function DecorOrderPageContent() {
     }).catch(() => { /* anonymous browse — leave fields empty */ });
   }, []);
 
-  const availableDecor = useMemo(() => decorationsForOccasion(occasion), [occasion]);
+  const availableDecor = useMemo(() => priced(prices, 'DECOR', decorationsForOccasion(occasion), 'pricePaise'), [occasion, prices]);
   const selectedDecor = DECORATIONS.find(d => d.key === decorKey) || null;
 
   const priceBreakdown = useMemo(() => {

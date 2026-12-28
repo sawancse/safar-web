@@ -9,7 +9,8 @@ import PhoneInput from '@/components/PhoneInput';
 import { api } from '@/lib/api';
 import { isValidPhone } from '@/lib/phone';
 import { formatPaise } from '@/lib/utils';
-import { ROLES, OCCASIONS, ARRIVAL_SLOTS, formatSlot, computePrice, StaffRole } from '../catalog';
+import { ROLES, roleSpec, OCCASIONS, ARRIVAL_SLOTS, formatSlot, computePrice, StaffRole } from '../catalog';
+import { useFixedPrices } from '@/lib/useFixedPrices';
 
 const COUPON_CODE = 'STAFFSAVE';
 const COUPON_DISCOUNT_PAISE = 5000;
@@ -17,10 +18,11 @@ const COUPON_DISCOUNT_PAISE = 5000;
 type Step = 'design' | 'summary';
 
 function StaffHireOrderPageContent() {
+  const prices = useFixedPrices();
   const router = useRouter();
   const searchParams = useSearchParams();
   const roleKey = (searchParams.get('role') as StaffRole | null) ?? 'waiter';
-  const spec = ROLES[roleKey] ?? ROLES.waiter;
+  const spec = roleSpec(roleKey, prices);
 
   const [step, setStep] = useState<Step>('design');
   const [occasion, setOccasion] = useState<string>('WEDDING');
@@ -69,8 +71,8 @@ function StaffHireOrderPageContent() {
   const [error, setError] = useState('');
 
   const priceBreakdown = useMemo(
-    () => computePrice(roleKey, count, hours, couponApplied ? COUPON_DISCOUNT_PAISE : 0),
-    [roleKey, count, hours, couponApplied],
+    () => computePrice(roleKey, count, hours, couponApplied ? COUPON_DISCOUNT_PAISE : 0, prices),
+    [roleKey, count, hours, couponApplied, prices],
   );
 
   const selectedOccasion = OCCASIONS.find(o => o.key === occasion);

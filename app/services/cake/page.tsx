@@ -4,7 +4,9 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { api } from '@/lib/api';
 import NearYouStrip from "@/components/search/NearYouStrip";
-import { CATEGORIES, cakesForCategory } from './catalog';
+import { CATEGORIES, WEIGHTS, cakesForCategory } from './catalog';
+import { lowest } from '@/lib/fixed-prices';
+import { useFixedPrices } from '@/lib/useFixedPrices';
 
 // Landing: coox.in/cake-style gallery grouped by occasion. CATEGORIES +
 // cake list come from ./catalog so the order page and landing stay in sync.
@@ -24,6 +26,7 @@ const FAQ = [
 ];
 
 export default function DesignerCakeLandingPage() {
+  const prices = useFixedPrices();
   const [activeCategory, setActiveCategory] = useState<string>('anniversary');
   const active = CATEGORIES.find(c => c.key === activeCategory)!;
   const activeCakes = cakesForCategory(activeCategory);
@@ -62,7 +65,7 @@ export default function DesignerCakeLandingPage() {
                 Designer Cakes
               </h1>
               <p className="mt-4 text-base sm:text-lg text-gray-700">
-                From anniversaries to birthdays, kids' parties to weddings — we bake, decorate and deliver fresh. <span className="font-semibold text-rose-700">₹999 onwards.</span>
+                From anniversaries to birthdays, kids' parties to weddings — we bake, decorate and deliver fresh. <span className="font-semibold text-rose-700">{`₹${(lowest(prices, 'CAKE_WEIGHT', WEIGHTS, 'basePaise') / 100).toLocaleString('en-IN')}`} onwards.</span>
               </p>
               <div className="mt-6 flex flex-wrap gap-x-6 gap-y-2 text-sm text-gray-700">
                 <span>✓ Eggless on request</span>

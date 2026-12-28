@@ -3,6 +3,8 @@
 import { useState } from 'react';
 import Link from 'next/link';
 import { OCCASIONS, PUJAS, pujasForOccasion } from './catalog';
+import { lowest, priced } from '@/lib/fixed-prices';
+import { useFixedPrices } from '@/lib/useFixedPrices';
 import { MUHURATS_2026, formatMuhuratDate, upcomingDates } from './muhurat';
 import { PANDIT_CITIES } from './cities';
 import LocalVendors from '../_LocalVendors';
@@ -25,10 +27,11 @@ const FAQ = [
 ];
 
 export default function PanditLandingPage() {
+  const prices = useFixedPrices();
   const [active, setActive] = useState<string>('HOUSEWARMING');
   const [todayIso] = useState(() => new Date().toISOString().slice(0, 10));
   const activeOccasion = OCCASIONS.find(o => o.key === active)!;
-  const activePujas = pujasForOccasion(active);
+  const activePujas = priced(prices, 'PUJA', pujasForOccasion(active), 'pricePaise');
 
   return (
     <div className="min-h-screen bg-white">
@@ -61,7 +64,7 @@ export default function PanditLandingPage() {
               </h1>
               <p className="mt-4 text-base sm:text-lg text-gray-700">
                 Experienced pandits for griha pravesh, anniversary, wedding, annaprashan and festival pujas. Samagri included. Verified and multi-lingual.
-                <span className="font-semibold text-orange-700"> ₹1,500 onwards.</span>
+                <span className="font-semibold text-orange-700"> {INR(lowest(prices, 'PUJA', PUJAS, 'pricePaise'))} onwards.</span>
               </p>
               <div className="mt-6 flex flex-wrap gap-x-6 gap-y-2 text-sm text-gray-700">
                 <span>✓ Samagri kit included</span>

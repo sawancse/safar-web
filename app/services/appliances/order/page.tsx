@@ -9,7 +9,9 @@ import PhoneInput from '@/components/PhoneInput';
 import { api } from '@/lib/api';
 import { isValidPhone } from '@/lib/phone';
 import { formatPaise } from '@/lib/utils';
-import { APPLIANCES, CATEGORIES, appliancesForCategory, ApplianceCategory, DELIVERY_FEE_PAISE, GST_RATE } from '../catalog';
+import { APPLIANCES as STANDARD_APPLIANCES, CATEGORIES, appliancesForCategory, ApplianceCategory, DELIVERY_FEE_PAISE, GST_RATE } from '../catalog';
+import { livePrice, priced } from '@/lib/fixed-prices';
+import { useFixedPrices } from '@/lib/useFixedPrices';
 
 const ADVANCE_PCT = 0.50;
 const COUPON_CODE = 'APPLIANCE10';
@@ -18,6 +20,8 @@ const COUPON_DISCOUNT_PAISE = 10000;   // ₹100
 type Step = 'cart' | 'summary';
 
 function ApplianceOrderPageContent() {
+  const prices = useFixedPrices();
+  const APPLIANCES = priced(prices, 'APPLIANCE', STANDARD_APPLIANCES, 'dailyRatePaise');
   const router = useRouter();
   const searchParams = useSearchParams();
   const preselectedAdd = searchParams.get('add') ?? '';
@@ -65,7 +69,7 @@ function ApplianceOrderPageContent() {
   const [processing, setProcessing] = useState(false);
   const [error, setError] = useState('');
 
-  const visible = activeCategory === 'ALL' ? APPLIANCES : appliancesForCategory(activeCategory);
+  const visible = activeCategory === 'ALL' ? APPLIANCES : priced(prices, 'APPLIANCE', appliancesForCategory(activeCategory), 'dailyRatePaise');
   const cartEntries = APPLIANCES.filter(a => (cart[a.key] || 0) > 0);
   const totalItems = Object.values(cart).reduce((sum, n) => sum + n, 0);
 
@@ -81,7 +85,7 @@ function ApplianceOrderPageContent() {
   const priceBreakdown = useMemo(() => {
     if (cartEntries.length === 0) return null;
     const subtotal = cartEntries.reduce((sum, a) => sum + a.dailyRatePaise * (cart[a.key] || 0) * rentalDays, 0);
-    const delivery = DELIVERY_FEE_PAISE;
+    const delivery = livePrice(prices, 'FEE', 'appliance_delivery', DELIVERY_FEE_PAISE);
     const discount = couponApplied ? COUPON_DISCOUNT_PAISE : 0;
     const preTax = Math.max(0, subtotal + delivery - discount);
     const gst = Math.round(preTax * GST_RATE);
@@ -89,7 +93,7 @@ function ApplianceOrderPageContent() {
     const advance = Math.round(total * ADVANCE_PCT);
     const balance = total - advance;
     return { subtotal, delivery, discount, gst, total, advance, balance };
-  }, [cart, cartEntries, rentalDays, couponApplied]);
+  }, [cart, cartEntries, rentalDays, couponApplied, prices]);
 
   function bump(key: string, delta: number) {
     setCart(prev => {

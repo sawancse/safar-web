@@ -3,7 +3,8 @@
 import { Suspense } from 'react';
 import Link from 'next/link';
 import { useSearchParams, useRouter } from 'next/navigation';
-import { ROLES, StaffRole } from './catalog';
+import { ROLES, roleSpec, StaffRole } from './catalog';
+import { useFixedPrices } from '@/lib/useFixedPrices';
 import LocalVendors from '../_LocalVendors';
 import NearYouStrip from "@/components/search/NearYouStrip";
 
@@ -24,10 +25,11 @@ const FAQ = [
 ];
 
 function StaffHireLandingPageContent() {
+  const prices = useFixedPrices();
   const search = useSearchParams();
   const router = useRouter();
   const roleKey = (search.get('role') as StaffRole | null) ?? 'waiter';
-  const spec = ROLES[roleKey] ?? ROLES.waiter;
+  const spec = roleSpec(roleKey, prices);
 
   const bookHref = `/services/staff-hire/order?role=${spec.key}`;
 

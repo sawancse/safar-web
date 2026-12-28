@@ -9,7 +9,9 @@ import PhoneInput from '@/components/PhoneInput';
 import { api } from '@/lib/api';
 import { isValidPhone } from '@/lib/phone';
 import { formatPaise } from '@/lib/utils';
-import { PUJAS, OCCASIONS, ARRIVAL_SLOTS, LANGUAGES, formatSlot, pujasForOccasion, panditCountFor, samagriTierFor } from '../catalog';
+import { PUJAS as STANDARD_PUJAS, OCCASIONS, ARRIVAL_SLOTS, LANGUAGES, formatSlot, pujasForOccasion, panditCountFor, samagriTierFor } from '../catalog';
+import { priced } from '@/lib/fixed-prices';
+import { useFixedPrices } from '@/lib/useFixedPrices';
 
 const GST_RATE = 0.18;
 const ADVANCE_PCT = 0.60;
@@ -19,6 +21,8 @@ const COUPON_DISCOUNT_PAISE = 5000;
 type Step = 'design' | 'summary';
 
 function PanditOrderPageContent() {
+  const prices = useFixedPrices();
+  const PUJAS = priced(prices, 'PUJA', STANDARD_PUJAS, 'pricePaise');
   const router = useRouter();
   const searchParams = useSearchParams();
   const preselectedPuja = searchParams.get('puja') ?? '';
@@ -121,7 +125,7 @@ function PanditOrderPageContent() {
 
   const tomorrowIso = new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString().split('T')[0];
 
-  const availablePujas = useMemo(() => pujasForOccasion(occasion), [occasion]);
+  const availablePujas = useMemo(() => priced(prices, 'PUJA', pujasForOccasion(occasion), 'pricePaise'), [occasion, prices]);
   const selectedPuja = PUJAS.find(p => p.key === pujaKey) || null;
 
   const priceBreakdown = useMemo(() => {

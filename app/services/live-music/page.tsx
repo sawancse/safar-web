@@ -5,6 +5,8 @@ import Link from 'next/link';
 import { api } from '@/lib/api';
 import { youTubeVideos } from '@/lib/youtube';
 import { GENRES } from './catalog';
+import { lowest } from '@/lib/fixed-prices';
+import { useFixedPrices } from '@/lib/useFixedPrices';
 import NearYouStrip from "@/components/search/NearYouStrip";
 
 const INR = (p: number) => `₹${(p / 100).toLocaleString('en-IN')}`;
@@ -28,6 +30,7 @@ const sameAsName = (text: string | undefined, name: string) => {
 };
 
 export default function LiveMusicLandingPage() {
+  const prices = useFixedPrices();
   // Verified singers / bands on the platform: real numbers and real performance videos only.
   const [artists, setArtists] = useState<RealArtist[]>([]);
   useEffect(() => {
@@ -76,7 +79,7 @@ export default function LiveMusicLandingPage() {
               </h1>
               <p className="mt-4 text-base sm:text-lg text-gray-700">
                 Live music for shaadi ka ghar, sangeet, reception, anniversary or cocktail night. Our platform matches a vetted singer based on genre and date.
-                <span className="font-semibold text-amber-700"> ₹8,000 onwards.</span>
+                <span className="font-semibold text-amber-700"> {`₹${(lowest(prices, 'GENRE', GENRES, 'basePaise') / 100).toLocaleString('en-IN')}`} onwards.</span>
               </p>
               <div className="mt-6 flex flex-wrap gap-x-6 gap-y-2 text-sm text-gray-700">
                 <span>✓ Sound equipment optional</span>

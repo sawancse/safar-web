@@ -130,6 +130,9 @@ export default function ChefDashboardPage() {
   const [startJobErr, setStartJobErr] = useState('');
   const [startJobBusy, setStartJobBusy] = useState(false);
   const [quoteAmount, setQuoteAmount] = useState('');
+  // A quote keeps the fee rate the booking was made with
+  const quoteEvt = quoteModal ? events.find((e: any) => e.id === quoteModal) : null;
+  const quoteFeeRate = quoteEvt?.totalAmountPaise > 0 && quoteEvt?.platformFeePaise != null ? quoteEvt.platformFeePaise / quoteEvt.totalAmountPaise : 0.15;
   const [editMode, setEditMode] = useState(false);
   const [savingProfile, setSavingProfile] = useState(false);
   const [uploadingPhoto, setUploadingPhoto] = useState(false);
@@ -1396,12 +1399,12 @@ export default function ChefDashboardPage() {
             </div>
             <div className="bg-gray-50 rounded-lg p-3 mb-4 text-sm space-y-1">
               <div className="flex justify-between">
-                <span className="text-gray-500">Platform fee (15%)</span>
-                <span className="text-red-500">-{formatPaise(Math.round(Number(quoteAmount || 0) * 100 * 0.15))}</span>
+                <span className="text-gray-500">Platform fee ({Math.round(quoteFeeRate * 1000) / 10}%)</span>
+                <span className="text-red-500">-{formatPaise(Math.round(Number(quoteAmount || 0) * 100 * quoteFeeRate))}</span>
               </div>
               <div className="flex justify-between font-bold">
                 <span className="text-gray-700">You will earn</span>
-                <span className="text-green-600">{formatPaise(Math.round(Number(quoteAmount || 0) * 100 * 0.85))}</span>
+                <span className="text-green-600">{formatPaise(Math.round(Number(quoteAmount || 0) * 100 * (1 - quoteFeeRate)))}</span>
               </div>
             </div>
             <div className="flex gap-3">

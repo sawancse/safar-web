@@ -2985,6 +2985,9 @@ export const api = {
   getAggregateRatings: () =>
     apiFetch<Record<string, { avg: number; count: number }>>('/api/v1/chef-events/aggregate-ratings'),
 
+  /** Prices of the fixed-price pages as set by an admin: kind → item key → paise. */
+  getFixedPrices: () => apiFetch<Record<string, Record<string, number>>>('/api/v1/services/fixed-prices'),
+
   getEventPricing: (chefId?: string) =>
     apiFetch<any[]>(`/api/v1/chef-events/pricing${chefId ? '?chefId=' + chefId : ''}`),
 

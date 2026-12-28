@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import type { Metadata } from 'next';
 import { PUJAS, OCCASIONS, pujasForOccasion, type PujaService } from '../catalog';
+import { loadFixedPrices, priced } from '@/lib/fixed-prices';
 
 const INR = (p: number) => `₹${(p / 100).toLocaleString('en-IN')}`;
 
@@ -9,12 +10,16 @@ export function generateStaticParams() {
   return PUJAS.map(p => ({ puja: p.key }));
 }
 
-function findPuja(key: string): PujaService | undefined {
-  return PUJAS.find(p => p.key === key);
+async function findPuja(key: string): Promise<PujaService | undefined> {
+  return (await withPrices(PUJAS)).find(p => p.key === key);
+}
+
+async function withPrices(pujas: PujaService[]) {
+  return priced(await loadFixedPrices(), 'PUJA', pujas, 'pricePaise');
 }
 
 export async function generateMetadata({ params }: { params: Promise<{ puja: string }> }): Promise<Metadata> {
-  const puja = findPuja((await params).puja);
+  const puja = await findPuja((await params).puja);
   if (!puja) return { title: 'Puja not found' };
   const title = `${puja.label} — Book a Verified Pandit | BhramanKaro`;
   const description = `Book ${puja.label} online from ${INR(puja.pricePaise)}. Samagri kit included, Vedic-certified pandit, 11 languages. ${puja.inclusions.slice(0, 3).join(', ')}.`;
@@ -38,11 +43,11 @@ function faqFor(puja: PujaService) {
 }
 
 export default async function PujaDetailPage({ params }: { params: Promise<{ puja: string }> }) {
-  const puja = findPuja((await params).puja);
+  const puja = await findPuja((await params).puja);
   if (!puja) notFound();
 
   const occasion = OCCASIONS.find(o => o.key === puja.tags[0]);
-  const related = pujasForOccasion(puja.tags[0]).filter(p => p.key !== puja.key).slice(0, 3);
+  const related = (await withPrices(pujasForOccasion(puja.tags[0]))).filter(p => p.key !== puja.key).slice(0, 3);
   const faq = faqFor(puja);
   const bookHref = `/services/pandit/order?puja=${puja.key}`;
 

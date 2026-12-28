@@ -4,6 +4,8 @@
 // singer that matches (hence the "Check Availability" CTA on the summary).
 // The gallery on the landing is social proof, not a selector.
 
+import { livePrice, type FixedPrices } from '@/lib/fixed-prices';
+
 export type SingerGenre =
   | 'BOLLYWOOD' | 'CLASSICAL' | 'WESTERN' | 'SUFI' | 'GHAZAL'
   | 'ROCK'      | 'JAZZ'      | 'INDIAN_FOLK' | 'KIRTAN_BHAJAN' | 'TAMIL_TELUGU';
@@ -61,11 +63,11 @@ export function formatSlot(hhmm: string): string {
   return m === 0 ? `${hr12} ${period}` : `${hr12}:${String(m).padStart(2, '0')} ${period}`;
 }
 
-export function computePrice(genreKey: SingerGenre | '', preference: string | '', couponDiscountPaise = 0) {
+export function computePrice(genreKey: SingerGenre | '', preference: string | '', couponDiscountPaise = 0, prices: FixedPrices = {}) {
   const genre = GENRES.find(g => g.key === genreKey);
   if (!genre) return null;
-  const base = genre.basePaise;
-  const equipment = preference === 'WITH_SOUND' ? SOUND_EQUIPMENT_PAISE : 0;
+  const base = livePrice(prices, 'GENRE', genre.key, genre.basePaise);
+  const equipment = preference === 'WITH_SOUND' ? livePrice(prices, 'FEE', 'sound_equipment', SOUND_EQUIPMENT_PAISE) : 0;
   const service = base + equipment;
   const discount = couponDiscountPaise;
   const taxable = Math.max(0, service - discount);

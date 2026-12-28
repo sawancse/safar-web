@@ -3,6 +3,8 @@
 import { useState } from 'react';
 import Link from 'next/link';
 import { APPLIANCES, CATEGORIES, appliancesForCategory, ApplianceCategory } from './catalog';
+import { lowest, priced } from '@/lib/fixed-prices';
+import { useFixedPrices } from '@/lib/useFixedPrices';
 import LocalVendors from '../_LocalVendors';
 import NearYouStrip from "@/components/search/NearYouStrip";
 
@@ -16,15 +18,16 @@ const TESTIMONIALS = [
 
 const FAQ = [
   { q: 'How long can I rent?',            a: 'Minimum 1 day. Daily rate applies for every additional day. For 7+ day rentals, we offer a 15% discount — mention it in the notes when booking.' },
-  { q: 'Is delivery free?',               a: 'A flat ₹300 delivery + pickup fee is added at checkout for most cities. Cities more than 25 km from our hub may have a small extra charge — we\'ll confirm before payment.' },
+  { q: 'Is delivery free?',               a: 'A flat delivery + pickup fee is added at checkout for most cities. Cities more than 25 km from our hub may have a small extra charge — we\'ll confirm before payment.' },
   { q: 'Do you deliver LPG cylinders?',   a: 'LPG cylinders are not included. We deliver stoves with regulators + hoses. Gas refills can be arranged separately at ₹1,100/cylinder — call 7367034295.' },
   { q: 'What if something gets damaged?', a: 'Normal wear is fine. Accidental damage is charged at actual repair cost (transparent, shared upfront). A security deposit may be asked for premium items (tandoor, commercial stoves).' },
   { q: 'Can I extend the rental?',        a: 'Absolutely — WhatsApp us on 7367034295 at least 4 hours before pickup and we\'ll extend. Additional days are billed at the daily rate.' },
 ];
 
 export default function ApplianceLandingPage() {
+  const prices = useFixedPrices();
   const [active, setActive] = useState<ApplianceCategory | 'ALL'>('ALL');
-  const visible = active === 'ALL' ? APPLIANCES : appliancesForCategory(active);
+  const visible = priced(prices, 'APPLIANCE', active === 'ALL' ? APPLIANCES : appliancesForCategory(active), 'dailyRatePaise');
 
   return (
     <div className="min-h-screen bg-white">
@@ -51,7 +54,7 @@ export default function ApplianceLandingPage() {
               </h1>
               <p className="mt-4 text-base sm:text-lg text-gray-700">
                 Chafing dishes, commercial stoves, induction cookers, tandoors, grinders and beverage urns — rent by the day, delivered + picked up.
-                <span className="font-semibold text-slate-800"> ₹150 per day onwards.</span>
+                <span className="font-semibold text-slate-800"> {INR(lowest(prices, 'APPLIANCE', APPLIANCES, 'dailyRatePaise'))} per day onwards.</span>
               </p>
               <div className="mt-6 flex flex-wrap gap-x-6 gap-y-2 text-sm text-gray-700">
                 <span>✓ Delivery + pickup included</span>

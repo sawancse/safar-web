@@ -3,6 +3,8 @@
 import { useState } from 'react';
 import Link from 'next/link';
 import { OCCASIONS, DECORATIONS, decorationsForOccasion } from './catalog';
+import { lowest, priced } from '@/lib/fixed-prices';
+import { useFixedPrices } from '@/lib/useFixedPrices';
 import LocalVendors from '../_LocalVendors';
 import NearYouStrip from "@/components/search/NearYouStrip";
 
@@ -23,9 +25,10 @@ const FAQ = [
 ];
 
 export default function DecorLandingPage() {
+  const prices = useFixedPrices();
   const [active, setActive] = useState<string>('ANNIVERSARY');
   const activeOccasion = OCCASIONS.find(o => o.key === active)!;
-  const activeDecor = decorationsForOccasion(active);
+  const activeDecor = priced(prices, 'DECOR', decorationsForOccasion(active), 'pricePaise');
 
   return (
     <div className="min-h-screen bg-white">
@@ -53,7 +56,7 @@ export default function DecorLandingPage() {
               </h1>
               <p className="mt-4 text-base sm:text-lg text-gray-700">
                 Anniversary rooms, birthday stages, baby shower backdrops, wedding mandaps — set up in hours, cleaned up after.
-                <span className="font-semibold text-rose-700"> ₹2,500 onwards.</span>
+                <span className="font-semibold text-rose-700"> {INR(lowest(prices, 'DECOR', DECORATIONS, 'pricePaise'))} onwards.</span>
               </p>
               <div className="mt-6 flex flex-wrap gap-x-6 gap-y-2 text-sm text-gray-700">
                 <span>✓ Setup in 2-6 hrs</span>

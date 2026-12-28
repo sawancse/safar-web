@@ -10,10 +10,12 @@ import { api } from '@/lib/api';
 import { isValidPhone } from '@/lib/phone';
 import { formatPaise } from '@/lib/utils';
 import {
-  OCCASIONS, GENRES, PREFERENCES, ARRIVAL_SLOTS,
+  OCCASIONS, GENRES as STANDARD_GENRES, PREFERENCES, ARRIVAL_SLOTS,
   SOUND_EQUIPMENT_PAISE, OVERTIME_PER_MINUTE_PAISE, DEFAULT_PERFORMANCE_HOURS,
   formatSlot, computePrice, SingerGenre,
 } from '../catalog';
+import { livePrice, priced } from '@/lib/fixed-prices';
+import { useFixedPrices } from '@/lib/useFixedPrices';
 
 const COUPON_CODE = 'MUSICLOVE';
 const COUPON_DISCOUNT_PAISE = 5000;   // ₹50
@@ -21,6 +23,8 @@ const COUPON_DISCOUNT_PAISE = 5000;   // ₹50
 type Step = 'design' | 'summary';
 
 function BookSingerOrderPageContent() {
+  const prices = useFixedPrices();
+  const GENRES = priced(prices, 'GENRE', STANDARD_GENRES, 'basePaise');
   const router = useRouter();
   const searchParams = useSearchParams();
   const preselectedGenre = (searchParams.get('genre') as SingerGenre | null) ?? '';
@@ -71,8 +75,8 @@ function BookSingerOrderPageContent() {
   const [error, setError] = useState('');
 
   const priceBreakdown = useMemo(() => computePrice(
-    genre, preference, couponApplied ? COUPON_DISCOUNT_PAISE : 0,
-  ), [genre, preference, couponApplied]);
+    genre, preference, couponApplied ? COUPON_DISCOUNT_PAISE : 0, prices
+  ), [genre, preference, couponApplied, prices]);
 
   const selectedGenre = GENRES.find(g => g.key === genre);
   const selectedOccasion = OCCASIONS.find(o => o.key === occasion);
@@ -220,7 +224,7 @@ function BookSingerOrderPageContent() {
                       <div className="flex-1">
                         <div className="flex items-center justify-between">
                           <span className="text-sm font-semibold text-gray-900">{p.label}</span>
-                          {p.key === 'WITH_SOUND' && <span className="text-[11px] text-gray-500">+{formatPaise(SOUND_EQUIPMENT_PAISE)}</span>}
+                          {p.key === 'WITH_SOUND' && <span className="text-[11px] text-gray-500">+{formatPaise(livePrice(prices, 'FEE', 'sound_equipment', SOUND_EQUIPMENT_PAISE))}</span>}
                         </div>
                         <p className="text-[11px] text-gray-500">{p.desc}</p>
                       </div>
