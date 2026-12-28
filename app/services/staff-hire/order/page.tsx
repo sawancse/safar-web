@@ -11,6 +11,7 @@ import { isValidPhone } from '@/lib/phone';
 import { formatPaise } from '@/lib/utils';
 import { ROLES, roleSpec, OCCASIONS, ARRIVAL_SLOTS, formatSlot, computePrice, StaffRole } from '../catalog';
 import { useFixedPrices } from '@/lib/useFixedPrices';
+import DatePriceRow from '@/components/DatePriceRow';
 
 const COUPON_CODE = 'STAFFSAVE';
 const COUPON_DISCOUNT_PAISE = 5000;
@@ -71,8 +72,8 @@ function StaffHireOrderPageContent() {
   const [error, setError] = useState('');
 
   const priceBreakdown = useMemo(
-    () => computePrice(roleKey, count, hours, couponApplied ? COUPON_DISCOUNT_PAISE : 0, prices),
-    [roleKey, count, hours, couponApplied, prices],
+    () => computePrice(roleKey, count, hours, couponApplied ? COUPON_DISCOUNT_PAISE : 0, prices, eventDate),
+    [roleKey, count, hours, couponApplied, prices, eventDate],
   );
 
   const selectedOccasion = OCCASIONS.find(o => o.key === occasion);
@@ -306,8 +307,9 @@ function StaffHireOrderPageContent() {
                 <div className="mt-4 pt-4 border-t text-sm">
                   <div className="flex justify-between text-gray-500">
                     <span>{count} × {spec.label.toLowerCase()}{count > 1 ? 's' : ''} ({hours}h)</span>
-                    <span>{formatPaise(priceBreakdown.service)}</span>
+                    <span>{formatPaise(priceBreakdown.service - priceBreakdown.dateCharge)}</span>
                   </div>
+                  <DatePriceRow price={priceBreakdown} />
                   <div className="flex justify-between pt-1 mt-1 border-t font-bold text-gray-900">
                     <span>Total (incl. GST)</span>
                     <span>{formatPaise(priceBreakdown.total)}</span>
@@ -388,8 +390,9 @@ function StaffHireOrderPageContent() {
               <div className="space-y-2 text-sm">
                 <div className="flex justify-between">
                   <span className="text-gray-600">{count} × {formatPaise(priceBreakdown.perPerson)}</span>
-                  <span className="font-medium">{formatPaise(priceBreakdown.service)}</span>
+                  <span className="font-medium">{formatPaise(priceBreakdown.service - priceBreakdown.dateCharge)}</span>
                 </div>
+                <DatePriceRow price={priceBreakdown} />
                 {priceBreakdown.extraHours > 0 && (
                   <p className="text-[11px] text-gray-400">
                     Includes {priceBreakdown.extraHours} extra hr{priceBreakdown.extraHours > 1 ? 's' : ''} at {formatPaise(spec.perHourPaise)}/person/hr

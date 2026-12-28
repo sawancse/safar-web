@@ -2,7 +2,7 @@
 // use the same flow — only role metadata (label, photo, rate) differs.
 // `?role=<key>` on the URL switches between them.
 
-import { livePrice, type FixedPrices } from '@/lib/fixed-prices';
+import { datePrice, livePrice, type FixedPrices } from '@/lib/fixed-prices';
 
 export type StaffRole = 'waiter' | 'bartender' | 'cleaner';
 
@@ -116,17 +116,18 @@ export function roleSpec(role: StaffRole, prices: FixedPrices): RoleSpec {
   };
 }
 
-export function computePrice(role: StaffRole, count: number, hours: number, couponDiscountPaise = 0, prices: FixedPrices = {}) {
+export function computePrice(role: StaffRole, count: number, hours: number, couponDiscountPaise = 0, prices: FixedPrices = {}, isoDate = '') {
   const spec = roleSpec(role, prices);
   if (!spec || count < 1) return null;
   const extraHours = Math.max(0, hours - DEFAULT_SHIFT_HOURS);
   const perPerson  = spec.baseShiftPaise + extraHours * spec.perHourPaise;
-  const service    = perPerson * count;
+  const date       = datePrice(prices, 'STAFF_HIRE', isoDate, perPerson * count);
+  const service    = perPerson * count + date.dateCharge;
   const discount   = couponDiscountPaise;
   const taxable    = Math.max(0, service - discount);
   const gst        = Math.round(taxable * GST_RATE);
   const total      = taxable + gst;
   const advance    = Math.round(total * ADVANCE_PCT);
   const balance    = total - advance;
-  return { perPerson, service, discount, gst, total, advance, balance, extraHours, count, hours };
+  return { ...date, perPerson, service, discount, gst, total, advance, balance, extraHours, count, hours };
 }

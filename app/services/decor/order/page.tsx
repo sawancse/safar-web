@@ -10,7 +10,8 @@ import { api } from '@/lib/api';
 import { isValidPhone } from '@/lib/phone';
 import { formatPaise } from '@/lib/utils';
 import { DECORATIONS as STANDARD_DECORATIONS, OCCASIONS, ARRIVAL_SLOTS, formatSlot, decorationsForOccasion } from '../catalog';
-import { priced } from '@/lib/fixed-prices';
+import { datePrice, priced } from '@/lib/fixed-prices';
+import DatePriceRow from '@/components/DatePriceRow';
 import { useFixedPrices } from '@/lib/useFixedPrices';
 
 const GST_RATE = 0.18;
@@ -89,15 +90,16 @@ function DecorOrderPageContent() {
 
   const priceBreakdown = useMemo(() => {
     if (!selectedDecor) return null;
-    const service = selectedDecor.pricePaise;
+    const date = datePrice(prices, 'EVENT_DECOR', eventDate, selectedDecor.pricePaise);
+    const service = selectedDecor.pricePaise + date.dateCharge;
     const discount = couponApplied ? COUPON_DISCOUNT_PAISE : 0;
     const taxable = Math.max(0, service - discount);
     const gst = Math.round(taxable * GST_RATE);
     const total = taxable + gst;
     const advance = Math.round(total * ADVANCE_PCT);
     const balance = total - advance;
-    return { service, discount, gst, total, advance, balance };
-  }, [selectedDecor, couponApplied]);
+    return { ...date, service, discount, gst, total, advance, balance };
+  }, [selectedDecor, couponApplied, eventDate, prices]);
 
   const canProceedToSummary = !!occasion && !!eventDate && !!arrivalSlot && !!selectedDecor;
   const canPay = !!priceBreakdown && !!address.trim() && !!city.trim() && !!pincode.trim()
@@ -324,8 +326,9 @@ function DecorOrderPageContent() {
                 <div className="mt-4 pt-4 border-t text-sm">
                   <div className="flex justify-between text-gray-500">
                     <span>Service charge</span>
-                    <span>{formatPaise(priceBreakdown.service)}</span>
+                    <span>{formatPaise(priceBreakdown.service - priceBreakdown.dateCharge)}</span>
                   </div>
+                  <DatePriceRow price={priceBreakdown} />
                   <div className="flex justify-between pt-1 mt-1 border-t font-bold text-gray-900">
                     <span>Estimated (incl. GST)</span>
                     <span>{formatPaise(priceBreakdown.total)}</span>
@@ -426,8 +429,9 @@ function DecorOrderPageContent() {
               <div className="space-y-2 text-sm">
                 <div className="flex justify-between">
                   <span className="text-gray-600">Service Charges</span>
-                  <span className="font-medium">{formatPaise(priceBreakdown.service)}</span>
+                  <span className="font-medium">{formatPaise(priceBreakdown.service - priceBreakdown.dateCharge)}</span>
                 </div>
+                <DatePriceRow price={priceBreakdown} />
                 {priceBreakdown.discount > 0 && (
                   <div className="flex justify-between text-green-700">
                     <span>Coupon Discount <button onClick={() => { setCouponApplied(false); setCouponInput(''); }} className="text-[10px] text-gray-400 ml-1 underline">Remove</button></span>

@@ -29,3 +29,19 @@ export async function loadFixedPrices(): Promise<FixedPrices> {
     return {};
   }
 }
+
+/**
+ * Extra for the customer's date on a service's price: weekend or muhurat day, only the higher one.
+ * Same rule and rounding as ServicePriceList on the server.
+ */
+export function datePrice(prices: FixedPrices, type: string, isoDate: string, paise: number): { dateCharge: number; dateReason: string; dateRate: number } {
+  const day = isoDate ? new Date(`${isoDate}T00:00:00Z`).getUTCDay() : -1;
+  const weekend = day === 0 || day === 6 ? livePrice(prices, 'WEEKEND_PCT', type, 0) : 0;
+  const muhurat = isoDate && livePrice(prices, 'MUHURAT_DATE', isoDate, 0) > 0 ? livePrice(prices, 'MUHURAT_PCT', type, 0) : 0;
+  const dateRate = Math.max(weekend, muhurat);
+  return {
+    dateCharge: Math.round(paise * dateRate / 1_000_000) * 100,
+    dateReason: dateRate === 0 ? '' : muhurat >= weekend ? 'Muhurat day' : 'Weekend',
+    dateRate,
+  };
+}

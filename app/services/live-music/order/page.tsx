@@ -15,6 +15,7 @@ import {
   formatSlot, computePrice, SingerGenre,
 } from '../catalog';
 import { livePrice, priced } from '@/lib/fixed-prices';
+import DatePriceRow from '@/components/DatePriceRow';
 import { useFixedPrices } from '@/lib/useFixedPrices';
 
 const COUPON_CODE = 'MUSICLOVE';
@@ -75,8 +76,8 @@ function BookSingerOrderPageContent() {
   const [error, setError] = useState('');
 
   const priceBreakdown = useMemo(() => computePrice(
-    genre, preference, couponApplied ? COUPON_DISCOUNT_PAISE : 0, prices
-  ), [genre, preference, couponApplied, prices]);
+    genre, preference, couponApplied ? COUPON_DISCOUNT_PAISE : 0, prices, eventDate
+  ), [genre, preference, couponApplied, prices, eventDate]);
 
   const selectedGenre = GENRES.find(g => g.key === genre);
   const selectedOccasion = OCCASIONS.find(o => o.key === occasion);
@@ -278,6 +279,7 @@ function BookSingerOrderPageContent() {
                       <span>{formatPaise(priceBreakdown.equipment)}</span>
                     </div>
                   )}
+                  <DatePriceRow price={priceBreakdown} />
                   <div className="flex justify-between pt-1 mt-1 border-t font-bold text-gray-900">
                     <span>Total (incl. GST)</span>
                     <span>{formatPaise(priceBreakdown.total)}</span>
@@ -367,8 +369,9 @@ function BookSingerOrderPageContent() {
               <div className="space-y-2 text-sm">
                 <div className="flex justify-between">
                   <span className="text-gray-600">Service Charges</span>
-                  <span className="font-medium">{formatPaise(priceBreakdown.service)}</span>
+                  <span className="font-medium">{formatPaise(priceBreakdown.service - priceBreakdown.dateCharge)}</span>
                 </div>
+                <DatePriceRow price={priceBreakdown} />
                 {priceBreakdown.discount > 0 && (
                   <div className="flex justify-between text-green-700">
                     <span>Coupon Discount <button onClick={() => { setCouponApplied(false); setCouponInput(''); }} className="text-[10px] text-gray-400 ml-1 underline">Remove</button></span>

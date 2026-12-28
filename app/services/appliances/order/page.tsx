@@ -10,7 +10,8 @@ import { api } from '@/lib/api';
 import { isValidPhone } from '@/lib/phone';
 import { formatPaise } from '@/lib/utils';
 import { APPLIANCES as STANDARD_APPLIANCES, CATEGORIES, appliancesForCategory, ApplianceCategory, DELIVERY_FEE_PAISE, GST_RATE } from '../catalog';
-import { livePrice, priced } from '@/lib/fixed-prices';
+import { datePrice, livePrice, priced } from '@/lib/fixed-prices';
+import DatePriceRow from '@/components/DatePriceRow';
 import { useFixedPrices } from '@/lib/useFixedPrices';
 
 const ADVANCE_PCT = 0.50;
@@ -85,15 +86,16 @@ function ApplianceOrderPageContent() {
   const priceBreakdown = useMemo(() => {
     if (cartEntries.length === 0) return null;
     const subtotal = cartEntries.reduce((sum, a) => sum + a.dailyRatePaise * (cart[a.key] || 0) * rentalDays, 0);
+    const date = datePrice(prices, 'APPLIANCE_RENTAL', deliveryDate, subtotal);
     const delivery = livePrice(prices, 'FEE', 'appliance_delivery', DELIVERY_FEE_PAISE);
     const discount = couponApplied ? COUPON_DISCOUNT_PAISE : 0;
-    const preTax = Math.max(0, subtotal + delivery - discount);
+    const preTax = Math.max(0, subtotal + date.dateCharge + delivery - discount);
     const gst = Math.round(preTax * GST_RATE);
     const total = preTax + gst;
     const advance = Math.round(total * ADVANCE_PCT);
     const balance = total - advance;
-    return { subtotal, delivery, discount, gst, total, advance, balance };
-  }, [cart, cartEntries, rentalDays, couponApplied, prices]);
+    return { ...date, subtotal, delivery, discount, gst, total, advance, balance };
+  }, [cart, cartEntries, rentalDays, couponApplied, prices, deliveryDate]);
 
   function bump(key: string, delta: number) {
     setCart(prev => {
@@ -307,6 +309,7 @@ function ApplianceOrderPageContent() {
               {priceBreakdown && (
                 <div className="mt-4 pt-4 border-t space-y-1.5 text-sm">
                   <div className="flex justify-between text-gray-500"><span>Subtotal</span><span>{formatPaise(priceBreakdown.subtotal)}</span></div>
+                <DatePriceRow price={priceBreakdown} />
                   <div className="flex justify-between text-gray-500"><span>Delivery + pickup</span><span>{formatPaise(priceBreakdown.delivery)}</span></div>
                   <div className="flex justify-between text-gray-500"><span>GST 18%</span><span>{formatPaise(priceBreakdown.gst)}</span></div>
                   <div className="flex justify-between pt-2 mt-1 border-t font-bold text-gray-900">
@@ -397,6 +400,7 @@ function ApplianceOrderPageContent() {
               <h3 className="font-semibold text-gray-900 mb-3">Payment Summary</h3>
               <div className="space-y-2 text-sm">
                 <div className="flex justify-between"><span className="text-gray-600">Subtotal ({totalItems} items × {rentalDays}d)</span><span className="font-medium">{formatPaise(priceBreakdown.subtotal)}</span></div>
+                <DatePriceRow price={priceBreakdown} />
                 <div className="flex justify-between"><span className="text-gray-600">Delivery + pickup</span><span className="font-medium">{formatPaise(priceBreakdown.delivery)}</span></div>
                 {priceBreakdown.discount > 0 && (
                   <div className="flex justify-between text-green-700">

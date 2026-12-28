@@ -4,7 +4,7 @@
 // singer that matches (hence the "Check Availability" CTA on the summary).
 // The gallery on the landing is social proof, not a selector.
 
-import { livePrice, type FixedPrices } from '@/lib/fixed-prices';
+import { datePrice, livePrice, type FixedPrices } from '@/lib/fixed-prices';
 
 export type SingerGenre =
   | 'BOLLYWOOD' | 'CLASSICAL' | 'WESTERN' | 'SUFI' | 'GHAZAL'
@@ -63,17 +63,18 @@ export function formatSlot(hhmm: string): string {
   return m === 0 ? `${hr12} ${period}` : `${hr12}:${String(m).padStart(2, '0')} ${period}`;
 }
 
-export function computePrice(genreKey: SingerGenre | '', preference: string | '', couponDiscountPaise = 0, prices: FixedPrices = {}) {
+export function computePrice(genreKey: SingerGenre | '', preference: string | '', couponDiscountPaise = 0, prices: FixedPrices = {}, isoDate = '') {
   const genre = GENRES.find(g => g.key === genreKey);
   if (!genre) return null;
   const base = livePrice(prices, 'GENRE', genre.key, genre.basePaise);
   const equipment = preference === 'WITH_SOUND' ? livePrice(prices, 'FEE', 'sound_equipment', SOUND_EQUIPMENT_PAISE) : 0;
-  const service = base + equipment;
+  const date = datePrice(prices, 'LIVE_MUSIC', isoDate, base + equipment);
+  const service = base + equipment + date.dateCharge;
   const discount = couponDiscountPaise;
   const taxable = Math.max(0, service - discount);
   const gst = Math.round(taxable * 0.18);
   const total = taxable + gst;
   const advance = Math.round(total * 0.60);
   const balance = total - advance;
-  return { base, equipment, service, discount, gst, total, advance, balance };
+  return { ...date, base, equipment, service, discount, gst, total, advance, balance };
 }
