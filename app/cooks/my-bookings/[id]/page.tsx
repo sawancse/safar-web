@@ -215,7 +215,7 @@ function ChefBookingDetailPageContent() {
   // Chat header label — prefer the real provider name, else a service-aware
   // noun (pandit / cook / baker / decorator …), else a generic fallback so a
   // pandit/decor/cake booking never reads "Chat with chef".
-  const chatProviderName: string = chef?.name || booking.vendorBusinessName || booking.chefName || '';
+  const chatProviderName: string = chef?.name || vendor?.vendorBusinessName || booking.vendorBusinessName || booking.chefName || '';
   const chatPartnerNoun = partnerNounFromBooking(booking);
   const chatLabel = chatProviderName
     ? `Chat with ${chatProviderName}`
@@ -303,6 +303,7 @@ function ChefBookingDetailPageContent() {
             booking={booking}
             bookingKind={bookingKind}
             chef={chef}
+            vendor={vendor}
             onBookingUpdated={(bk) => setBooking((prev: any) => ({ ...prev, ...bk }))}
           />
         )}
@@ -365,7 +366,7 @@ function ChefBookingDetailPageContent() {
               />
             )}
             {tab === 'provider'    && <ChefTab chef={chef} booking={booking} vendor={vendor} />}
-            {tab === 'team'        && <TeamTab booking={booking} bookingKind={bookingKind} token={token} />}
+            {tab === 'team'        && <TeamTab booking={booking} bookingKind={bookingKind} token={token} vendor={vendor} />}
             {tab === 'otp'         && <OtpTab booking={booking} chef={chef} userId={userId} />}
             {tab === 'pay'         && <PayTab
                                         booking={booking}
@@ -1290,8 +1291,8 @@ function RatingTab({ booking, bookingKind, token, onRefresh }: {
 
 type TrackingStage = 'confirmed' | 'enroute' | 'arrived' | 'started' | 'done';
 
-function TrackingPanel({ bookingId, booking, bookingKind, chef, onBookingUpdated }: {
-  bookingId: string; booking: any; bookingKind: 'chef' | 'event' | null; chef: any; onBookingUpdated: (bk: any) => void;
+function TrackingPanel({ bookingId, booking, bookingKind, chef, vendor, onBookingUpdated }: {
+  bookingId: string; booking: any; bookingKind: 'chef' | 'event' | null; chef: any; vendor: any; onBookingUpdated: (bk: any) => void;
 }) {
   const [tracking, setTracking] = useState<any>(booking);
   const [tick, setTick] = useState(0);
@@ -1371,13 +1372,13 @@ function TrackingPanel({ bookingId, booking, bookingKind, chef, onBookingUpdated
   ];
   const currentIdx = stages.findIndex(s => s.key === current);
 
-  const chefPhone = chef?.phone || booking.chefPhone;
+  const chefPhone = chef?.phone || booking.chefPhone || vendor?.vendorPhone;
   const directionsHref = hasLoc ? `https://www.google.com/maps/dir/?api=1&destination=${chefLat},${chefLng}` : null;
 
   // Service-aware label so pandit/decor/cake bookings don't say "Your chef".
   // Prefers the actual provider name when known; otherwise picks a noun that
   // matches the service type from menuDescription.
-  const providerLabel: string = chef?.name || (() => {
+  const providerLabel: string = chef?.name || vendor?.vendorBusinessName || (() => {
     if (booking?.menuDescription) {
       try {
         const md = JSON.parse(booking.menuDescription);
@@ -1404,6 +1405,8 @@ function TrackingPanel({ bookingId, booking, bookingKind, chef, onBookingUpdated
   // When the job is in progress but location isn't being pushed (vendor never
   // tapped Share Location, or paused it), give the customer something more
   // useful than the generic "shortly" line.
+  const jobDate: string = String(booking.eventDate || booking.serviceDate || '').slice(0, 10);
+  const beforeTheDay = !!jobDate && jobDate > new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' });
   const inProgressNoLoc = booking.status === 'IN_PROGRESS' && !hasLoc;
   const subtitle =
     current === 'done'     ? 'Thank you for booking with BhramanKaro.' :
@@ -1412,10 +1415,11 @@ function TrackingPanel({ bookingId, booking, bookingKind, chef, onBookingUpdated
                                 : `${providerLabel} has started the job. Tap “Nudge for live location” if you'd like to track them.`) :
     current === 'arrived'  ? `${providerLabel} has arrived. Share the start-job OTP from the OTP tab.` :
     current === 'enroute'  ? `${providerLabel} is on the way${eta ? ` · ETA ${eta} min` : ''}.` :
+    beforeTheDay            ? `${providerLabel} can share the live location on the day, shortly before the job.` :
                              `${providerLabel} will share location shortly.`;
 
   // WhatsApp nudge — uses the vendor card's phone if we have it.
-  const vendorPhone: string | null = chef?.phone || booking.chefPhone || null;
+  const vendorPhone: string | null = chefPhone || null;
   const nudgeWa = vendorPhone
     ? `https://wa.me/${vendorPhone.replace(/\D/g, '').replace(/^0+/, '').replace(/^(?!91)/, '91')}?text=${encodeURIComponent(
         `Hi, please share your live location on BhramanKaro for booking ${booking.bookingRef ?? ''} so I can track your arrival.`
@@ -1485,7 +1489,7 @@ function TrackingPanel({ bookingId, booking, bookingKind, chef, onBookingUpdated
               />
             ) : (
               <div className="h-64 flex flex-col items-center justify-center gap-3 text-gray-400 text-sm bg-gray-50 px-4 text-center">
-                <div>Waiting for {providerLabel.toLowerCase()} to share location</div>
+                <div>{beforeTheDay ? `The map shows here once ${providerLabel} shares the location on the day` : `Waiting for ${providerLabel} to share location`}</div>
                 {inProgressNoLoc && nudgeWa && (
                   <a
                     href={nudgeWa}
@@ -1511,7 +1515,7 @@ function TrackingPanel({ bookingId, booking, bookingKind, chef, onBookingUpdated
             <div className="flex flex-col gap-2 mt-auto">
               {chefPhone && (
                 <a href={`tel:${chefPhone}`} className="bg-green-500 text-white text-sm font-semibold px-3 py-2 rounded-lg text-center hover:bg-green-600 transition">
-                  📞 Call {chef?.name || (bookingKind === 'event' ? 'provider' : 'chef')}
+                  📞 Call {chef?.name || vendor?.vendorBusinessName || (bookingKind === 'event' ? 'provider' : 'chef')}
                 </a>
               )}
               {directionsHref && (
@@ -1536,7 +1540,7 @@ const STAFF_ROLE_META: Record<string, { label: string; icon: string }> = {
   bartender: { label: 'Bartender', icon: '🍸' },
 };
 
-function TeamTab({ booking, bookingKind, token }: { booking: any; bookingKind: 'chef' | 'event' | null; token: string }) {
+function TeamTab({ booking, bookingKind, token, vendor }: { booking: any; bookingKind: 'chef' | 'event' | null; token: string; vendor?: any }) {
   const [assignments, setAssignments] = useState<any[]>([]);
   const [staffProfiles, setStaffProfiles] = useState<Record<string, any>>({});
   const [loading, setLoading] = useState(true);
@@ -1595,6 +1599,17 @@ function TeamTab({ booking, bookingKind, token }: { booking: any; bookingKind: '
 
   if (loading) {
     return <div className="py-8 text-center text-gray-400 text-sm">Loading your service team…</div>;
+  }
+
+  if (assignments.length === 0 && vendor) {
+    return (
+      <div className="py-6 text-center">
+        <div className="text-4xl mb-2">🤝</div>
+        <p className="font-semibold text-gray-900">{vendor.vendorBusinessName}</p>
+        <p className="text-sm text-gray-500 mb-3">is assigned to your booking. If they bring extra staff, you&apos;ll see them here.</p>
+        {vendor.vendorPhone && <ContactCard viewer="customer" phone={vendor.vendorPhone} bare closed={['COMPLETED', 'CANCELLED'].includes(booking.status)} />}
+      </div>
+    );
   }
 
   if (assignments.length === 0) {
