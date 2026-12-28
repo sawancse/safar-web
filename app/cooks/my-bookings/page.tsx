@@ -39,6 +39,7 @@ const PAYMENT_STATUS_LABELS: Record<string, { label: string; color: string }> = 
   ADVANCE_PAID: { label: '10% Advance Paid', color: 'text-green-600' },
   ADDITIONAL_PAYMENT_REQUIRED: { label: 'Additional Payment Required', color: 'text-orange-600' },
   FULLY_PAID: { label: 'Fully Paid', color: 'text-green-700' },
+  PAID: { label: 'Fully Paid', color: 'text-green-700' },
 };
 
 const MODIFIABLE_BOOKING = ['PENDING_PAYMENT', 'PENDING'];
@@ -310,7 +311,8 @@ export default function MyChefBookingsPage() {
   }, []);
 
   async function handleCancel(id: string) {
-    if (!confirm('Cancel this booking?')) return;
+    const paidCash = bookings.find(b => b.id === id && (b.advanceCashAt || b.balanceCashAt));
+    if (!confirm(paidCash ? 'Cancel this booking? You paid in cash, so our team will contact you about the money. It is not refunded online.' : 'Cancel this booking?')) return;
     const token = localStorage.getItem('access_token')!;
     await api.cancelChefBooking(id, 'Customer cancelled', token);
     setBookings(prev => prev.map(b => b.id === id ? { ...b, status: 'CANCELLED' } : b));
@@ -490,7 +492,7 @@ export default function MyChefBookingsPage() {
                             <span className="text-gray-500">Paid: {formatPaise(b.advancePaidPaise)}</span>
                           )}
                         </div>
-                        {b.balanceAmountPaise > 0 && b.paymentStatus !== 'FULLY_PAID' && (
+                        {b.balanceAmountPaise > 0 && !b.balancePaidAt && b.paymentStatus !== 'FULLY_PAID' && (
                           <span className="text-orange-600 font-medium">Balance due: {formatPaise(b.balanceAmountPaise)}</span>
                         )}
                       </div>
