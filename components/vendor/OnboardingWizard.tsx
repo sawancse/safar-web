@@ -186,7 +186,7 @@ export default function OnboardingWizard({ config }: Props) {
     }
     const savedBank: BankAccountView | null = bank ?? (await api.getMyBankAccount(token()).catch(() => null)) ?? null;
     if (!savedBank || savedBank.status === 'REJECTED') {
-      setError('Add your bank account and a cancelled cheque / passbook photo before submitting');
+      setError('Add your bank account or UPI ID, with its proof, before submitting');
       return;
     }
     setSaving(true);

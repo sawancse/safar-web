@@ -3333,14 +3333,15 @@ export const api = {
     apiFetch<VendorWallet>('/api/v1/services/listings/me/wallet', {
       headers: { Authorization: `Bearer ${token}` },
     }),
-  /** Vendor payout bank account (masked number). undefined = not added yet. */
+  /** Where the vendor is paid: bank account or UPI ID (masked). undefined = not added yet. */
   getMyBankAccount: (token: string) =>
     apiFetch<any | undefined>('/api/v1/services/listings/me/bank-account', {
       headers: { Authorization: `Bearer ${token}` },
     }),
   saveMyBankAccount: (body: {
-    accountHolderName: string; accountNumber: string; confirmAccountNumber: string;
-    ifsc: string; bankName?: string; branch?: string; proofUrl: string;
+    method: 'BANK' | 'UPI'; upiId?: string;
+    accountHolderName: string; accountNumber?: string; confirmAccountNumber?: string;
+    ifsc?: string; bankName?: string; branch?: string; proofUrl: string;
   }, token: string) =>
     apiFetch<any>('/api/v1/services/listings/me/bank-account', {
       method: 'PUT',

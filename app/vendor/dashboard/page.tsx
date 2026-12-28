@@ -332,22 +332,22 @@ function VendorDashboardPageContent() {
         <div className="mb-6 rounded-xl border border-red-200 bg-red-50 p-4 flex items-start justify-between gap-3 flex-wrap">
           <div>
             <p className="text-sm font-semibold text-red-800">
-              {bankStatus === 'MISSING' ? 'Add your bank account to receive payouts' : 'Your bank details were rejected'}
+              {bankStatus === 'MISSING' ? 'Add your bank account or UPI ID to receive payouts' : 'Your payout details were rejected'}
             </p>
             <p className="text-xs text-red-700 mt-1">
               {bankStatus === 'MISSING'
-                ? 'We need your account details and a cancelled cheque / passbook photo before we can pay you.'
-                : 'Please correct them so we can verify the account and pay you.'}
+                ? 'Use a bank account or any UPI app, such as PhonePe. We need these details before we can pay you.'
+                : 'Please correct them so we can verify them and pay you.'}
             </p>
           </div>
           <Link href="/vendor/payout" className="shrink-0 px-4 py-2 rounded-xl bg-red-600 hover:bg-red-700 text-white text-sm font-semibold">
-            {bankStatus === 'MISSING' ? 'Add bank details' : 'Fix bank details'}
+            {bankStatus === 'MISSING' ? 'Add payout details' : 'Fix payout details'}
           </Link>
         </div>
       )}
       {listings.length > 0 && bankStatus === 'PENDING' && (
         <div className="mb-6 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">
-          ⏳ Your bank account is waiting for verification by BhramanKaro.
+          ⏳ Your payout details are waiting for verification by BhramanKaro.
         </div>
       )}
 
