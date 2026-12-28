@@ -118,6 +118,14 @@ async function ensureFreshToken(options?: RequestInit): Promise<RequestInit | un
   return options;
 }
 
+export interface VendorJob {
+  bookingRef: string; vendorName?: string; serviceType?: string; eventType?: string;
+  date?: string; time?: string; durationHours?: number; guestCount?: number;
+  customerName?: string; customerPhone?: string; address?: string; city?: string; pincode?: string;
+  specialRequests?: string; payoutPaise?: number;
+  started: boolean; canStart: boolean; canShare: boolean; shareFrom?: string; locationUpdatedAt?: string;
+}
+
 async function apiFetch<T>(path: string, options?: RequestInit): Promise<T> {
   // Auto-inject auth token from localStorage if not already provided
   let opts = options;
@@ -3430,6 +3438,18 @@ export const api = {
     apiFetch<any>(`/api/v1/services/items/${itemId}`),
 
   /* Vendor invites (Pattern E — WhatsApp BD outreach) */
+  /* Vendor's private job page (/job/{token}): the token is the key, no login */
+  getVendorJob: (token: string) =>
+    apiFetch<VendorJob>(`/api/v1/services/jobs/${encodeURIComponent(token)}`),
+  sendVendorJobLocation: (token: string, lat: number, lng: number) =>
+    apiFetch<VendorJob>(`/api/v1/services/jobs/${encodeURIComponent(token)}/location`, {
+      method: 'POST', body: JSON.stringify({ lat, lng }),
+    }),
+  startVendorJob: (token: string, code: string) =>
+    apiFetch<VendorJob>(`/api/v1/services/jobs/${encodeURIComponent(token)}/start`, {
+      method: 'POST', body: JSON.stringify({ code }),
+    }),
+
   resolveVendorInvite: (token: string) =>
     apiFetch<{valid: boolean; phone?: string; businessName?: string; serviceType?: string; message?: string}>(`/api/v1/services/invites/${encodeURIComponent(token)}`),
 
