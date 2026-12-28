@@ -12,6 +12,7 @@ import StorefrontBookedItems, { ReplyDeadline, storefrontLines, storefrontReques
 import { isSiteVisitType, siteVisitOf, visitDateLabel } from '@/lib/site-visit';
 import { driverRows } from '@/lib/driver-hire';
 import { venueRows } from '@/lib/venue';
+import { pujaPhoto } from '@/app/services/pandit/catalog';
 import DriverTripPanel from '@/components/vendor/DriverTripPanel';
 import DepositCard from '@/components/DepositCard';
 import type { ChatMessage } from '@/types';
@@ -498,7 +499,7 @@ function ServiceBookingDetails({ md }: { md: any }) {
       break;
     case 'PANDIT_PUJA':
       title = 'Puja Details'; icon = '🪔';
-      photoUrl = md.pujaPhotoUrl;
+      photoUrl = pujaPhoto(md);
       rows.push(['Puja',          md.pujaLabel]);
       rows.push(['Tier',          md.pujaTier]);
       rows.push(['Language',      md.language]);

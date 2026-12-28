@@ -58,7 +58,7 @@ export default async function PujaDetailPage({ params }: { params: Promise<{ puj
       {
         '@type': 'Product',
         name: puja.label,
-        image: puja.photoUrl,
+        image: `https://bhramankaro.com${puja.photoUrl}`,
         description: `${puja.label} performed at home by a Vedic-certified pandit. Samagri kit included.`,
         brand: { '@type': 'Brand', name: 'BhramanKaro' },
         offers: {

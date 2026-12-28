@@ -94,8 +94,8 @@ export default function PanditLandingPage() {
             </div>
             <div className="relative aspect-square rounded-3xl overflow-hidden shadow-2xl hidden md:block">
               <img
-                src="https://images.unsplash.com/photo-1604580864964-0462f5d5b1a8?w=1000&auto=format&fit=crop"
-                alt="Pandit conducting puja"
+                src="/puja/havan.jpg"
+                alt="Sacred havan fire at a puja"
                 className="w-full h-full object-cover"
               />
               <div className="absolute top-4 left-4 bg-white/95 backdrop-blur rounded-full px-3 py-1 text-xs font-bold text-gray-800 flex items-center gap-1">
