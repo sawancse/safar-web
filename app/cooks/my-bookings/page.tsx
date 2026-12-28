@@ -929,7 +929,9 @@ export default function MyChefBookingsPage() {
                     {['INQUIRY', 'QUOTED', 'CONFIRMED', 'ADVANCE_PAID'].includes(e.status) && (
                       <button onClick={async () => {
                         const advancePaid = e.status === 'ADVANCE_PAID';
-                        const confirmMsg = advancePaid
+                        const confirmMsg = advancePaid && e.advanceCashAt
+                          ? `You paid ${formatPaise(e.advanceAmountPaise)} as advance in cash. If you booked less than 12 hours ago (6 hours for cakes), it is returned to you by our team, not online. After that the advance is not refundable. Cancel booking ${e.bookingRef}?`
+                          : advancePaid
                           ? `You've already paid ${formatPaise(e.advanceAmountPaise)} as advance. If you booked less than 12 hours ago (6 hours for cakes), all of it is refunded. After that the advance is not refundable, and only a balance you already paid comes back. Cancel booking ${e.bookingRef}?`
                           : `Cancel booking ${e.bookingRef}?`;
                         if (!confirm(confirmMsg)) return;

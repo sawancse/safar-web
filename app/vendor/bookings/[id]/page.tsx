@@ -571,8 +571,11 @@ export default function VendorBookingDetailPage() {
             <div className="flex justify-between border-t border-gray-100 pt-2 mt-2"><span className="text-gray-600">Platform fee (15%)</span><span className="text-red-600">– {formatPaise(booking.platformFeePaise || 0)}</span></div>
             <div className="flex justify-between text-sm font-bold"><span>Your earnings</span><span className="text-emerald-600">{formatPaise(booking.chefEarningsPaise || 0)}</span></div>
           </div>
+          {booking.advanceCashAt && (
+            <p className="text-[11px] text-emerald-600 mt-2">✓ Advance paid in cash {new Date(booking.advanceCashAt).toLocaleString('en-IN')}</p>
+          )}
           {booking.balancePaidAt && (
-            <p className="text-[11px] text-emerald-600 mt-2">✓ Balance paid {new Date(booking.balancePaidAt).toLocaleString('en-IN')}</p>
+            <p className="text-[11px] text-emerald-600 mt-2">✓ Balance paid{booking.balanceCashAt ? ' in cash' : ''} {new Date(booking.balancePaidAt).toLocaleString('en-IN')}</p>
           )}
         </div>
 

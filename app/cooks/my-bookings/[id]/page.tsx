@@ -1123,7 +1123,7 @@ function PayTab({ booking, bookingKind, token, totalPaise, advancePaise, balance
     return (
       <div className="text-center py-10">
         <div className="inline-flex items-center justify-center w-16 h-16 rounded-full bg-green-100 text-green-600 text-3xl mb-3">✓</div>
-        <h3 className="text-lg font-bold text-gray-900 mb-1">Balance paid</h3>
+        <h3 className="text-lg font-bold text-gray-900 mb-1">{booking.balanceCashAt ? 'Paid in cash' : 'Balance paid'}</h3>
         <p className="text-sm text-gray-500">on {new Date(booking.balancePaidAt).toLocaleString('en-IN')}</p>
       </div>
     );
