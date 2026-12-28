@@ -1143,7 +1143,8 @@ function PayTab({ booking, bookingKind, token, totalPaise, advancePaise, balance
             : 'Once your request is accepted, you pay only the advance first.'}
         </p>
         {stage === 'advance' && (
-          <Link href={bookingKind === 'event' ? `/cooks/my-bookings?pay=${bookingId}` : '/cooks/my-bookings'}
+          <Link href={bookingKind === 'event' ? `/cooks/my-bookings?pay=${bookingId}`
+              : `/cooks/book?chefId=${booking.chefId}&type=DAILY&resumeBookingId=${bookingId}`}
             className="inline-block mt-4 bg-green-600 hover:bg-green-700 text-white text-sm font-semibold px-5 py-2.5 rounded-xl">
             Continue to pay
           </Link>
@@ -1161,7 +1162,8 @@ function PayTab({ booking, bookingKind, token, totalPaise, advancePaise, balance
         </div>
         <div className="flex justify-between px-4 py-3 text-sm">
           <span className="text-gray-600">Advance paid</span>
-          <span className="font-semibold text-green-600">− {formatPaise(advancePaise)}</span>
+          {/* After a price change the advance that was paid differs from the booking's current advance */}
+          <span className="font-semibold text-green-600">− {formatPaise(bookingKind === 'chef' && booking.advancePaidPaise > 0 ? booking.advancePaidPaise : advancePaise)}</span>
         </div>
         <div className="flex justify-between px-4 py-3 bg-orange-50">
           <span className="font-bold text-gray-900">Balance due</span>

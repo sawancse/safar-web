@@ -77,6 +77,8 @@ function BookCookPageContent() {
   const searchParams = useSearchParams();
   const chefId = searchParams.get('chefId') || '';
   const serviceType = searchParams.get('type') || 'DAILY';
+  // "Complete payment" on an unpaid booking: open that booking's payment step, never a new form.
+  const resumeId = searchParams.get('resumeBookingId') || '';
 
   const [chef, setChef] = useState<any>(null);
   const [menus, setMenus] = useState<any[]>([]);
@@ -124,6 +126,29 @@ function BookCookPageContent() {
       .then(([c, m]) => { setChef(c); setMenus(m || []); if (c?.city) setCity(c.city); })
       .catch(() => {});
   }, [chefId]);
+
+  const [resumeError, setResumeError] = useState('');
+  useEffect(() => {
+    if (!resumeId) return;
+    const t = localStorage.getItem('access_token');
+    if (!t) {
+      router.replace('/auth?redirect=' + encodeURIComponent(`/cooks/book?chefId=${chefId}&type=DAILY&resumeBookingId=${resumeId}`));
+      return;
+    }
+    let gone = false;
+    api.getMyChefBookings(t)
+      .then(list => {
+        if (gone) return;
+        const b = (list || []).find((x: any) => x.id === resumeId);
+        if (b?.status === 'PENDING_PAYMENT') { setBooking(b); return; }
+        setResumeError(!b ? 'We could not find this booking in your account.'
+          : b.status === 'CANCELLED' ? 'This booking was cancelled, so it can no longer be paid. Unpaid bookings are cancelled after 2 hours. You can rebook this cook from My Bookings.'
+          : 'The advance for this booking is already paid.');
+      })
+      .catch((e: any) => { if (!gone) setResumeError(e?.message || 'Could not load your booking. Please try again.'); });
+    return () => { gone = true; };
+    /* eslint-disable-next-line */
+  }, [resumeId]);
 
   // Calculate estimated price for display
   function getEstimatedTotal(): number {
@@ -204,7 +229,19 @@ function BookCookPageContent() {
     }
   }
 
-  if (!chef) return <div className="max-w-2xl mx-auto px-4 py-20 text-center animate-pulse text-5xl">&#x1F468;&#x200D;&#x1F373;</div>;
+  if (resumeId && resumeError) {
+    return (
+      <div className="max-w-2xl mx-auto px-4 py-16 text-center">
+        <p className="text-gray-700 mb-4">{resumeError}</p>
+        <button onClick={() => router.push('/cooks/my-bookings')}
+          className="bg-orange-500 text-white px-6 py-2 rounded-xl text-sm font-semibold hover:bg-orange-600">
+          My Bookings
+        </button>
+      </div>
+    );
+  }
+
+  if (resumeId ? !booking : !chef) return <div className="max-w-2xl mx-auto px-4 py-20 text-center animate-pulse text-5xl">&#x1F468;&#x200D;&#x1F373;</div>;
 
   const typeLabel = serviceType === 'MONTHLY' ? 'Subscribe to Meals' : serviceType === 'EVENT' ? 'Book for Event' : 'Book a Cook';
 
@@ -253,10 +290,12 @@ function BookCookPageContent() {
         <div className="flex items-center gap-3 mb-6 p-3 bg-orange-50 rounded-xl">
           <span className="text-3xl shrink-0">&#x1F468;&#x200D;&#x1F373;</span>
           <div className="flex-1 min-w-0">
-            <p className="font-semibold truncate">{chef.name}</p>
-            <p className="text-xs text-gray-500 truncate" title={`${formatCuisines(chef.cuisines)} · ${chef.city}`}>
-              {formatCuisines(chef.cuisines)} · {chef.city}
-            </p>
+            <p className="font-semibold truncate">{chef?.name || booking.chefName || 'Cook'}</p>
+            {chef && (
+              <p className="text-xs text-gray-500 truncate" title={`${formatCuisines(chef.cuisines)} · ${chef.city}`}>
+                {formatCuisines(chef.cuisines)} · {chef.city}
+              </p>
+            )}
           </div>
         </div>
 
@@ -316,9 +355,11 @@ function BookCookPageContent() {
           onSuccess={handlePaymentSuccess}
         />
 
-        <button onClick={() => { setBooking(null); setError(''); }}
-          className="w-full mt-3 text-gray-500 text-sm py-2 hover:text-gray-700 transition">
-          Go back and edit booking
+        <p className="text-xs text-gray-500 text-center mt-3">Pay within 2 hours of booking, or it is cancelled automatically.</p>
+        {/* The booking already exists: going back to the form would create a second one. */}
+        <button onClick={() => router.push('/cooks/my-bookings')}
+          className="w-full mt-1 text-gray-500 text-sm py-2 hover:text-gray-700 transition">
+          Change this booking or pay later
         </button>
       </div>
     );

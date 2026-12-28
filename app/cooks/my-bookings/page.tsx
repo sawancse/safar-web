@@ -37,7 +37,7 @@ const STATUS_COLORS: Record<string, string> = {
 const PAYMENT_STATUS_LABELS: Record<string, { label: string; color: string }> = {
   UNPAID: { label: 'Unpaid', color: 'text-red-600' },
   ADVANCE_PAID: { label: '10% Advance Paid', color: 'text-green-600' },
-  ADDITIONAL_PAYMENT_REQUIRED: { label: 'Additional Payment Required', color: 'text-orange-600' },
+  ADDITIONAL_PAYMENT_REQUIRED: { label: 'Advance Paid', color: 'text-green-600' },
   FULLY_PAID: { label: 'Fully Paid', color: 'text-green-700' },
   PAID: { label: 'Fully Paid', color: 'text-green-700' },
 };
@@ -501,7 +501,7 @@ export default function MyChefBookingsPage() {
                         <div className="bg-orange-50 border border-orange-200 rounded-lg px-3 py-2 text-xs">
                           <div className="flex items-center justify-between">
                             <span className="text-orange-700">
-                              Order modified — additional <strong>{formatPaise(b.paymentAdjustmentPaise)}</strong> required
+                              Order changed — the higher price is included in your balance
                               {b.previousTotalPaise > 0 && (
                                 <span className="text-orange-500 ml-1">(was {formatPaise(b.previousTotalPaise)} → now {formatPaise(b.totalAmountPaise)})</span>
                               )}
@@ -575,11 +575,11 @@ export default function MyChefBookingsPage() {
                       <button onClick={() => router.push(`/cooks/book?chefId=${b.chefId}&type=DAILY&resumeBookingId=${b.id}`)}
                         className="text-xs text-green-600 border border-green-200 px-3 py-1 rounded-lg hover:bg-green-50">Complete Payment</button>
                     )}
-                    {b.paymentStatus === 'ADDITIONAL_PAYMENT_REQUIRED' && b.paymentAdjustmentPaise > 0 && (
-                      <button onClick={() => router.push(`/cooks/book?chefId=${b.chefId}&type=DAILY&resumeBookingId=${b.id}&additionalPayment=${b.paymentAdjustmentPaise}`)}
+                    {['CONFIRMED', 'IN_PROGRESS', 'COMPLETED'].includes(b.status) && !b.balancePaidAt && b.balanceAmountPaise > 0 && (
+                      <Link href={`/cooks/my-bookings/${b.id}?event=pay`}
                         className="text-xs text-orange-600 bg-orange-50 border border-orange-200 px-3 py-1 rounded-lg hover:bg-orange-100 font-medium">
-                        Pay Additional {formatPaise(b.paymentAdjustmentPaise)}
-                      </button>
+                        Pay balance {formatPaise(b.balanceAmountPaise)}
+                      </Link>
                     )}
                     {(b.status === 'PENDING' || b.status === 'PENDING_PAYMENT') && (
                       <button onClick={() => handleCancel(b.id)} className="text-xs text-red-600 border border-red-200 px-3 py-1 rounded-lg hover:bg-red-50">Cancel</button>
@@ -1029,8 +1029,8 @@ export default function MyChefBookingsPage() {
                 <p className="text-blue-700 font-medium">You have already paid {formatPaise(editModal.item.advancePaidPaise || editModal.item.advanceAmountPaise)} as advance.</p>
                 <p className="text-blue-600">If you change guests or meals, pricing will be recalculated:</p>
                 <ul className="text-blue-600 list-disc pl-4">
-                  <li><strong>Price increases</strong> — you'll need to pay the additional difference</li>
-                  <li><strong>Price decreases</strong> — the excess will be credited to your balance</li>
+                  <li><strong>Price increases</strong> — the difference is added to your balance</li>
+                  <li><strong>Price decreases</strong> — your balance goes down</li>
                 </ul>
               </div>
             )}
