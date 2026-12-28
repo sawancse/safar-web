@@ -84,7 +84,7 @@ export default function ApplianceLandingPage() {
             </div>
             <div className="relative aspect-square rounded-3xl overflow-hidden shadow-2xl hidden md:block bg-gradient-to-br from-slate-200 to-gray-300 flex items-center justify-center">
               <span className="absolute inset-0 flex items-center justify-center text-9xl opacity-30">🔌</span>
-              <img src="https://images.unsplash.com/photo-1556909114-f6e7ad7d3136?w=1000&auto=format&fit=crop"
+              <img src="/service-photos/appliances/chafing-round.jpg"
                    alt="Banquet chafing dishes"
                    onError={e => { (e.currentTarget as HTMLImageElement).style.display = 'none'; }}
                    className="absolute inset-0 w-full h-full object-cover" />

@@ -86,7 +86,7 @@ export default function DecorLandingPage() {
             </div>
             <div className="relative aspect-square rounded-3xl overflow-hidden shadow-2xl hidden md:block">
               <img
-                src="https://images.unsplash.com/photo-1519741497674-611481863552?w=1000&auto=format&fit=crop"
+                src="/service-photos/decor/stage-gold.jpg"
                 alt="Event decoration"
                 className="w-full h-full object-cover"
               />

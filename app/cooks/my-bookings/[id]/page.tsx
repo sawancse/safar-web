@@ -13,6 +13,8 @@ import { isSiteVisitType, siteVisitOf, visitDateLabel } from '@/lib/site-visit';
 import { driverRows } from '@/lib/driver-hire';
 import { venueRows } from '@/lib/venue';
 import { pujaPhoto } from '@/app/services/pandit/catalog';
+import { cakePhoto } from '@/app/services/cake/catalog';
+import { decorPhoto } from '@/app/services/decor/catalog';
 import DriverTripPanel from '@/components/vendor/DriverTripPanel';
 import DepositCard from '@/components/DepositCard';
 import type { ChatMessage } from '@/types';
@@ -472,7 +474,7 @@ function ServiceBookingDetails({ md }: { md: any }) {
     case 'DESIGNER_CAKE':
     case 'CAKE_DESIGNER':
       title = 'Cake Details'; icon = '🎂';
-      photoUrl = md.cakePhotoUrl;
+      photoUrl = cakePhoto(md);
       rows.push(['Design',         md.cakeLabel]);
       rows.push(['Weight',         md.weight]);
       rows.push(['Tier',           md.tier]);
@@ -489,7 +491,7 @@ function ServiceBookingDetails({ md }: { md: any }) {
       break;
     case 'EVENT_DECOR':
       title = 'Decor Details'; icon = '🌸';
-      photoUrl = md.decorPhotoUrl;
+      photoUrl = decorPhoto(md);
       rows.push(['Theme',  md.decorLabel]);
       rows.push(['Tier',   md.decorTier]);
       rows.push(['Setup',  md.setupHours ? `${md.setupHours} hrs` : null]);

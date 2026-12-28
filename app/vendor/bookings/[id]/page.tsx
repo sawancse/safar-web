@@ -1,6 +1,8 @@
 'use client';
 
 import { pujaPhoto } from '@/app/services/pandit/catalog';
+import { cakePhoto } from '@/app/services/cake/catalog';
+import { decorPhoto } from '@/app/services/decor/catalog';
 import ContactCard from '@/components/ContactCard';
 import { useEffect, useState, useRef } from 'react';
 import { venueRows } from '@/lib/venue';
@@ -132,7 +134,7 @@ function MenuDescription({ raw }: { raw: string }) {
   }
 
   const photo: string | undefined =
-    md.decorPhotoUrl || pujaPhoto(md) || md.cakePhotoUrl;
+    decorPhoto(md) || pujaPhoto(md) || cakePhoto(md);
   const inclusions: string[] = Array.isArray(md.inclusions) ? md.inclusions : [];
   const items: any[] = Array.isArray(md.items) ? md.items : [];
 

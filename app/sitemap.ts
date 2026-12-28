@@ -1,5 +1,6 @@
 import type { MetadataRoute } from 'next';
 import { cityPageUrl, storefrontUrl, vendorCities, verifiedListings } from '@/lib/service-seo';
+import { PUJAS } from './services/pandit/catalog';
 
 export const revalidate = 3600;
 
@@ -11,7 +12,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     '', '/search', '/experiences', '/cooks', '/buy', '/buy/search',
     '/aashray', '/aashray/donate', '/aashray/host', '/aashray/ngo',
     '/medical', '/looking-for', '/projects', '/auth', '/whatsapp',
-    '/services', '/supaul', '/tent', '/services/search', '/services/live-music',
+    '/services', '/supaul', '/tent', '/services/search', '/services/live-music', '/services/pandit',
   ].map((path) => ({
     url: `${BASE}${path}`,
     lastModified: new Date(),
@@ -81,5 +82,11 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     priority: 0.8,
   }));
 
-  return [...staticPages, ...cityUrls, ...storefrontUrls, ...listingUrls, ...experienceUrls];
+  const pujaUrls: MetadataRoute.Sitemap = PUJAS.map(p => ({
+    url: `${BASE}/services/pandit/${p.key}`,
+    changeFrequency: 'weekly' as const,
+    priority: 0.7,
+  }));
+
+  return [...staticPages, ...pujaUrls, ...cityUrls, ...storefrontUrls, ...listingUrls, ...experienceUrls];
 }

@@ -97,7 +97,7 @@ export default function DesignerCakeLandingPage() {
             {/* Hero image */}
             <div className="relative aspect-square rounded-3xl overflow-hidden shadow-2xl hidden md:block">
               <img
-                src="https://images.unsplash.com/photo-1535254973040-607b474cb50d?w=1000&auto=format&fit=crop"
+                src="/service-photos/cakes/floral-tiers.jpg"
                 alt="Designer cake"
                 className="w-full h-full object-cover"
               />
