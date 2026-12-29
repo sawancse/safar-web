@@ -94,7 +94,8 @@ function ApplianceOrderPageContent() {
     const total = preTax + gst;
     const advance = Math.round(total * ADVANCE_PCT);
     const balance = total - advance;
-    return { ...date, subtotal, delivery, discount, gst, total, advance, balance };
+    const deposit = cartEntries.reduce((sum, a) => sum + livePrice(prices, 'APPLIANCE_DEPOSIT', a.key, 0) * (cart[a.key] || 0), 0);
+    return { ...date, subtotal, delivery, discount, gst, total, advance, balance, deposit };
   }, [cart, cartEntries, rentalDays, couponApplied, prices, deliveryDate]);
 
   function bump(key: string, delta: number) {
@@ -153,7 +154,7 @@ function ApplianceOrderPageContent() {
         specialRequests: notes,
       }, token || undefined);
 
-      const order = await api.createPaymentOrder(created.id, priceBreakdown.advance, token);
+      const order = await api.createPaymentOrder(created.id, priceBreakdown.advance + priceBreakdown.deposit, token);
       if (!(window as any).Razorpay) {
         await new Promise<void>((resolve, reject) => {
           const s = document.createElement('script');
@@ -315,6 +316,9 @@ function ApplianceOrderPageContent() {
                   <div className="flex justify-between pt-2 mt-1 border-t font-bold text-gray-900">
                     <span>Total</span><span>{formatPaise(priceBreakdown.total)}</span>
                   </div>
+                  {priceBreakdown.deposit > 0 && (
+                    <div className="flex justify-between text-gray-500"><span>+ Refundable deposit</span><span>{formatPaise(priceBreakdown.deposit)}</span></div>
+                  )}
                 </div>
               )}
 
@@ -413,9 +417,16 @@ function ApplianceOrderPageContent() {
                   <span>Total</span><span>{formatPaise(priceBreakdown.total)}</span>
                 </div>
                 <div className="flex justify-between pt-2">
-                  <span className="text-gray-700">Pay Now (50% advance)</span>
+                  <span className="text-gray-700">{priceBreakdown.deposit > 0 ? '50% advance' : 'Pay Now (50% advance)'}</span>
                   <span className="font-bold text-gray-900">{formatPaise(priceBreakdown.advance)}</span>
                 </div>
+                {priceBreakdown.deposit > 0 && (
+                  <>
+                    <div className="flex justify-between"><span className="text-gray-700">Refundable deposit</span><span className="font-bold text-gray-900">{formatPaise(priceBreakdown.deposit)}</span></div>
+                    <div className="flex justify-between border-t pt-2"><span className="font-semibold text-gray-900">Pay Now</span><span className="font-bold text-gray-900">{formatPaise(priceBreakdown.advance + priceBreakdown.deposit)}</span></div>
+                    <p className="text-[11px] text-gray-500">BhramanKaro holds the deposit and refunds it after the return. If damage is reported, you see the photos and answer first.</p>
+                  </>
+                )}
                 <div className="flex justify-between text-xs">
                   <span className="text-gray-500">Balance on delivery</span>
                   <span className="text-gray-700">{formatPaise(priceBreakdown.balance)}</span>
@@ -436,7 +447,7 @@ function ApplianceOrderPageContent() {
               <label className="flex items-start gap-2 mt-4 pt-4 border-t cursor-pointer">
                 <input type="checkbox" checked={agreeTerms} onChange={e => setAgreeTerms(e.target.checked)} className="mt-0.5 w-4 h-4" />
                 <span className="text-[11px] text-gray-600 leading-snug">
-                  50% advance locks the rental. Accidental damage charged at repair cost. Extension available by WhatsApp. I agree to the <Link href="/terms" className="text-blue-600 hover:underline">T&C</Link>.
+                  50% advance locks the rental. {priceBreakdown.deposit > 0 ? 'Damage or missing pieces can be taken from the deposit, at repair cost.' : 'Accidental damage charged at repair cost.'} Extension available by WhatsApp. I agree to the <Link href="/terms" className="text-blue-600 hover:underline">T&C</Link>.
                 </span>
               </label>
 
@@ -457,7 +468,7 @@ function ApplianceOrderPageContent() {
                 disabled={!canPay || processing}
                 onClick={handlePay}
                 className="w-full mt-3 bg-gray-900 hover:bg-black disabled:opacity-40 text-white rounded-xl py-3 text-sm font-bold transition">
-                {processing ? 'Processing…' : `Pay ${formatPaise(priceBreakdown.advance)} →`}
+                {processing ? 'Processing…' : `Pay ${formatPaise(priceBreakdown.advance + priceBreakdown.deposit)} →`}
               </button>
 
               <p className="text-[10px] text-gray-400 mt-2 text-center">

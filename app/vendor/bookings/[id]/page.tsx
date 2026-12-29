@@ -15,6 +15,7 @@ import AcceptRequestModal from '@/components/vendor/AcceptRequestModal';
 import { storefrontRequestInfo } from '@/components/StorefrontBookedItems';
 import DriverTripPanel from '@/components/vendor/DriverTripPanel';
 import DepositCard from '@/components/DepositCard';
+import RentalCheck from '@/components/RentalCheck';
 import SiteVisitPanel, { JobSummary } from '@/components/vendor/SiteVisitPanel';
 import { isSiteVisitType, siteVisitOf, visitDateLabel } from '@/lib/site-visit';
 import { isMeasured, qtyLabel, readPriceUnit } from '@/lib/price-unit';
@@ -529,8 +530,10 @@ export default function VendorBookingDetailPage() {
         <DriverTripPanel booking={booking} vendor
           onSettled={(u: any) => { setBooking((prev: any) => ({ ...prev, ...u })); setActionMsg('✓ Final bill saved. The customer can now pay the balance.'); }} />
 
-        <DepositCard booking={booking} viewer="vendor" token={token()}
-          onUpdated={(u: any) => { setBooking((prev: any) => ({ ...prev, ...u })); setActionMsg('✓ Return confirmed. The deposit refund is on its way to the customer.'); }} />
+        <DepositCard booking={booking} viewer="vendor" />
+        {(booking.eventType === 'APPLIANCE_RENTAL' || booking.depositPaise > 0) && (
+          <RentalCheck owner={{ bookingId }} viewer="vendor" onSettled={load} />
+        )}
 
         {/* Customer + Venue */}
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-4">

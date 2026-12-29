@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { api, type VendorJob } from '@/lib/api';
 import { formatDateTime } from '@/lib/utils';
+import RentalCheck from '@/components/RentalCheck';
 
 const SEND_EVERY_MS = 15_000;
 
@@ -158,6 +159,7 @@ export default function JobPage({ token }: { token: string }) {
       {job.started ? (
         <div className="mt-5 bg-green-50 border border-green-200 rounded-2xl p-4 text-green-800">
           <p className="font-bold">✓ काम शुरू हो गया / Job started</p>
+          {job.rental && <p className="text-sm mt-1">सामान वापस लेते समय यही लिंक खोलें। / Open this same link when you collect the items.</p>}
         </div>
       ) : (
         <>
@@ -184,6 +186,8 @@ export default function JobPage({ token }: { token: string }) {
             {shareError && <p className="mt-2 text-sm text-red-600" role="alert">{shareError}</p>}
           </section>
 
+          {job.rental && <RentalCheck owner={{ token }} viewer="vendor" hindi />}
+
           {job.canStart && (
             <form onSubmit={submitCode} className="mt-4 border rounded-2xl p-4 bg-white">
               <h2 className="font-bold text-gray-900">2. पहुँचकर ग्राहक से कोड लें</h2>
@@ -201,6 +205,7 @@ export default function JobPage({ token }: { token: string }) {
           )}
         </>
       )}
+      {job.started && job.rental && <RentalCheck owner={{ token }} viewer="vendor" hindi />}
       <p className="text-xs text-gray-500 text-center mt-6">यह लिंक सिर्फ़ आपके लिए है। / This link is only for you, please don&apos;t forward it.</p>
     </Shell>
   );

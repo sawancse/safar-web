@@ -17,6 +17,7 @@ import { cakePhoto } from '@/app/services/cake/catalog';
 import { decorPhoto } from '@/app/services/decor/catalog';
 import DriverTripPanel from '@/components/vendor/DriverTripPanel';
 import DepositCard from '@/components/DepositCard';
+import RentalCheck from '@/components/RentalCheck';
 import type { ChatMessage } from '@/types';
 
 type TabKey = 'ingredients' | 'provider' | 'team' | 'otp' | 'pay' | 'rating';
@@ -298,6 +299,10 @@ function ChefBookingDetailPageContent() {
         })()}
 
         <DepositCard booking={booking} viewer="customer" />
+        {(booking.eventType === 'APPLIANCE_RENTAL' || booking.depositPaise > 0) && (
+          <RentalCheck owner={{ bookingId }} viewer="customer"
+            onSettled={() => setBooking((prev: any) => ({ ...prev, depositStatus: 'REFUND_REQUESTED' }))} />
+        )}
 
         {/* Swiggy-style tracking — visible while the booking is active */}
         {['CONFIRMED', 'ADVANCE_PAID', 'IN_PROGRESS', 'COMPLETED'].includes(booking.status) && (

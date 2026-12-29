@@ -123,7 +123,7 @@ export interface VendorJob {
   date?: string; time?: string; durationHours?: number; guestCount?: number;
   customerName?: string; customerPhone?: string; address?: string; city?: string; pincode?: string;
   specialRequests?: string; payoutPaise?: number;
-  started: boolean; canStart: boolean; canShare: boolean; shareFrom?: string; locationUpdatedAt?: string;
+  started: boolean; canStart: boolean; canShare: boolean; shareFrom?: string; locationUpdatedAt?: string; rental?: boolean;
 }
 
 async function apiFetch<T>(path: string, options?: RequestInit): Promise<T> {
@@ -211,6 +211,18 @@ async function apiFetch<T>(path: string, options?: RequestInit): Promise<T> {
   const text = await res.text();
   return text ? JSON.parse(text) : (undefined as T);
 }
+
+export type RentalOwner = { bookingId: string } | { token: string };
+export type RentalClaimLine = { itemKey: string; label?: string; kind: string; amountPaise: number; note: string };
+export type Rental = {
+  bookingId: string; bookingRef: string; depositPaise: number; depositStatus?: string;
+  items: { key: string; label: string; qty: number }[];
+  photos: { id: string; stage: string; side: string; itemKey: string; url?: string; at: string; removable: boolean }[];
+  working: boolean; deliveryNote?: string;
+  claim?: { status: string; lines: RentalClaimLine[]; amountPaise: number; answerBy: string; customerNote?: string; decidedPaise?: number; decidedNote?: string } | null;
+  canAddDelivery: boolean; canAddReturn: boolean; canReturn: boolean; canAnswer: boolean; maxPhotos: number;
+};
+const rentalPath = (o: RentalOwner) => ('token' in o ? `/api/v1/services/jobs/${encodeURIComponent(o.token)}/rental` : `/api/v1/chef-events/${o.bookingId}/rental`);
 
 /** Like apiFetch but for FormData uploads — does NOT set Content-Type (browser sets multipart boundary). */
 async function apiUpload<T>(path: string, formData: FormData): Promise<T> {
@@ -2796,13 +2808,25 @@ export const api = {
       body: JSON.stringify(body),
     }),
 
-  /** Appliance rentals: vendor confirms the items came back, optionally keeping part of the deposit. */
-  confirmDepositReturn: (eventId: string, token: string, body: { keepPaise?: number; reason?: string; photoUrl?: string }) =>
-    apiFetch<any>(`/api/v1/chef-events/${eventId}/vendor-deposit-return`, {
-      method: 'POST',
-      headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
-      body: JSON.stringify(body),
-    }),
+  /* Rented appliances: photos, return and damage claim. By booking (login) or by the vendor's job link. */
+  getRental: (o: RentalOwner) => apiFetch<Rental>(rentalPath(o)),
+  addRentalPhoto: async (o: RentalOwner, stage: 'DELIVERY' | 'RETURN', itemKey: string, photo: Blob): Promise<Rental> => {
+    const form = new FormData();
+    form.append('file', photo, 'photo.jpg');
+    const token = 'token' in o ? null : localStorage.getItem('access_token');
+    const opts = await ensureFreshToken(token ? { headers: { Authorization: `Bearer ${token}` } } : undefined);
+    const res = await fetch(`${API_URL}${rentalPath(o)}/photos?stage=${stage}&itemKey=${encodeURIComponent(itemKey)}`, { method: 'POST', headers: opts?.headers, body: form });
+    const data = await res.json().catch(() => null);
+    if (!res.ok) throw new Error(data?.detail || data?.message || (res.status === 401 ? 'Please sign in again' : 'The photo could not be uploaded'));
+    return data;
+  },
+  removeRentalPhoto: (o: RentalOwner, photoId: string) => apiFetch<Rental>(`${rentalPath(o)}/photos/${photoId}/remove`, { method: 'POST' }),
+  saveRentalDelivery: (o: RentalOwner, body: { working: boolean; note: string }) =>
+    apiFetch<Rental>(`${rentalPath(o)}/delivery`, { method: 'POST', body: JSON.stringify(body) }),
+  confirmRentalReturn: (o: RentalOwner, body: { allFine: boolean; lines: RentalClaimLine[] }) =>
+    apiFetch<Rental>(`${rentalPath(o)}/return`, { method: 'POST', body: JSON.stringify(body) }),
+  answerRentalClaim: (bookingId: string, body: { agree: boolean; note?: string }) =>
+    apiFetch<Rental>(`${rentalPath({ bookingId })}/answer`, { method: 'POST', body: JSON.stringify(body) }),
 
   declineVendorBooking: (eventId: string, token: string, reason?: string) =>
     apiFetch<any>(`/api/v1/chef-events/${eventId}/vendor-decline${reason ? `?reason=${encodeURIComponent(reason)}` : ''}`, {
