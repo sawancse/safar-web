@@ -99,6 +99,7 @@ export default function RootLayout({
                     <li><a href="mailto:support@bhramankaro.com" className="hover:text-[#003B95] transition">Contact Customer Service</a></li>
                     <li><a href="/safety" className="hover:text-[#003B95] transition">Safety Resource Center</a></li>
                     <li><a href="/help" className="hover:text-[#003B95] transition">Help Center</a></li>
+                    <li><a href="/enquiry" className="hover:text-[#003B95] transition">Send an Enquiry</a></li>
                   </ul>
                 </div>
                 {/* Discover */}

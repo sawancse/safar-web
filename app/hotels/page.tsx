@@ -4,6 +4,7 @@ import { Suspense, useCallback, useEffect, useMemo, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { api } from '@/lib/api';
 import { formatPaise } from '@/lib/utils';
+import EnquiryForm from '@/components/EnquiryForm';
 import {
   HOTEL_BOOKING_ENABLED,
   POPULAR_HOTEL_CITIES,
@@ -11,6 +12,7 @@ import {
   cancellationLabel,
   isoDate,
   type HotelResult,
+  type HotelRoomOffer,
   type HotelSearchResponse,
 } from '@/lib/hotels';
 
@@ -41,6 +43,12 @@ function HotelsInner() {
   const [open, setOpen] = useState<string | null>(null);
   const [booking, setBooking] = useState<string | null>(null);
   const [bookError, setBookError] = useState<string | null>(null);
+  /** Room the customer wants to ask about; its enquiry form opens under that hotel. */
+  const [asked, setAsked] = useState<{ key: string; offer: HotelRoomOffer } | null>(null);
+
+  useEffect(() => {
+    if (asked) document.getElementById('enquiry')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }, [asked]);
 
   /** Lock the rate with the supplier, then go to checkout. Needs login. */
   async function book(h: HotelResult, offerId: string) {
@@ -76,6 +84,7 @@ function HotelsInner() {
     setError(null);
     setData(null);
     setOpen(null);
+    setAsked(null);
     try {
       const res = await api.searchHotels({
         city: q.city.trim(),
@@ -155,6 +164,12 @@ function HotelsInner() {
 
   const nights = data?.nights ?? 0;
   const searchedRooms = Number(sp.get('rooms') || 1);
+  const searchedAdults = Number(sp.get('adults') || 2);
+  const stayFrom = sp.get('checkin') || defaultIn;
+  const stayTo = sp.get('checkout') || addDays(stayFrom, 2);
+  const stay = `${stayFrom} to ${stayTo}, ${searchedRooms} room${searchedRooms === 1 ? '' : 's'}, ${searchedAdults} adult${searchedAdults === 1 ? '' : 's'}`;
+  const searched = !!(sp.get('city') || sp.get('hotel'));
+  const askedShown = !!asked && open === asked.key && hotels.some((h) => `${h.supplier}:${h.hotelId}` === asked.key);
 
   return (
     <div className="min-h-screen bg-gray-50">
@@ -396,12 +411,28 @@ function HotelsInner() {
                                 {booking === o.offerId ? 'Checking…' : 'Book'}
                               </button>
                             ) : (
-                              <span className="text-xs text-gray-500 bg-white border rounded-lg px-3 py-2 text-center" title="Online booking is opening soon">
-                                Booking opens soon
-                              </span>
+                              <button
+                                type="button"
+                                onClick={() => setAsked({ key, offer: o })}
+                                className="border border-[#003B95] text-[#003B95] bg-white hover:bg-blue-50 text-sm font-semibold rounded-lg px-4 py-2"
+                              >
+                                Ask for this room
+                              </button>
                             )}
                           </div>
                         ))}
+                        {askedShown && asked?.key === key && (
+                          <div className="p-4" key={asked.offer.offerId}>
+                            <EnquiryForm
+                              need="STAY"
+                              city={h.city || sp.get('city') || ''}
+                              date={stayFrom}
+                              title={`Ask about ${h.name || 'this hotel'}`}
+                              intro={`${asked.offer.roomName}, ${stay}. Price seen: ${formatPaise(asked.offer.pricePaise)}. Our team will call you to check the room and price.`}
+                              note={`Hotel: ${h.name || h.hotelId}. ${asked.offer.roomName}. ${stay}. Price seen: Rs ${Math.round(asked.offer.pricePaise / 100)}`}
+                            />
+                          </div>
+                        )}
                       </div>
                     )}
                   </div>
@@ -413,6 +444,20 @@ function HotelsInner() {
               Prices are for the whole stay and include taxes unless shown as payable at the hotel. Prices can change until booked.
             </p>
           </>
+        )}
+
+        {!loading && !askedShown && (
+          <div className="mt-8">
+            <EnquiryForm
+              key={urlKey}
+              need="STAY"
+              city={sp.get('city') || ''}
+              date={searched ? stayFrom : ''}
+              title="Need help with a hotel? Send an enquiry"
+              intro="Tell us the city, dates and budget. Our team will call you with options. Asking is free."
+              note={searched ? `Hotel search: ${sp.get('hotel') || sp.get('city')}, ${stay}` : 'Hotel'}
+            />
+          </div>
         )}
       </div>
     </div>

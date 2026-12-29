@@ -31,6 +31,13 @@ export default function ContactPage() {
           </p>
         </section>
 
+        <section className="border rounded-xl p-6">
+          <h2 className="text-xl font-bold text-gray-900">Looking for a hotel, appliances or a service?</h2>
+          <p className="text-gray-600 mt-1">
+            <Link href="/enquiry" className="text-[#003B95] font-medium hover:underline">Send an enquiry</Link> and our team will call you back.
+          </p>
+        </section>
+
         <section>
           <h2 className="text-2xl font-bold text-gray-900 mb-4">What do you need help with?</h2>
           <div className="grid sm:grid-cols-2 gap-6">

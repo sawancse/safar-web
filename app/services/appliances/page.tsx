@@ -6,6 +6,7 @@ import { APPLIANCES, CATEGORIES, appliancesForCategory, ApplianceCategory } from
 import { lowest, priced } from '@/lib/fixed-prices';
 import { useFixedPrices } from '@/lib/useFixedPrices';
 import LocalVendors from '../_LocalVendors';
+import EnquiryForm from '@/components/EnquiryForm';
 import NearYouStrip from "@/components/search/NearYouStrip";
 
 const INR = (p: number) => `₹${(p / 100).toLocaleString('en-IN')}`;
@@ -67,6 +68,9 @@ export default function ApplianceLandingPage() {
                 </Link>
                 <a href="#catalogue" className="bg-white border border-gray-200 text-gray-800 rounded-full px-6 py-3 text-sm font-semibold hover:bg-gray-50 transition">
                   Browse catalogue
+                </a>
+                <a href="#enquiry" className="px-2 py-3 text-sm font-semibold text-gray-800 underline underline-offset-4 hover:text-black">
+                  Send an enquiry
                 </a>
               </div>
               <div className="mt-8 flex flex-wrap gap-x-8 gap-y-3">
@@ -149,12 +153,9 @@ export default function ApplianceLandingPage() {
           ))}
         </div>
 
-        <div className="mt-10 bg-gray-900 text-white rounded-2xl p-6 sm:p-8 text-center">
-          <h3 className="text-xl sm:text-2xl font-bold">Can't find what you need?</h3>
-          <p className="mt-2 text-white/80 text-sm">WhatsApp us with what you're looking for — we can source most commercial kitchen equipment.</p>
-          <Link href="/services/appliances/order" className="inline-block mt-4 bg-white text-gray-900 rounded-full px-6 py-2.5 text-sm font-bold hover:bg-gray-100 transition">
-            Start an order →
-          </Link>
+        <div className="mt-10">
+          <EnquiryForm need="APPLIANCE_RENTAL" title="Can’t find what you need? Send an enquiry"
+            intro="Tell us which appliances, how many and for how many days. Our team will call you with the price. Asking is free." />
         </div>
       </section>
 

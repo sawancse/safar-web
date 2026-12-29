@@ -142,6 +142,7 @@ export default function Navbar() {
     { href: '/dashboard', icon: '\u{1F9F3}', label: 'Bookings & Trips' },
     ...(HOTELS_ENABLED ? [{ href: '/hotels', icon: '\u{1F3E8}', label: 'Hotels' }] : []),
     ...(HOTEL_BOOKING_ENABLED ? [{ href: '/hotels/bookings', icon: '\u{1F6CF}', label: 'My Hotel Stays' }] : []),
+    { href: '/enquiry', icon: '\u{1F4DD}', label: 'Send an enquiry' },
     // Flights are switched off for now (see next.config.mjs redirects)
     ...(process.env.NEXT_PUBLIC_FLIGHTS_ENABLED === 'true' ? [
       { href: '/flights', icon: '\u{2708}', label: 'Flights' },
@@ -224,6 +225,9 @@ export default function Navbar() {
                 </Link>
               )}
               <ServicesMenuDesktop />
+              <Link href="/enquiry" className="hidden lg:block hover:text-white transition">
+                Enquiry
+              </Link>
             </>
           )}
         </div>
@@ -530,6 +534,9 @@ export default function Navbar() {
                   <span className="w-5 text-center">{'\u{1F3E8}'}</span> Hotels
                 </Link>
               )}
+              <Link href="/enquiry" className="flex items-center gap-3 py-2.5 text-gray-700 hover:text-orange-500" onClick={() => setMenuOpen(false)}>
+                <span className="w-5 text-center">{'\u{1F4DD}'}</span> Send an enquiry
+              </Link>
               <div className="pt-3">
                 <ServicesMenuMobile onNavigate={() => setMenuOpen(false)} />
               </div>

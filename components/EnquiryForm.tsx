@@ -23,8 +23,8 @@ const tenDigits = (raw: string) => {
 const todayIST = () => new Date(Date.now() + 5.5 * 3600e3).toISOString().slice(0, 10);
 
 /** "Tell us what you need": BhramanKaro staff call the customer back. The request is not sent to a vendor. */
-export default function EnquiryForm({ need = '', city: startCity = '', listingId, vendorName, title, note, lang = 'en' }: {
-  need?: string; city?: string; listingId?: string; vendorName?: string; title?: string; note?: string; lang?: 'en' | 'hi';
+export default function EnquiryForm({ need = '', city: startCity = '', date: startDate = '', listingId, vendorName, title, intro, note, lang = 'en' }: {
+  need?: string; city?: string; date?: string; listingId?: string; vendorName?: string; title?: string; intro?: string; note?: string; lang?: 'en' | 'hi';
 }) {
   const id = useId();
   const t = ENQUIRY_TEXT[lang];
@@ -33,7 +33,7 @@ export default function EnquiryForm({ need = '', city: startCity = '', listingId
   const [phone, setPhone] = useState('');
   const [type, setType] = useState(NEEDS.some(([v]) => v === need) ? need : '');
   const [city, setCity] = useState(startCity);
-  const [date, setDate] = useState('');
+  const [date, setDate] = useState(startDate);
   const [message, setMessage] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -75,7 +75,7 @@ export default function EnquiryForm({ need = '', city: startCity = '', listingId
           <h2 id={`${id}-t`} className="text-lg font-bold text-gray-900">{title ?? t.title}</h2>
           <p className="mt-1 text-sm text-gray-700">
             {vendorName ? <>Questions about {vendorName}, or not sure what to book? Our team will help. It&apos;s free.</>
-              : t.intro}
+              : intro ?? t.intro}
           </p>
           <div className="mt-4 grid gap-3 sm:grid-cols-2">
             <label className={label}>{t.name}
