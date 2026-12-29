@@ -6,6 +6,7 @@ import CookCartButton from '@/components/CookCartButton';
 import LeadCapturePopup from '@/components/LeadCapturePopup';
 import AssistantChat from '@/components/AssistantChat';
 import GoogleAnalytics from '@/components/GoogleAnalytics';
+import ServiceEnquiry from '@/components/ServiceEnquiry';
 import { I18nProvider } from '@/lib/i18n';
 
 export const metadata: Metadata = {
@@ -84,6 +85,7 @@ export default function RootLayout({
         <I18nProvider>
           <Navbar />
           <main>{children}</main>
+          <ServiceEnquiry />
           <CookCartButton />
           <LeadCapturePopup />
           <AssistantChat />
