@@ -277,6 +277,16 @@ function Welcome({ onSay }: { onSay: (text: string) => void }) {
           </button>
         ))}
       </div>
+      {!ASSISTANT_USES_AI && (
+        <button type="button" onClick={() => onSay('Send an enquiry')}
+          className="mt-3 flex min-h-[56px] w-full items-center gap-3 rounded-2xl border border-[#003B95] bg-blue-50 px-4 py-2.5 text-left hover:bg-blue-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#003B95]">
+          <span aria-hidden className="text-2xl">📝</span>
+          <span>
+            <span className="block text-sm font-semibold text-[#003B95]">Send an enquiry</span>
+            <span className="block text-xs text-gray-700">Appliances, hotels or anything else. Our team calls you.</span>
+          </span>
+        </button>
+      )}
       <p className="mt-6 text-sm font-semibold text-gray-900">Try asking</p>
       <div className="mt-2 flex flex-wrap gap-2">
         {EXAMPLES.map(s => <button key={s} type="button" onClick={() => onSay(s)} className={CHIP}>{s}</button>)}
