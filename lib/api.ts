@@ -3491,7 +3491,7 @@ export const api = {
 
 /** "Tell us what you need" form. Public, and sent without the login token like the form below. */
 export async function sendEnquiry(body: {
-  name: string; phone: string; serviceType: string; city: string; eventDate?: string; message?: string; listingId?: string; page?: string;
+  name: string; phone: string; email?: string; serviceType: string; city: string; eventDate?: string; message?: string; listingId?: string; page?: string;
 } & Campaign): Promise<void> {
   await postPublic('/api/v1/services/enquiries', body);
 }

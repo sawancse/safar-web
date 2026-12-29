@@ -31,6 +31,7 @@ export default function EnquiryForm({ need = '', city: startCity = '', date: sta
   const needs = lang === 'hi' ? Object.entries(HINDI_NEEDS) : NEEDS;
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('');
+  const [email, setEmail] = useState('');
   const [type, setType] = useState(NEEDS.some(([v]) => v === need) ? need : '');
   const [city, setCity] = useState(startCity);
   const [date, setDate] = useState(startDate);
@@ -44,6 +45,7 @@ export default function EnquiryForm({ need = '', city: startCity = '', date: sta
     const mobile = tenDigits(phone);
     const problem = !name.trim() ? t.noName
       : !/^[6-9]\d{9}$/.test(mobile) ? t.noPhone
+        : email.trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email.trim()) ? t.badEmail
         : !type ? t.noNeed
           : !city.trim() ? t.noCity : '';
     setError(problem);
@@ -51,7 +53,7 @@ export default function EnquiryForm({ need = '', city: startCity = '', date: sta
     setBusy(true);
     try {
       await sendEnquiry({
-        name, phone: mobile, serviceType: type, city, eventDate: date || undefined, message: [note, message.trim()].filter(Boolean).join('. ').slice(0, 500) || undefined,
+        name, phone: mobile, email: email.trim() || undefined, serviceType: type, city, eventDate: date || undefined, message: [note, message.trim()].filter(Boolean).join('. ').slice(0, 500) || undefined,
         listingId, page: window.location.pathname, ...campaign(),
       });
       track('generate_lead', { service_type: type, from: listingId ? 'vendor_page' : window.location.pathname.split('/')[1] || 'form' });
@@ -85,6 +87,10 @@ export default function EnquiryForm({ need = '', city: startCity = '', date: sta
               <input className={field} type="tel" inputMode="tel" autoComplete="tel" placeholder="98765 43210" maxLength={20}
                 value={phone} onChange={e => setPhone(e.target.value)} />
             </label>
+            <label className={label}>{t.email} <span className="font-normal text-gray-600">{t.moreHint}</span>
+              <input className={field} type="email" inputMode="email" autoComplete="email" maxLength={160}
+                value={email} onChange={e => setEmail(e.target.value)} />
+            </label>
             <label className={label}>{t.need}
               <select className={field} value={type} onChange={e => setType(e.target.value)}>
                 <option value="">{t.choose}</option>
@@ -97,7 +103,7 @@ export default function EnquiryForm({ need = '', city: startCity = '', date: sta
             <label className={label}>{t.date} <span className="font-normal text-gray-600">{t.dateHint}</span>
               <input className={field} type="date" min={todayIST()} value={date} onChange={e => setDate(e.target.value)} />
             </label>
-            <label className={label}>{t.more} <span className="font-normal text-gray-600">{t.moreHint}</span>
+            <label className={`${label} sm:col-span-2`}>{t.more} <span className="font-normal text-gray-600">{t.moreHint}</span>
               <input className={field} value={message} onChange={e => setMessage(e.target.value)} maxLength={500} />
             </label>
           </div>
