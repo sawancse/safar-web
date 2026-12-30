@@ -106,7 +106,6 @@ export default function CookPanel({ view }: { view?: string | null }) {
   const [chef, setChef] = useState<any>(null);
   const [bookings, setBookings] = useState<any[]>([]);
   const [events, setEvents] = useState<any[]>([]);
-  const [subscriptions, setSubscriptions] = useState<any[]>([]);
   const [activeTab, setActiveTab] = useState(view || 'overview');
   // On a phone the tab bar is wider than the screen: keep the open tab in view
   useEffect(() => {
@@ -158,10 +157,9 @@ export default function CookPanel({ view }: { view?: string | null }) {
         }
         // Load bookings + gallery
         try {
-          const [b, e, s] = await Promise.all([
+          const [b, e] = await Promise.all([
             api.getChefIncomingBookings(token),
             api.getChefIncomingEvents(token).catch(() => []),
-            api.getChefIncomingSubscriptions(token).catch(() => []),
           ]);
           // Newest first — sort by createdAt desc so the chef sees fresh
           // requests at the top instead of having to scroll past stale ones.
@@ -169,7 +167,6 @@ export default function CookPanel({ view }: { view?: string | null }) {
             new Date(y?.createdAt || 0).getTime() - new Date(x?.createdAt || 0).getTime();
           setBookings(((b || []) as any[]).slice().sort(byCreatedDesc));
           setEvents(((e || []) as any[]).slice().sort(byCreatedDesc));
-          setSubscriptions(((s || []) as any[]).slice().sort(byCreatedDesc));
         } catch (err: any) {
           console.error('Failed to load chef bookings:', err);
           setBookingsError(err?.message || 'Failed to load bookings');
@@ -480,7 +477,6 @@ export default function CookPanel({ view }: { view?: string | null }) {
     { key: 'overview', label: 'Overview' },
     { key: 'bookings', label: `Bookings (${bookings.length})` },
     { key: 'events', label: `Events (${events.length})` },
-    { key: 'subscriptions', label: `Subscriptions (${subscriptions.length})` },
     { key: 'gallery', label: `Gallery (${gallery.length})` },
     { key: 'team', label: `My Team (${staff.filter((m: any) => m.active).length})` },
     { key: 'profile', label: 'Profile' },
@@ -666,7 +662,7 @@ export default function CookPanel({ view }: { view?: string | null }) {
                         {b.status === 'PENDING_PAYMENT' ? 'Awaiting Payment' : b.status?.replace(/_/g, ' ')}
                       </span>
                     </div>
-                    <p className="text-xs text-gray-500">{b.bookingRef} · {formatDateTime(b.serviceDate, b.serviceTime)} · {b.mealType}</p>
+                    <p className="text-xs text-gray-500">{b.bookingRef} · {formatDateTime(b.serviceDate, b.serviceTime)} · {b.serviceType === 'MONTHLY' ? 'One month' : b.mealType}</p>
                     <p className="text-xs text-gray-500">{b.guestsCount} guests | {b.address}, {b.city}</p>
                     {b.createdAt && <p className="text-[11px] text-gray-400 mt-0.5">Booked on {formatBookedOn(b.createdAt)}</p>}
                     {b.specialRequests && <p className="text-xs text-orange-600 mt-1 italic">"{b.specialRequests}"</p>}
@@ -919,34 +915,6 @@ export default function CookPanel({ view }: { view?: string | null }) {
                     })}
                   </div>
                 )}
-              </div>
-            ))}
-          </div>
-        )}
-
-        {/* ── Subscriptions Tab ─────────────────────────────────── */}
-        {activeTab === 'subscriptions' && (
-          <div className="space-y-3">
-            {subscriptions.length === 0 ? (
-              <EmptyState icon="📆" title="No subscriptions yet" sub="Monthly meal subscription customers will appear here." />
-            ) : subscriptions.map(s => (
-              <div key={s.id} className="bg-white border rounded-2xl p-5 hover:shadow-sm transition">
-                <div className="flex items-start justify-between">
-                  <div>
-                    <div className="flex items-center gap-2 mb-1">
-                      <p className="font-semibold text-gray-900">{s.customerName || 'Customer'}</p>
-                      <span className={`text-[10px] px-2 py-0.5 rounded-full font-medium ${STATUS_COLORS[s.status] || 'bg-gray-100'}`}>{s.status}</span>
-                    </div>
-                    <p className="text-xs text-gray-500">{s.subscriptionRef} | {s.mealsPerDay} meals/day | {s.schedule}</p>
-                    <p className="text-xs text-gray-500">{s.mealTypes} | {s.address}, {s.city}</p>
-                    {s.createdAt && <p className="text-[11px] text-gray-400 mt-0.5">Booked on {formatBookedOn(s.createdAt)}</p>}
-                    {s.dietaryPreferences && <p className="text-xs text-orange-600 mt-1">Diet: {s.dietaryPreferences}</p>}
-                  </div>
-                  <div className="text-right">
-                    <p className="text-lg font-bold text-gray-900">{formatPaise(s.monthlyRatePaise)}<span className="text-xs text-gray-400">/mo</span></p>
-                    <p className="text-xs text-green-600 font-medium">You earn {formatPaise(s.chefEarningsPaise)}/mo</p>
-                  </div>
-                </div>
               </div>
             ))}
           </div>

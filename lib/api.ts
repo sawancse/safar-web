@@ -2552,16 +2552,12 @@ export const api = {
       headers: { Authorization: `Bearer ${token}` },
     }),
 
+  /** A monthly plan: answers with the one-month booking whose advance has to be paid. */
   createChefSubscription: (data: any, token: string) =>
     apiFetch<any>('/api/v1/chef-subscriptions', {
       method: 'POST',
       headers: { Authorization: `Bearer ${token}` },
       body: JSON.stringify(data),
-    }),
-
-  getMyChefSubscriptions: (token: string) =>
-    apiFetch<any[]>('/api/v1/chef-subscriptions/my', {
-      headers: { Authorization: `Bearer ${token}` },
     }),
 
   createEventBooking: (data: any, token?: string) =>
@@ -2696,13 +2692,6 @@ export const api = {
 
   modifyEventBooking: (id: string, data: any, token: string) =>
     apiFetch<any>(`/api/v1/chef-events/${id}`, {
-      method: 'PUT',
-      headers: { Authorization: `Bearer ${token}` },
-      body: JSON.stringify(data),
-    }),
-
-  modifySubscription: (id: string, data: any, token: string) =>
-    apiFetch<any>(`/api/v1/chef-subscriptions/${id}`, {
       method: 'PUT',
       headers: { Authorization: `Bearer ${token}` },
       body: JSON.stringify(data),
@@ -2855,11 +2844,6 @@ export const api = {
   completeEventAsVendor: (eventId: string, token: string) =>
     apiFetch<any>(`/api/v1/chef-events/${eventId}/complete-as-vendor`, {
       method: 'POST',
-      headers: { Authorization: `Bearer ${token}` },
-    }),
-
-  getChefIncomingSubscriptions: (token: string) =>
-    apiFetch<any[]>('/api/v1/chef-subscriptions/chef', {
       headers: { Authorization: `Bearer ${token}` },
     }),
 

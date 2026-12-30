@@ -106,7 +106,6 @@ function BookCookPageContent() {
   const [appliances, setAppliances] = useState<string[]>([]);
   const [crockery, setCrockery]     = useState<string[]>([]);
   // Subscription fields
-  const [plan, setPlan] = useState('Full Day');
   const [mealsPerDay, setMealsPerDay] = useState(2);
   const [schedule, setSchedule] = useState('Mon-Sat');
   const [startDate, setStartDate] = useState('');
@@ -153,6 +152,7 @@ function BookCookPageContent() {
   // Calculate estimated price for display
   function getEstimatedTotal(): number {
     if (!chef) return 0;
+    if (serviceType === 'MONTHLY') return chef.monthlyRatePaise || 0;
     const guests = guestsCount || 1;
     const meals = numberOfMeals || 1;
     // Per-plate pricing only applies when a paid menu is selected (event-style billing).
@@ -193,12 +193,11 @@ function BookCookPageContent() {
         // Show payment step
         setBooking(result);
       } else if (serviceType === 'MONTHLY') {
-        await api.createChefSubscription({
-          chefId, plan, mealsPerDay, mealTypes: mealType, schedule,
-          monthlyRatePaise: chef?.monthlyRatePaise || 0, startDate: startDate || serviceDate,
+        setBooking(await api.createChefSubscription({
+          chefId, mealsPerDay, mealTypes: mealType, schedule,
+          startDate, guestsCount,
           address, city, locality, pincode, specialRequests, dietaryPreferences, customerName,
-        }, t);
-        setSuccess('Subscription created! Your meals will start on the selected date.');
+        }, t));
       } else if (serviceType === 'EVENT') {
         await api.createEventBooking({
           chefId, eventType, eventDate: serviceDate, eventTime: serviceTime,
@@ -253,7 +252,7 @@ function BookCookPageContent() {
         <div className="bg-green-50 border border-green-200 rounded-xl p-6 text-center">
           <div className="text-4xl mb-3">&#x2705;</div>
           <p className="font-semibold text-green-800 mb-2">{success}</p>
-          {booking && serviceType === 'DAILY' && (
+          {booking && (
             <div className="bg-white rounded-lg border border-green-100 p-4 mt-4 text-left space-y-2">
               <h3 className="font-semibold text-gray-900 text-sm">Payment Breakdown</h3>
               <div className="flex justify-between text-sm">
@@ -283,7 +282,7 @@ function BookCookPageContent() {
   }
 
   // Payment step: booking created, now pay 10% advance
-  if (booking && booking.status === 'PENDING_PAYMENT' && serviceType === 'DAILY') {
+  if (booking && booking.status === 'PENDING_PAYMENT') {
     return (
       <div className="max-w-2xl mx-auto px-4 py-8">
         <h1 className="text-2xl font-bold text-gray-900 mb-2">Pay Advance to Confirm</h1>
@@ -307,12 +306,20 @@ function BookCookPageContent() {
           <div className="grid grid-cols-2 gap-2 text-sm">
             <span className="text-gray-500">Booking Ref</span>
             <span className="font-medium text-right">{booking.bookingRef}</span>
-            <span className="text-gray-500">Service Date</span>
+            <span className="text-gray-500">{booking.serviceType === 'MONTHLY' ? 'One month from' : 'Service Date'}</span>
             <span className="font-medium text-right">{booking.serviceDate}</span>
-            <span className="text-gray-500">Time</span>
-            <span className="font-medium text-right">{booking.serviceTime}</span>
-            <span className="text-gray-500">Meal Type</span>
-            <span className="font-medium text-right">{booking.mealType}</span>
+            {booking.serviceTime && (
+              <>
+                <span className="text-gray-500">Time</span>
+                <span className="font-medium text-right">{booking.serviceTime}</span>
+              </>
+            )}
+            {booking.mealType && (
+              <>
+                <span className="text-gray-500">Meal Type</span>
+                <span className="font-medium text-right">{booking.mealType.replace(/_/g, ' ')}</span>
+              </>
+            )}
             <span className="text-gray-500">Guests</span>
             <span className="font-medium text-right">{booking.guestsCount}</span>
             {booking.menuName && (
@@ -453,7 +460,7 @@ function BookCookPageContent() {
             </div>
           ) : (
             <div>
-              <label className="block text-xs font-medium text-gray-600 mb-1">{serviceType === 'EVENT' ? 'Guest Count' : 'Guests'} *</label>
+              <label className="block text-xs font-medium text-gray-600 mb-1">{serviceType === 'EVENT' ? 'Guest Count' : 'People'} *</label>
               <input type="number" min={1} value={guestsCount} onChange={e => setGuestsCount(Number(e.target.value))}
                 className="w-full border rounded-lg px-3 py-2 text-sm" />
             </div>
@@ -477,6 +484,24 @@ function BookCookPageContent() {
             </div>
           )}
         </div>
+        {serviceType === 'MONTHLY' && (
+          <div className="grid grid-cols-2 gap-4">
+            <div>
+              <label htmlFor="plan-days" className="block text-xs font-medium text-gray-600 mb-1">Days</label>
+              <select id="plan-days" value={schedule} onChange={e => setSchedule(e.target.value)}
+                className="w-full border rounded-lg px-3 py-2 text-sm">
+                <option value="Mon-Sat">Monday to Saturday</option>
+                <option value="Mon-Fri">Monday to Friday</option>
+                <option value="Every day">Every day</option>
+              </select>
+            </div>
+            <div>
+              <label htmlFor="plan-food" className="block text-xs font-medium text-gray-600 mb-1">Food preference</label>
+              <input id="plan-food" value={dietaryPreferences} onChange={e => setDietaryPreferences(e.target.value)}
+                className="w-full border rounded-lg px-3 py-2 text-sm" placeholder="e.g. veg, Jain" />
+            </div>
+          </div>
+        )}
 
         {/* Event specific */}
         {serviceType === 'EVENT' && (
@@ -560,12 +585,12 @@ function BookCookPageContent() {
           />
         )}
 
-        {/* Price Preview (for DAILY bookings) */}
-        {serviceType === 'DAILY' && estimatedTotal > 0 && (
+        {/* Price Preview */}
+        {serviceType !== 'EVENT' && estimatedTotal > 0 && (
           <div className="border rounded-xl p-4 bg-gray-50 space-y-2">
             <h4 className="text-sm font-semibold text-gray-700">Estimated Price</h4>
             <div className="flex justify-between text-sm">
-              <span className="text-gray-600">Total</span>
+              <span className="text-gray-600">{serviceType === 'MONTHLY' ? 'One month' : 'Total'}</span>
               <span className="font-medium">{formatPaise(estimatedTotal)}</span>
             </div>
             <div className="flex justify-between text-sm text-green-700">
@@ -582,9 +607,15 @@ function BookCookPageContent() {
           </div>
         )}
 
-        <button type="submit" disabled={saving}
+        {serviceType === 'MONTHLY' && (
+          <p className="text-xs text-gray-500">
+            {chef.monthlyRatePaise ? 'The plan runs for one month and does not renew by itself. It starts after you pay the advance and the cook accepts.'
+              : 'This cook has no monthly price yet. Please choose One Day.'}
+          </p>
+        )}
+        <button type="submit" disabled={saving || (serviceType === 'MONTHLY' && !chef.monthlyRatePaise)}
           className="w-full bg-orange-500 text-white font-semibold py-3 rounded-xl hover:bg-orange-600 disabled:opacity-50 transition">
-          {saving ? 'Submitting...' : serviceType === 'EVENT' ? 'Send Inquiry' : serviceType === 'MONTHLY' ? 'Start Subscription' : 'Proceed to Payment'}
+          {saving ? 'Submitting...' : serviceType === 'EVENT' ? 'Send Inquiry' : 'Proceed to Payment'}
         </button>
       </form>
     </div>

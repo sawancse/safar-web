@@ -120,9 +120,7 @@ function VendorDashboardPageContent() {
   const search = useSearchParams();
   const justSubmitted = search?.get('submitted') === '1';
   const [tab, setTab] = useState<TabKey>(search?.get('tab') === 'cooking' ? 'cooking' : search?.get('tab') === 'bookings' ? 'bookings' : 'listings');
-  const [cookView, setCookView] = useState(search?.get('view'));
   const [homeJobs, setHomeJobs] = useState<any[]>([]);    // cook-at-home bookings, once paid
-  const [plans, setPlans] = useState<any[]>([]);          // monthly plans
   // Cooks from before the shared sign-up have a cook page but no listing
   const [isCook, setIsCook] = useState(search?.get('tab') === 'cooking');
   // On a phone the tab bar is wider than the screen: keep the open tab in view
@@ -213,7 +211,6 @@ function VendorDashboardPageContent() {
         const byDate = (x: any, y: any) => String(y.serviceDate || '').localeCompare(String(x.serviceDate || ''));
         api.getChefIncomingBookings(token)
           .then(r => setHomeJobs((r || []).filter((x: any) => x.paymentStatus && x.paymentStatus !== 'UNPAID').sort(byDate))).catch(() => {});
-        api.getChefIncomingSubscriptions(token).then(r => setPlans((r || []).filter((x: any) => x.status === 'ACTIVE'))).catch(() => {});
       }
       setBankStatus(bk?.status ?? 'MISSING');
       setListings(l || []);
@@ -388,7 +385,7 @@ function VendorDashboardPageContent() {
       <div className="flex gap-1 mb-6 border-b border-gray-200 overflow-x-auto overflow-y-hidden">
         {([
           { key: 'listings',  label: 'My listings',     count: listings.length },
-          { key: 'bookings',  label: 'My bookings',     count: bookings.length + homeJobs.length + plans.length },
+          { key: 'bookings',  label: 'My bookings',     count: bookings.length + homeJobs.length },
           { key: 'inquiries', label: 'Open inquiries',  count: inquiries.length },
           { key: 'reviews',   label: 'Reviews',         count: reviewCount },
           ...(isCook ? [{ key: 'cooking', label: '👨‍🍳 Cooking & team' }] : []),
@@ -435,7 +432,7 @@ function VendorDashboardPageContent() {
       </div>
 
       {/* ── Cook's own screens: daily bookings, events, team, photos, rates ── */}
-      {tab === 'cooking' && <CookPanel view={cookView} />}
+      {tab === 'cooking' && <CookPanel view={search?.get('view')} />}
 
       {/* ── Listings tab ─────────────────────────────────────── */}
       {!loading && tab === 'listings' && (
@@ -471,10 +468,9 @@ function VendorDashboardPageContent() {
               {respondMsg}
             </div>
           )}
-          <CookHomeJobs jobs={homeJobs} plans={plans} assignments={assignments}
-            onDone={j => setHomeJobs(prev => prev.map(x => (x.id === j.id ? j : x)))}
-            onOpenPlans={() => { setCookView('subscriptions'); setTab('cooking'); }} />
-          {bookings.length === 0 && homeJobs.length + plans.length > 0 ? null : bookings.length === 0 ? (
+          <CookHomeJobs jobs={homeJobs} assignments={assignments}
+            onDone={j => setHomeJobs(prev => prev.map(x => (x.id === j.id ? j : x)))} />
+          {bookings.length === 0 && homeJobs.length > 0 ? null : bookings.length === 0 ? (
             <div className="bg-white border border-gray-200 rounded-xl p-6 text-center text-sm text-gray-500">
               No bookings yet. Open inquiries near you appear in the next tab — claim one to get started.
             </div>

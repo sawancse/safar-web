@@ -10,6 +10,8 @@ type Job = { status: string; payoutPaise?: number; payoutStatus?: string | null;
 const inr = (p?: number) => `₹${((p || 0) / 100).toLocaleString('en-IN')}`;
 const MEAL = (b: any) => b.serviceType === 'MONTHLY' ? 'Cooking for a month'
   : `Cooking at home${b.mealType ? ` · ${b.mealType.charAt(0)}${b.mealType.slice(1).toLowerCase().replace(/_/g, ' ')}` : ''}`;
+/** A month is finished in its last days, not on the first one (the server checks it too). */
+const monthRunning = (b: any) => b.serviceType === 'MONTHLY' && Date.now() < new Date(`${b.serviceDate}T00:00:00+05:30`).getTime() + 27 * 86400000;
 const STATE: Record<string, [string, string]> = {
   PENDING:     ['Waiting for your answer', 'bg-orange-100 text-orange-700'],
   CONFIRMED:   ['Accepted', 'bg-green-100 text-green-700'],
@@ -19,8 +21,8 @@ const STATE: Record<string, [string, string]> = {
 };
 
 /** Cook-at-home bookings in "My bookings": answered, started and paid like every other vendor's job. */
-export default function CookHomeJobs({ jobs, plans, assignments, onDone, onOpenPlans }: {
-  jobs: any[]; plans: any[]; assignments: Record<string, Job>; onDone: (j: any) => void; onOpenPlans: () => void;
+export default function CookHomeJobs({ jobs, assignments, onDone }: {
+  jobs: any[]; assignments: Record<string, Job>; onDone: (j: any) => void;
 }) {
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState('');
@@ -60,7 +62,7 @@ export default function CookHomeJobs({ jobs, plans, assignments, onDone, onOpenP
             </div>
             {open && (
               <div className="mt-3 pt-3 border-t border-gray-100 flex items-center justify-end gap-2 flex-wrap">
-                {b.status !== 'PENDING' && (
+                {b.status !== 'PENDING' && !monthRunning(b) && (
                   <button onClick={() => done(b.id)} disabled={busy === b.id}
                     className="text-xs font-semibold px-3 py-1.5 rounded-lg border border-green-600 text-green-700 hover:bg-green-50 disabled:opacity-50">
                     {busy === b.id ? 'Saving…' : '✓ Cooking finished'}
@@ -76,16 +78,6 @@ export default function CookHomeJobs({ jobs, plans, assignments, onDone, onOpenP
           </div>
         );
       })}
-      {plans.map(s => (
-        <button key={s.id} onClick={onOpenPlans} className="w-full text-left bg-white border border-gray-200 rounded-xl p-4 flex items-start gap-3 hover:bg-gray-50">
-          <span className="text-2xl shrink-0">📅</span>
-          <span className="flex-1 min-w-0">
-            <span className="block font-semibold text-gray-900">Monthly plan{s.plan ? ` · ${s.plan}` : ''}</span>
-            <span className="block text-xs text-gray-500">Ref: {s.subscriptionRef} · from {formatDateTime(s.startDate, '')}{s.city ? ` · ${s.city}` : ''}</span>
-          </span>
-          <span className="text-sm font-bold text-gray-900 shrink-0">{inr(s.monthlyRatePaise)}<span className="text-[11px] font-normal text-gray-500"> / month</span></span>
-        </button>
-      ))}
     </>
   );
 }

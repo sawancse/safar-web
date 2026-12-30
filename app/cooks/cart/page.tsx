@@ -41,7 +41,6 @@ export default function CookCartPage() {
             mealsPerDay: item.mealsPerDay || 2,
             mealTypes: item.mealTypes || 'Lunch, Dinner',
             schedule: item.schedule || 'Mon-Sat',
-            monthlyRatePaise: item.estimatedPricePaise,
             startDate: item.serviceDate,
             address: item.address || '',
             city: item.city || '',
@@ -51,7 +50,7 @@ export default function CookCartPage() {
             dietaryPreferences: item.dietaryPreferences || '',
             customerName: item.customerName || '',
           }, token);
-          checkoutResults.push({ itemId: item.id, status: 'success', message: `Subscribed! Ref: ${booking.subscriptionRef}`, booking });
+          checkoutResults.push({ itemId: item.id, status: 'success', message: `Monthly plan booked, please pay the advance. Ref: ${booking.bookingRef}`, booking });
         } else if (item.serviceType === 'EVENT') {
           booking = await api.createEventBooking({
             chefId: item.chefId,

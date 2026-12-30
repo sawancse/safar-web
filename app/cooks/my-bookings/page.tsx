@@ -45,7 +45,7 @@ const PAYMENT_STATUS_LABELS: Record<string, { label: string; color: string }> = 
 
 const MODIFIABLE_BOOKING = ['PENDING_PAYMENT', 'PENDING'];
 const MODIFIABLE_EVENT = ['INQUIRY', 'QUOTED'];
-const MODIFIABLE_SUB = ['ACTIVE'];
+
 
 const APPLIANCE_OPTIONS = [
   'Gas stove', 'Oven', 'Microwave', 'Tandoor', 'OTG',
@@ -117,7 +117,6 @@ function Chips({ label, options, selected, onChange, hint }: {
 export default function MyChefBookingsPage() {
   const router = useRouter();
   const [bookings, setBookings] = useState<any[]>([]);
-  const [subscriptions, setSubscriptions] = useState<any[]>([]);
   const [events, setEvents] = useState<any[]>([]);
   const [eventVendors, setEventVendors] = useState<Record<string, any>>({});
   const [activeTab, setActiveTab] = useState('bookings');
@@ -240,7 +239,7 @@ export default function MyChefBookingsPage() {
   const [rating, setRating] = useState(5);
   const [reviewComment, setReviewComment] = useState('');
   const [aspects, setAspects] = useState({ quality: 0, punctuality: 0, value: 0 });
-  const [editModal, setEditModal] = useState<{ item: any; type: 'booking' | 'event' | 'subscription' } | null>(null);
+  const [editModal, setEditModal] = useState<{ item: any; type: 'booking' | 'event' } | null>(null);
   const [editForm, setEditForm] = useState<any>({});
   const [editMenus, setEditMenus] = useState<any[]>([]);
   const [saving, setSaving] = useState(false);
@@ -261,14 +260,12 @@ export default function MyChefBookingsPage() {
 
     Promise.all([
       api.getMyChefBookings(token).catch(() => []),
-      api.getMyChefSubscriptions(token).catch(() => []),
       api.getMyEventBookings(token).catch(() => []),
-    ]).then(([b, s, e]) => {
+    ]).then(([b, e]) => {
       // Newest first — sort by createdAt desc so the most recent booking sits at the top.
       const byCreatedDesc = (x: any, y: any) =>
         new Date(y?.createdAt || 0).getTime() - new Date(x?.createdAt || 0).getTime();
       setBookings(((b || []) as any[]).slice().sort(byCreatedDesc));
-      setSubscriptions(((s || []) as any[]).slice().sort(byCreatedDesc));
       const sortedEvents = ((e || []) as any[]).slice().sort(byCreatedDesc);
       setEvents(sortedEvents);
 
@@ -341,9 +338,9 @@ export default function MyChefBookingsPage() {
     }
   }
 
-  function openEdit(item: any, type: 'booking' | 'event' | 'subscription') {
+  function openEdit(item: any, type: 'booking' | 'event') {
     setEditMenus([]);
-    if (type === 'booking' && item.chefId) {
+    if (type === 'booking' && item.chefId && item.serviceType !== 'MONTHLY') {   // a month has one price
       api.getChefMenus(item.chefId).then(m => setEditMenus(Array.isArray(m) ? m : [])).catch(() => {});
     }
     setEditForm(
@@ -354,16 +351,11 @@ export default function MyChefBookingsPage() {
         menuId: item.menuId || '',
         appliances: safeParseArray(item.appliancesJson),
         crockery:   safeParseArray(item.crockeryJson),
-      } : type === 'event' ? {
+      } : {
         eventDate: item.eventDate || '', eventTime: item.eventTime || '',
         guestCount: item.guestCount || '', durationHours: item.durationHours || '',
         venueAddress: item.venueAddress || '', city: item.city || '', pincode: item.pincode || '',
         menuDescription: item.menuDescription || '', specialRequests: item.specialRequests || '',
-      } : {
-        mealsPerDay: item.mealsPerDay || '', mealTypes: item.mealTypes || '',
-        schedule: item.schedule || '', address: item.address || '', city: item.city || '',
-        pincode: item.pincode || '', specialRequests: item.specialRequests || '',
-        dietaryPreferences: item.dietaryPreferences || '',
       }
     );
     setEditModal({ item, type });
@@ -381,7 +373,7 @@ export default function MyChefBookingsPage() {
       if (v === '' || v === null || v === undefined) return;
       if (k === 'appliances') { payload.appliancesJson = JSON.stringify(v); return; }
       if (k === 'crockery')   { payload.crockeryJson   = JSON.stringify(v); return; }
-      payload[k] = ['guestsCount', 'guestCount', 'durationHours', 'mealsPerDay'].includes(k) ? Number(v) : v;
+      payload[k] = ['guestsCount', 'guestCount', 'durationHours'].includes(k) ? Number(v) : v;
     });
 
     try {
@@ -389,12 +381,9 @@ export default function MyChefBookingsPage() {
       if (type === 'booking') {
         updated = await api.modifyChefBooking(item.id, payload, token);
         setBookings(prev => prev.map(b => b.id === item.id ? updated : b));
-      } else if (type === 'event') {
+      } else {
         updated = await api.modifyEventBooking(item.id, payload, token);
         setEvents(prev => prev.map(e => e.id === item.id ? updated : e));
-      } else {
-        updated = await api.modifySubscription(item.id, payload, token);
-        setSubscriptions(prev => prev.map(s => s.id === item.id ? updated : s));
       }
       setEditModal(null);
     } catch (err: any) {
@@ -406,7 +395,6 @@ export default function MyChefBookingsPage() {
 
   const tabs = [
     { key: 'bookings', label: `Bookings (${bookings.length})` },
-    { key: 'subscriptions', label: `Subscriptions (${subscriptions.length})` },
     { key: 'events', label: `Events (${events.length})` },
   ];
 
@@ -473,7 +461,8 @@ export default function MyChefBookingsPage() {
                         <span className="text-xs text-orange-500">→</span>
                       </Link>
                       <p className="text-xs text-gray-500">Ref: {b.bookingRef} · {formatDateTime(b.serviceDate, b.serviceTime)}</p>
-                      <p className="text-xs text-gray-500">{b.mealType} | {b.guestsCount} guests | {b.address}</p>
+                      <p className="text-xs text-gray-500">{[b.serviceType === 'MONTHLY' ? 'One month' : null, b.mealType?.replace(/_/g, ' '), `${b.guestsCount} guests`, b.address].filter(Boolean).join(' | ')}</p>
+                      {b.serviceType === 'MONTHLY' && b.specialRequests && <p className="text-xs text-gray-500">{b.specialRequests}</p>}
                       {b.createdAt && <p className="text-[11px] text-gray-400 mt-0.5">Booked on {formatBookedOn(b.createdAt)}</p>}
                     </div>
                     <div className="text-right">
@@ -635,36 +624,6 @@ export default function MyChefBookingsPage() {
                 </div>
                 );
               })}
-            </div>
-          )}
-
-          {/* Subscriptions */}
-          {activeTab === 'subscriptions' && (
-            <div className="space-y-4">
-              {subscriptions.length === 0 ? (
-                <p className="text-center text-gray-400 py-12">No subscriptions yet</p>
-              ) : subscriptions.map(s => (
-                <div key={s.id} className="border rounded-xl p-4">
-                  <div className="flex items-start justify-between">
-                    <div>
-                      <p className="font-semibold text-gray-900">{s.chefName || 'Cook'} — {s.plan}</p>
-                      <p className="text-xs text-gray-500">Ref: {s.subscriptionRef} | {s.mealsPerDay} meals/day | {s.schedule}</p>
-                      <p className="text-xs text-gray-500">{s.mealTypes} | {s.address}</p>
-                      {s.createdAt && <p className="text-[11px] text-gray-400 mt-0.5">Booked on {formatBookedOn(s.createdAt)}</p>}
-                    </div>
-                    <div className="text-right">
-                      <span className={`text-xs px-2 py-1 rounded-full font-medium ${STATUS_COLORS[s.status] || 'bg-gray-100'}`}>{s.status}</span>
-                      <p className="text-sm font-bold mt-1">{formatPaise(s.monthlyRatePaise)}/mo</p>
-                    </div>
-                  </div>
-                  {MODIFIABLE_SUB.includes(s.status) && (
-                    <div className="flex gap-2 mt-3">
-                      <button onClick={() => openEdit(s, 'subscription')}
-                        className="text-xs text-blue-600 border border-blue-200 px-3 py-1 rounded-lg hover:bg-blue-50">Modify</button>
-                    </div>
-                  )}
-                </div>
-              ))}
             </div>
           )}
 
@@ -1023,7 +982,7 @@ export default function MyChefBookingsPage() {
         <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4" onClick={() => setEditModal(null)}>
           <div className="bg-white rounded-2xl p-6 max-w-md w-full max-h-[80vh] overflow-y-auto" onClick={e => e.stopPropagation()}>
             <h3 className="text-lg font-bold mb-4">
-              Modify {editModal.type === 'booking' ? 'Booking' : editModal.type === 'event' ? 'Event' : 'Subscription'}
+              Modify {editModal.type === 'booking' ? 'Booking' : 'Event'}
             </h3>
             {editModal.type === 'booking' && editModal.item.paymentStatus === 'ADVANCE_PAID' && (
               <div className="text-xs bg-blue-50 border border-blue-200 p-3 rounded-lg mb-4 space-y-1">
@@ -1103,20 +1062,6 @@ export default function MyChefBookingsPage() {
                     value={editForm.menuDescription}
                     onChange={(v: string) => setEditForm({...editForm, menuDescription: v})}
                   />
-                  <Field label="Special Requests" value={editForm.specialRequests} onChange={(v: string) => setEditForm({...editForm, specialRequests: v})} textarea />
-                </>
-              )}
-              {editModal.type === 'subscription' && (
-                <>
-                  <Field label="Meals per Day" type="number" value={editForm.mealsPerDay} onChange={(v: string) => setEditForm({...editForm, mealsPerDay: v})} />
-                  <Field label="Meal Types" value={editForm.mealTypes} onChange={(v: string) => setEditForm({...editForm, mealTypes: v})} placeholder="e.g. Lunch, Dinner" />
-                  <Field label="Schedule" value={editForm.schedule} onChange={(v: string) => setEditForm({...editForm, schedule: v})} placeholder="e.g. Mon-Sat" />
-                  <Field label="Dietary Preferences" value={editForm.dietaryPreferences} onChange={(v: string) => setEditForm({...editForm, dietaryPreferences: v})} />
-                  <Field label="Address" value={editForm.address} onChange={(v: string) => setEditForm({...editForm, address: v})} />
-                  <div className="grid grid-cols-2 gap-3">
-                    <CityAutocomplete value={editForm.city} onChange={(v: string) => setEditForm({...editForm, city: v})} />
-                    <Field label="Pincode" value={editForm.pincode} onChange={(v: string) => setEditForm({...editForm, pincode: v})} />
-                  </div>
                   <Field label="Special Requests" value={editForm.specialRequests} onChange={(v: string) => setEditForm({...editForm, specialRequests: v})} textarea />
                 </>
               )}

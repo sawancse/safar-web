@@ -263,17 +263,6 @@ export default function ChefProfilePage() {
                 className="block bg-green-600 text-white text-sm font-semibold py-2.5 rounded-lg hover:bg-green-700 transition">
                 Subscribe Monthly
               </Link>
-              <button onClick={() => {
-                const start = prompt('Start date (YYYY-MM-DD):');
-                if (!start) return;
-                addToCart({ chefId: chef.id, chefName: chef.name, serviceType: 'MONTHLY',
-                  serviceDate: start, serviceTime: '', guestsCount: 1, numberOfMeals: 1,
-                  plan: 'Full Day', mealsPerDay: 2, mealTypes: 'Lunch, Dinner', schedule: 'Mon-Sat',
-                  estimatedPricePaise: chef.monthlyRatePaise });
-                alert('Monthly plan added to cart!');
-              }} className="block w-full mt-2 border border-green-300 text-green-600 text-xs font-medium py-2 rounded-lg hover:bg-green-50 transition">
-                + Add to Cart
-              </button>
             </div>
           )}
           {chef.eventMinPlatePaise > 0 && (
@@ -304,7 +293,7 @@ export default function ChefProfilePage() {
 
         {/* ── Tabs ── */}
         <div className="mt-8">
-          <div className="flex border-b">
+          <div className="flex border-b overflow-x-auto">
             {(['about', 'menus', 'reviews', 'gallery', 'calendar'] as const).map(tab => (
               <button key={tab} onClick={() => setActiveTab(tab)}
                 className={`px-5 py-3 text-sm font-medium border-b-2 transition capitalize
