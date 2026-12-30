@@ -53,7 +53,7 @@ function serviceMeta(b: any): { label: string; emoji: string } {
       if (md?.type && SERVICE_LABELS[md.type]) return SERVICE_LABELS[md.type];
     } catch { /* fall through */ }
   }
-  return { label: 'Event', emoji: '🎉' };
+  return { label: 'Cooking for an event', emoji: '👨‍🍳' };   // cook events carry no service type
 }
 
 const FIELD_LABEL: Record<string, string> = {

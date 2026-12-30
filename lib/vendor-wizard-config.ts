@@ -725,6 +725,75 @@ export const WIZARD_CONFIGS: Record<string, WizardConfig> = {
     ],
   },
 
+  // ────────────────── COOK (V66) ──────────────────────────
+  // On approval this creates the cook's page (/cooks/{id}). The team is added afterwards,
+  // in the dashboard under "Cooking & team".
+  COOK: {
+    serviceType: 'COOK',
+    displayName: 'Cook',
+    hero: { emoji: '👨‍🍳', tagline: 'Cook daily meals at home, by the month, or for events' },
+    pricingPattern: 'PER_TIME_BLOCK',
+    calendarMode: 'DAY_GRAIN',
+    defaultLeadTimeHours: 24,
+    requiredKyc: ['AADHAAR', 'PAN', 'FSSAI'],
+    steps: [
+      {
+        key: 'business', title: 'About you',
+        fields: COMMON_BUSINESS_FIELDS.filter(f => f.key !== 'foundedYear').map(f =>
+          f.key === 'businessName' ? { ...f, label: 'Your name or business name', placeholder: 'e.g. Sunita Home Kitchen' }
+          : f.key === 'vendorSlug' ? { ...f, placeholder: 'sunita-home-kitchen', helpText: 'Used for your QR code link' }
+          : f.key === 'tagline' ? { ...f, placeholder: 'Home-style North Indian food since 2018' }
+          : f.key === 'heroImageUrl' ? { ...f, label: 'Your photo' } : f),
+      },
+      {
+        key: 'cooking', title: 'Cooking & rates',
+        description: 'After approval you can add your team (assistant cooks, helpers, waiters) and photos of your food from your dashboard.',
+        fields: [
+          {
+            key: 'chefType', label: 'What kind of cook are you?', type: 'select', target: 'typeAttributes', required: true,
+            options: [
+              { value: 'DOMESTIC',         label: 'Home cook (daily meals)' },
+              { value: 'PROFESSIONAL',     label: 'Professional chef' },
+              { value: 'EVENT_SPECIALIST', label: 'Event cook / caterer' },
+            ],
+          },
+          {
+            key: 'cuisines', label: 'What do you cook?', type: 'multiselect', target: 'typeAttributes', required: true,
+            options: ['SOUTH_INDIAN', 'NORTH_INDIAN', 'BENGALI', 'MAHARASHTRIAN', 'GUJARATI', 'PUNJABI', 'HYDERABADI', 'KERALA',
+              'CHINESE', 'CONTINENTAL', 'MUGHLAI', 'STREET_FOOD', 'DESSERTS', 'VEGAN', 'JAIN']
+              .map(v => ({ value: v, label: v.charAt(0) + v.slice(1).toLowerCase().replace(/_/g, ' ') })),
+          },
+          { key: 'specialties',       label: 'Your best dishes', type: 'text', target: 'typeAttributes', placeholder: 'Biryani, tandoori, sweets' },
+          { key: 'experienceYears',   label: 'Years of experience', type: 'number', target: 'typeAttributes', placeholder: '5' },
+          { key: 'languages',         label: 'Languages you speak', type: 'text', target: 'typeAttributes', placeholder: 'Hindi, English' },
+          { key: 'dailyRateRupees',   label: 'Rate per day (₹)', type: 'number', target: 'typeAttributes', required: true, placeholder: '800' },
+          { key: 'monthlyRateRupees', label: 'Rate per month (₹)', type: 'number', target: 'typeAttributes', placeholder: '15000', helpText: 'If you take monthly customers.' },
+          { key: 'eventPlateRupees',  label: 'Lowest price per plate for events (₹)', type: 'number', target: 'typeAttributes', placeholder: '250', helpText: 'If you cook for events.' },
+          { key: 'eventMinPax',       label: 'Smallest event (guests)', type: 'number', target: 'typeAttributes', placeholder: '20' },
+          { key: 'eventMaxPax',       label: 'Largest event (guests)', type: 'number', target: 'typeAttributes', placeholder: '200' },
+        ],
+      },
+      {
+        key: 'coverage', title: 'Where you work',
+        fields: [
+          ...COMMON_COVERAGE_FIELDS.filter(f => f.key === 'homeCity' || f.key === 'homePincode'),
+          { key: 'localities', label: 'Areas you go to', type: 'text', target: 'typeAttributes', placeholder: 'Whitefield, Indiranagar' },
+        ],
+      },
+      {
+        key: 'kyc', title: 'KYC documents',
+        description: 'We check these before your page goes live.',
+        fields: [
+          { key: 'aadhaar', label: 'Aadhaar', type: 'kyc-doc', documentType: 'AADHAAR', required: true },
+          { key: 'pan',     label: 'PAN',     type: 'kyc-doc', documentType: 'PAN',     required: true },
+          { key: 'fssai',   label: 'FSSAI food licence', type: 'kyc-doc', documentType: 'FSSAI', required: true,
+            helpText: 'You can apply for one at foscos.fssai.gov.in.' },
+          { key: 'gst',     label: 'GST (optional)', type: 'kyc-doc', documentType: 'GST' },
+        ],
+      },
+    ],
+  },
+
   // ────────────────── CARPENTER (V44) ──────────────────────
   // Priced after a site visit: listings start as REQUEST_FIRST; the vendor schedules
   // a visit, measures, then sends the quote (POST /chef-events/{id}/vendor-visit).

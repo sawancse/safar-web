@@ -113,7 +113,7 @@ async function landingFor(auth: any): Promise<string> {
       ? within(api.getMyListings(token).then((l: any) => (Array.isArray(l) ? l.length : 0)), 0)
       : Promise.resolve(0),
   ]);
-  const isVendor = services > 0;
+  const isVendor = services > 0 || await api.getMyChefProfile(token).then(c => !!c?.id).catch(() => false);
   const isHost = stays > 0 || role === 'HOST';
   if (isVendor && isHost) return localStorage.getItem('bk_workspace') === 'host' ? '/host' : '/vendor/dashboard';
   if (isVendor) return '/vendor/dashboard';

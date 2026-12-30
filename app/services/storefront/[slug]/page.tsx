@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { notFound, permanentRedirect } from 'next/navigation';
+import { notFound, permanentRedirect, redirect } from 'next/navigation';
 import { cache } from 'react';
 import StorefrontClient, { type Item, type Listing } from './StorefrontClient';
 import {
@@ -87,6 +87,7 @@ export default async function StorefrontServerPage({ params }: { params: Promise
   if (!data) return <StorefrontClient />;   // API down: client loads it
 
   const { listing: l, items, reviews } = data;
+  if (l.serviceType === 'COOK' && l.cook?.chefProfileId) redirect(`/cooks/${l.cook.chefProfileId}`);   // cooks are booked on their own page
   if (l.serviceType === 'VENUE') permanentRedirect(`/services/venues/${l.vendorSlug}`);
 
   const { description, label, cities, price } = describe(l, items);

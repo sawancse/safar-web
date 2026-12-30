@@ -5,6 +5,7 @@ import { useSearchParams, useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { api } from '@/lib/api';
 import { WIZARD_CONFIGS } from '@/lib/vendor-wizard-config';
+import CookPanel from '@/components/vendor/CookPanel';
 import AcceptRequestModal from '@/components/vendor/AcceptRequestModal';
 import VendorReviewsTab from '@/components/vendor/VendorReviewsTab';
 import VendorRewardCard from '@/components/vendor/VendorRewardCard';
@@ -14,6 +15,7 @@ import PartnerAgreements from '@/components/PartnerAgreements';
 type Listing = {
   id: string;
   serviceType: string;
+  cook?: { chefProfileId?: string | null };   // COOK: the page customers book on
   driverRates?: unknown;   // DRIVER_HIRE: partner's rate card
   businessName: string;
   vendorSlug: string;
@@ -41,7 +43,7 @@ const ONBOARD_SLUG: Record<string, string> = {
   CAKE_DESIGNER: 'cake', SINGER: 'singer', PANDIT: 'pandit', DECORATOR: 'decor',
   STAFF_HIRE: 'staff-hire', APPLIANCE_RENTAL: 'appliance-rental', DRIVER_HIRE: 'driver-hire',
   VENUE: 'venue', TENT_HOUSE: 'tent-house', MEHENDI: 'mehendi', MAKEUP_ARTIST: 'makeup-artist',
-  CARPENTER: 'carpenter', INTERIOR_DESIGNER: 'interior-designer',
+  CARPENTER: 'carpenter', INTERIOR_DESIGNER: 'interior-designer', COOK: 'cook',
 };
 
 const STATUS_BADGE: Record<string, { color: string; label: string }> = {
@@ -77,7 +79,7 @@ type Assignment = {
   payoutPaise?: number;
 };
 
-type TabKey = 'listings' | 'bookings' | 'inquiries' | 'reviews';
+type TabKey = 'listings' | 'bookings' | 'inquiries' | 'reviews' | 'cooking';
 
 const SERVICE_LABELS: Record<string, { label: string; emoji: string }> = {
   PANDIT_PUJA:      { label: 'Pandit / Puja',  emoji: '🪔' },
@@ -102,7 +104,7 @@ function bookingServiceMeta(b: Booking): { label: string; emoji: string } {
       if (md?.type && SERVICE_LABELS[md.type]) return SERVICE_LABELS[md.type];
     } catch { /* fall through */ }
   }
-  return { label: 'Event', emoji: '🎉' };
+  return { label: 'Cooking for an event', emoji: '👨‍🍳' };   // cook events carry no service type
 }
 
 function formatPaise(p?: number): string {
@@ -114,7 +116,13 @@ function VendorDashboardPageContent() {
   const router = useRouter();
   const search = useSearchParams();
   const justSubmitted = search?.get('submitted') === '1';
-  const [tab, setTab] = useState<TabKey>('listings');
+  const [tab, setTab] = useState<TabKey>(search?.get('tab') === 'cooking' ? 'cooking' : 'listings');
+  // Cooks from before the shared sign-up have a cook page but no listing
+  const [isCook, setIsCook] = useState(search?.get('tab') === 'cooking');
+  // On a phone the tab bar is wider than the screen: keep the open tab in view
+  useEffect(() => {
+    document.querySelectorAll('[data-active="true"]').forEach(el => el.scrollIntoView({ block: 'nearest', inline: 'center' }));
+  }, [tab, isCook]);
   const [reviewCount, setReviewCount] = useState(0);
   const [listings, setListings] = useState<Listing[]>([]);
   const [bookings, setBookings] = useState<Booking[]>([]);
@@ -191,7 +199,12 @@ function VendorDashboardPageContent() {
       api.getVendorOpenInquiries(token).catch(() => []),
       api.getVendorAssignments(token).catch(() => []),
       api.getMyBankAccount(token).catch(() => undefined),
-    ]).then(([l, b, i, a, bk]: any) => {
+      api.getMyChefProfile(token).catch(() => null),
+    ]).then(([l, b, i, a, bk, cook]: any) => {
+      if (cook?.id) {
+        setIsCook(true);
+        if (!(l || []).length) setTab('cooking');
+      }
       setBankStatus(bk?.status ?? 'MISSING');
       setListings(l || []);
       // Which listings have documents our team rejected (the vendor must upload new ones)
@@ -315,7 +328,7 @@ function VendorDashboardPageContent() {
   }
 
   return (
-    <div className="max-w-3xl mx-auto px-4 py-10">
+    <div className={`${tab === 'cooking' ? 'max-w-5xl' : 'max-w-3xl'} mx-auto px-4 py-10`}>
       <div className="flex items-start justify-between mb-6">
         <div>
           <h1 className="text-2xl font-bold tracking-tight text-gray-900">Vendor Dashboard</h1>
@@ -328,7 +341,7 @@ function VendorDashboardPageContent() {
       <PartnerAgreements />
       <VendorRewardCard />
 
-      {listings.length > 0 && (bankStatus === 'MISSING' || bankStatus === 'REJECTED') && (
+      {(listings.length > 0 || isCook) && (bankStatus === 'MISSING' || bankStatus === 'REJECTED') && (
         <div className="mb-6 rounded-xl border border-red-200 bg-red-50 p-4 flex items-start justify-between gap-3 flex-wrap">
           <div>
             <p className="text-sm font-semibold text-red-800">
@@ -345,7 +358,7 @@ function VendorDashboardPageContent() {
           </Link>
         </div>
       )}
-      {listings.length > 0 && bankStatus === 'PENDING' && (
+      {(listings.length > 0 || isCook) && bankStatus === 'PENDING' && (
         <div className="mb-6 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">
           ⏳ Your payout details are waiting for verification by BhramanKaro.
         </div>
@@ -362,22 +375,24 @@ function VendorDashboardPageContent() {
       )}
 
       {/* Tabs */}
-      <div className="flex gap-1 mb-6 border-b border-gray-200">
+      <div className="flex gap-1 mb-6 border-b border-gray-200 overflow-x-auto overflow-y-hidden">
         {([
           { key: 'listings',  label: 'My listings',     count: listings.length },
           { key: 'bookings',  label: 'My bookings',     count: bookings.length },
           { key: 'inquiries', label: 'Open inquiries',  count: inquiries.length },
           { key: 'reviews',   label: 'Reviews',         count: reviewCount },
-        ] as { key: TabKey; label: string; count: number }[]).map(t => (
+          ...(isCook ? [{ key: 'cooking', label: '👨‍🍳 Cooking & team' }] : []),
+        ] as { key: TabKey; label: string; count?: number }[]).map(t => (
           <button
             key={t.key}
             onClick={() => setTab(t.key)}
-            className={`px-2 sm:px-4 py-2 text-sm font-medium transition border-b-2 -mb-px ${
+            data-active={tab === t.key}
+            className={`whitespace-nowrap px-2 sm:px-4 py-2 text-sm font-medium transition border-b-2 -mb-px ${
               tab === t.key
                 ? 'border-orange-500 text-orange-600'
                 : 'border-transparent text-gray-500 hover:text-gray-700'
             }`}>
-            {t.label} <span className="text-xs text-gray-400">({t.count})</span>
+            {t.label}{t.count !== undefined && <span className="text-xs text-gray-400"> ({t.count})</span>}
           </button>
         ))}
       </div>
@@ -409,6 +424,9 @@ function VendorDashboardPageContent() {
         <VendorReviewsTab onCount={setReviewCount} />
       </div>
 
+      {/* ── Cook's own screens: daily bookings, events, team, photos, rates ── */}
+      {tab === 'cooking' && <CookPanel view={search?.get('view')} />}
+
       {/* ── Listings tab ─────────────────────────────────────── */}
       {!loading && tab === 'listings' && (
         <>
@@ -416,10 +434,10 @@ function VendorDashboardPageContent() {
           <div className="bg-gradient-to-br from-orange-50 to-amber-50 border border-orange-200 rounded-xl p-5 mb-6">
             <p className="text-sm font-semibold text-orange-800 mb-2">Add a new service listing</p>
             <div className="flex flex-wrap gap-2">
-              {Object.values(WIZARD_CONFIGS).map(c => (
+              {Object.values(WIZARD_CONFIGS).filter(c => c.serviceType !== 'COOK' || !listings.some(l => l.serviceType === 'COOK')).map(c => (
                 <Link
                   key={c.serviceType}
-                  href={`/vendor/onboard/${c.serviceType.toLowerCase().replace('_designer','').replace('_hire','-hire').replace('decorator','decor')}`}
+                  href={`/vendor/onboard/${ONBOARD_SLUG[c.serviceType]}`}
                   className="px-3 py-1.5 rounded-full text-xs font-medium bg-white border border-orange-300 text-orange-700 hover:bg-orange-100">
                   {c.hero.emoji} {c.displayName}
                 </Link>
@@ -642,7 +660,9 @@ function VendorDashboardPageContent() {
 
                 {l.status === 'VERIFIED' && (
                   <p className="text-xs text-green-700 mt-1">
-                    🎉 Live at <Link href={`/services/storefront/${l.vendorSlug}`} className="underline">bhramankaro.com/services/storefront/{l.vendorSlug}</Link>
+                    🎉 Live at {l.cook?.chefProfileId
+                      ? <Link href={`/cooks/${l.cook.chefProfileId}`} className="underline">your cook page</Link>
+                      : <Link href={`/services/storefront/${l.vendorSlug}`} className="underline">bhramankaro.com/services/storefront/{l.vendorSlug}</Link>}
                     {(l.ratingCount ?? 0) > 0 && (
                       <> · ★{l.avgRating?.toFixed(1)} ({l.ratingCount})</>
                     )}
@@ -695,7 +715,12 @@ function VendorDashboardPageContent() {
                     className="text-xs text-orange-600 hover:underline font-medium">
                     Storefront profile →
                   </Link>
-                  {l.serviceType === 'VENUE' ? (
+                  {l.serviceType === 'COOK' ? (l.cook?.chefProfileId &&
+                    <button onClick={() => { setIsCook(true); setTab('cooking'); }}
+                      className="text-xs text-orange-600 hover:underline font-semibold">
+                      Rates, bookings & team →
+                    </button>
+                  ) : l.serviceType === 'VENUE' ? (
                     <Link href={`/vendor/listings/${l.id}/venue`}
                       className="text-xs text-orange-600 hover:underline font-semibold">
                       {(l as any).venue?.pricing ? 'Menus & pricing →' : 'Set menus & pricing →'}
@@ -711,6 +736,7 @@ function VendorDashboardPageContent() {
                       Manage items →
                     </Link>
                   )}
+                  {l.serviceType !== 'COOK' && <>
                   <Link href={`/vendor/listings/${l.id}/availability`}
                     className="text-xs text-orange-600 hover:underline font-medium">
                     Availability →
@@ -719,6 +745,7 @@ function VendorDashboardPageContent() {
                     className="text-xs text-orange-600 hover:underline font-medium">
                     Service area →
                   </Link>
+                  </>}
                 </div>
               </div>
             </div>

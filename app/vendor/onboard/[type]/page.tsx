@@ -37,6 +37,8 @@ function VendorOnboardPageContent() {
     'interior-designer': 'INTERIOR_DESIGNER',
     interiors: 'INTERIOR_DESIGNER',
     interior: 'INTERIOR_DESIGNER',
+    cook: 'COOK',
+    chef: 'COOK',
   };
 
   const slug = String(params?.type ?? '').toLowerCase();

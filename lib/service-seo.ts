@@ -99,6 +99,7 @@ export async function apiGet<T>(path: string, revalidate = 300): Promise<T> {
 }
 
 export type PublicListing = {
+  cook?: { chefProfileId?: string | null } | null;   // COOK only: the page customers book on
   id: string;
   serviceType: string;
   businessName: string;

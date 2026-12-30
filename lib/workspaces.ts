@@ -26,7 +26,8 @@ async function load(token: string, role: string): Promise<Workspaces> {
     api.getMyServiceListings(token).then(len).catch(() => 0),
     role === 'HOST' || role === 'BOTH' || role === 'ADMIN' ? api.getMyListings(token).then(len).catch(() => 0) : Promise.resolve(0),
   ]);
-  const isVendor = services > 0;
+  // Cooks from before the shared sign-up have a cook page but no listing
+  const isVendor = services > 0 || await api.getMyChefProfile(token).then(c => !!c?.id).catch(() => false);
   const isHost = stays > 0 || role === 'HOST';
 
   let vendorPending = 0;

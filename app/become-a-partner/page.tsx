@@ -19,7 +19,7 @@ const VERTICALS: Vertical[] = [
     title: 'Cook / Chef',
     tagline: 'Cook daily meals, run subscriptions, cater events',
     earnings: '₹15,000 – ₹80,000 / mo',
-    href: '/cooks/register',
+    href: '/vendor/onboard/cook',
     cta: 'Register as a cook',
     badge: 'Most popular',
   },

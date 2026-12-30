@@ -354,7 +354,7 @@ function CooksPageContent() {
               <span>Growth support</span>
             </div>
           </div>
-          <Link href="/cooks/register"
+          <Link href="/vendor/onboard/cook"
             className="shrink-0 bg-[#FFB700] text-[#003B95] font-bold px-8 py-3.5 rounded-xl hover:bg-[#ffc933] transition shadow-lg text-lg">
             Register Now
           </Link>

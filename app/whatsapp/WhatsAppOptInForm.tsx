@@ -26,7 +26,7 @@ const chatUrl = (name: string, category: string) => {
 const LIST_AT: Record<string, string> = {
   pg: '/host/new', stay: '/host/new', venue: '/vendor/onboard/venue', tent: '/vendor/onboard/tent-house',
   decorate: '/vendor/onboard/decor', mehndi: '/vendor/onboard/mehndi', makeup: '/vendor/onboard/makeup-artist',
-  cook: '/cooks/register', driver: '/vendor/onboard/driver-hire', rental: '/vendor/onboard/appliance-rental',
+  cook: '/vendor/onboard/cook', driver: '/vendor/onboard/driver-hire', rental: '/vendor/onboard/appliance-rental',
 };
 
 const field = 'mt-1 w-full border border-gray-300 rounded-lg px-3 py-2.5 bg-white text-gray-900 focus:outline-none focus:ring-2 focus:ring-[#003B95]';

@@ -5,6 +5,7 @@ import { Suspense, useEffect, useState, useRef, useCallback } from 'react';
 import { useParams, useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import { api } from '@/lib/api';
+import { STAFF_ROLES } from '@/lib/staff-roles';
 import { Stars, StarInput } from "@/components/reviews/Stars";
 import { formatPaise } from '@/lib/utils';
 import PeopleAlsoBooked from '@/components/PeopleAlsoBooked';
@@ -1542,11 +1543,7 @@ function TrackingPanel({ bookingId, booking, bookingKind, chef, vendor, onBookin
 
 /* ────── Tab: Team (Service staff assigned to this event booking) ────── */
 
-const STAFF_ROLE_META: Record<string, { label: string; icon: string }> = {
-  waiter:    { label: 'Waiter',    icon: '🧑‍🍳' },
-  cleaner:   { label: 'Cleaner',   icon: '🧹' },
-  bartender: { label: 'Bartender', icon: '🍸' },
-};
+const STAFF_ROLE_META = STAFF_ROLES;
 
 function TeamTab({ booking, bookingKind, token, vendor }: { booking: any; bookingKind: 'chef' | 'event' | null; token: string; vendor?: any }) {
   const [assignments, setAssignments] = useState<any[]>([]);

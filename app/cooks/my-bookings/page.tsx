@@ -5,6 +5,7 @@ import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { api } from '@/lib/api';
+import { staffRole } from '@/lib/staff-roles';
 import { formatPaise, formatDate, formatDateTime } from '@/lib/utils';
 import CityAutocomplete from '@/components/CityAutocomplete';
 import LocalityAutocomplete from '@/components/LocalityAutocomplete';
@@ -422,7 +423,7 @@ export default function MyChefBookingsPage() {
           </div>
         </div>
         {isChef && (
-          <Link href="/cooks/dashboard"
+          <Link href="/vendor/dashboard?tab=cooking"
             className="text-sm bg-orange-500 text-white px-4 py-2 rounded-xl hover:bg-orange-600 transition font-semibold shadow-sm">
             Service Dashboard →
           </Link>
@@ -435,7 +436,7 @@ export default function MyChefBookingsPage() {
           <p className="text-sm text-orange-700">
             <strong>Are you a cook?</strong> This page shows bookings you placed as a customer. To view your <strong>incoming orders</strong>, go to the Service Dashboard.
           </p>
-          <Link href="/cooks/dashboard" className="text-xs bg-orange-500 text-white px-3 py-1.5 rounded-lg font-medium hover:bg-orange-600 transition shrink-0 ml-3">
+          <Link href="/vendor/dashboard?tab=cooking" className="text-xs bg-orange-500 text-white px-3 py-1.5 rounded-lg font-medium hover:bg-orange-600 transition shrink-0 ml-3">
             My Incoming Orders
           </Link>
         </div>
@@ -1273,7 +1274,6 @@ export default function MyChefBookingsPage() {
                 if (e.cakePaise > 0)       rows.push({ label: 'Cake',       paise: e.cakePaise });
 
                 // Staff breakdown — prefer staffRolesJson, else bulk staffPaise.
-                const ROLE_LABEL: Record<string, string> = { waiter: 'Waiter', cleaner: 'Cleaner', bartender: 'Bartender' };
                 let staffShown = false;
                 if (e.staffRolesJson) {
                   try {
@@ -1284,7 +1284,7 @@ export default function MyChefBookingsPage() {
                       entries.forEach(([role, count]) => {
                         // Even split by headcount — precise per-role rate isn't stored on the booking.
                         const share = Math.round((e.staffPaise * count) / totalStaff);
-                        rows.push({ label: `${ROLE_LABEL[role] || role} × ${count}`, paise: share });
+                        rows.push({ label: `${staffRole(role).label} × ${count}`, paise: share });
                       });
                       staffShown = true;
                     }

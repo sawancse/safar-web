@@ -143,7 +143,7 @@ export default function JobPage({ token }: { token: string }) {
 
       <dl className="mt-4 border rounded-2xl divide-y bg-white">
         <Row label="कब / When"><b>{formatDateTime(job.date, job.time)}</b></Row>
-        {job.eventType && <Row label="काम / Job">{job.eventType.replace(/_/g, ' ')}</Row>}
+        {job.eventType && <Row label="काम / Job">{job.serviceType === 'COOK' && 'खाना बनाना / Cooking · '}{job.eventType.replace(/_/g, ' ')}</Row>}
         {!!job.guestCount && job.guestCount > 0 && <Row label="मेहमान / Guests">{job.guestCount}</Row>}
         {job.customerName && <Row label="ग्राहक / Customer">{job.customerName}</Row>}
         {place && <Row label="पता / Address">{place}</Row>}
