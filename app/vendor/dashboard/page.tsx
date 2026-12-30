@@ -28,7 +28,7 @@ type Listing = {
   avgRating?: number;
   completedBookingsCount?: number;
   commissionTier?: 'STARTER' | 'PRO' | 'COMMERCIAL';
-  commissionPctOverride?: number;
+  commissionPct?: number | null;
   hasPendingChanges?: boolean;
   pendingChangesSubmittedAt?: string;
 };
@@ -706,9 +706,9 @@ function VendorDashboardPageContent() {
                     <span className={`text-[11px] font-semibold px-2 py-0.5 rounded-full ${COMMISSION_TIER_LABEL[l.commissionTier]?.color}`}>
                       {COMMISSION_TIER_LABEL[l.commissionTier]?.label} commission tier
                     </span>
-                    {l.commissionPctOverride && (
+                    {l.commissionPct != null && (
                       <span className="text-[11px] text-purple-700 bg-purple-100 px-2 py-0.5 rounded-full font-semibold">
-                        {l.commissionPctOverride}% — special rate
+                        {Number(l.commissionPct)}% commission on bookings from your page today
                       </span>
                     )}
                     {l.commissionTier !== 'COMMERCIAL' && (
