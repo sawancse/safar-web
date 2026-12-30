@@ -12,6 +12,7 @@ export default function JobPage({ token }: { token: string }) {
   const [job, setJob] = useState<VendorJob | null>(null);
   const [problem, setProblem] = useState('');
   const [closed, setClosed] = useState(false);
+  const [declined, setDeclined] = useState(false);
   const [sharing, setSharing] = useState(false);
   const [sentAt, setSentAt] = useState<Date | null>(null);
   const [shareError, setShareError] = useState('');
@@ -106,6 +107,14 @@ export default function JobPage({ token }: { token: string }) {
     setStarting(false);
   }
 
+  if (declined) {
+    return (
+      <Shell>
+        <p className="text-lg font-bold text-gray-900">ठीक है, हमने टीम को बता दिया</p>
+        <p className="text-gray-600 mt-1">Thank you for telling us. We&apos;ll give this job to someone else.</p>
+      </Shell>
+    );
+  }
   if (closed) {
     return (
       <Shell>
@@ -141,6 +150,11 @@ export default function JobPage({ token }: { token: string }) {
         {job.specialRequests && <Row label="ज़रूरी बात / Note">{job.specialRequests}</Row>}
         {job.payoutPaise != null && <Row label="आपको मिलेंगे / You get"><b>{exactRupees(job.payoutPaise)}</b></Row>}
       </dl>
+
+      {job.canAnswer && (
+        <Answer token={token} accepted={!!job.accepted} onAccepted={setJob}
+          onDeclined={() => { stopSharing(); setDeclined(true); }} onClosed={() => { stopSharing(); setClosed(true); }} />
+      )}
 
       <div className="grid grid-cols-2 gap-3 mt-4">
         {phone && (
@@ -208,6 +222,73 @@ export default function JobPage({ token }: { token: string }) {
       {job.started && job.rental && <RentalCheck owner={{ token }} viewer="vendor" hindi />}
       <p className="text-xs text-gray-500 text-center mt-6">यह लिंक सिर्फ़ आपके लिए है। / This link is only for you, please don&apos;t forward it.</p>
     </Shell>
+  );
+}
+
+const REASONS = [
+  ['उस दिन दूसरा काम है', 'Busy that day'],
+  ['बहुत दूर है', 'Too far'],
+  ['पैसे कम हैं', 'Pay is too low'],
+  ['तबीयत ठीक नहीं या गाड़ी ख़राब है', 'Not well, or vehicle broke down'],
+] as const;
+
+/** "Will you do this job?" A yes can still become a no until the job starts. */
+function Answer({ token, accepted, onAccepted, onDeclined, onClosed }: {
+  token: string; accepted: boolean; onAccepted: (j: VendorJob) => void; onDeclined: () => void; onClosed: () => void;
+}) {
+  const [asking, setAsking] = useState(false);
+  const [reason, setReason] = useState('');
+  const [note, setNote] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+
+  async function send(call: () => Promise<void>) {
+    if (busy) return;
+    setBusy(true);
+    setError('');
+    try { await call(); } catch (e: any) {
+      if (e?.status === 404) onClosed();
+      else setError(e?.status === 409 && e.message ? e.message : 'नहीं पहुँचा, फिर कोशिश करें। / Not sent, please try again.');
+    }
+    setBusy(false);
+  }
+  const why = [reason, note.trim()].filter(Boolean).join('. ');
+
+  return (
+    <section aria-label="Your answer" className={`mt-4 border rounded-2xl p-4 ${accepted ? 'bg-green-50 border-green-200' : 'bg-white border-orange-300'}`}>
+      {accepted
+        ? <p className="font-bold text-green-800" role="status">✓ आपने हाँ कहा है / You accepted this job</p>
+        : <h2 className="font-bold text-gray-900">क्या आप यह काम करेंगे? / Will you do this job?</h2>}
+      {!asking && !accepted && (
+        <button disabled={busy} onClick={() => send(async () => onAccepted(await api.acceptVendorJob(token)))}
+          className="w-full mt-3 bg-green-600 text-white font-bold py-3.5 rounded-xl disabled:opacity-50">
+          {busy ? '…' : 'हाँ, मैं आऊँगा / Yes, I’ll do it'}
+        </button>
+      )}
+      {!asking && (accepted
+        ? <button onClick={() => setAsking(true)} className="mt-1 py-2 text-sm text-gray-700 underline">अब नहीं आ सकते? / Can’t do it any more?</button>
+        : <button disabled={busy} onClick={() => setAsking(true)} className="w-full mt-2 bg-white border border-gray-300 font-semibold py-3 rounded-xl">नहीं कर सकता / Can’t do it</button>)}
+      {asking && (
+        <form className="mt-3" onSubmit={e => { e.preventDefault(); send(async () => { await api.declineVendorJob(token, why); onDeclined(); }); }}>
+          <fieldset>
+            <legend className="text-sm text-gray-700">क्यों नहीं? / Why not?</legend>
+            {REASONS.map(([hi, en]) => (
+              <label key={en} className="flex items-center gap-3 py-2.5">
+                <input type="radio" name="reason" checked={reason === en} onChange={() => setReason(en)} className="h-5 w-5 shrink-0" />
+                <span>{hi} / {en}</span>
+              </label>
+            ))}
+          </fieldset>
+          <label htmlFor="why" className="text-sm text-gray-700">या लिखें / Or write it</label>
+          <input id="why" value={note} onChange={e => setNote(e.target.value)} maxLength={200} className="w-full mt-1 border border-gray-300 rounded-xl px-4 py-3" />
+          <button disabled={busy || !why} className="w-full mt-3 bg-red-600 text-white font-bold py-3.5 rounded-xl disabled:opacity-50">
+            {busy ? '…' : 'भेजें, मैं नहीं आऊँगा / Send, I won’t come'}
+          </button>
+          <button type="button" onClick={() => setAsking(false)} className="w-full mt-2 py-3 font-semibold text-gray-700">वापस / Back</button>
+        </form>
+      )}
+      {error && <p className="mt-2 text-sm text-red-600" role="alert">{error}</p>}
+    </section>
   );
 }
 

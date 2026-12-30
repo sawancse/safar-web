@@ -124,6 +124,7 @@ export interface VendorJob {
   customerName?: string; customerPhone?: string; address?: string; city?: string; pincode?: string;
   specialRequests?: string; payoutPaise?: number;
   started: boolean; canStart: boolean; canShare: boolean; shareFrom?: string; locationUpdatedAt?: string; rental?: boolean;
+  accepted?: boolean; canAnswer?: boolean;
 }
 
 async function apiFetch<T>(path: string, options?: RequestInit): Promise<T> {
@@ -3471,6 +3472,12 @@ export const api = {
   sendVendorJobLocation: (token: string, lat: number, lng: number) =>
     apiFetch<VendorJob>(`/api/v1/services/jobs/${encodeURIComponent(token)}/location`, {
       method: 'POST', body: JSON.stringify({ lat, lng }),
+    }),
+  acceptVendorJob: (token: string) =>
+    apiFetch<VendorJob>(`/api/v1/services/jobs/${encodeURIComponent(token)}/accept`, { method: 'POST' }),
+  declineVendorJob: (token: string, reason: string) =>
+    apiFetch<{ declined: boolean }>(`/api/v1/services/jobs/${encodeURIComponent(token)}/decline`, {
+      method: 'POST', body: JSON.stringify({ reason }),
     }),
   startVendorJob: (token: string, code: string) =>
     apiFetch<VendorJob>(`/api/v1/services/jobs/${encodeURIComponent(token)}/start`, {
