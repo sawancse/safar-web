@@ -6,6 +6,7 @@ import Link from 'next/link';
 import { api } from '@/lib/api';
 import { WIZARD_CONFIGS } from '@/lib/vendor-wizard-config';
 import CookPanel from '@/components/vendor/CookPanel';
+import CookHomeJobs from '@/components/vendor/CookHomeJobs';
 import AcceptRequestModal from '@/components/vendor/AcceptRequestModal';
 import VendorReviewsTab from '@/components/vendor/VendorReviewsTab';
 import VendorRewardCard from '@/components/vendor/VendorRewardCard';
@@ -77,6 +78,8 @@ type Assignment = {
   source: 'ADMIN' | 'CLAIM' | 'STOREFRONT';
   respondBy?: string | null;
   payoutPaise?: number;
+  payoutStatus?: string | null;
+  jobToken?: string | null;   // the vendor's own job page, /job/{token}
 };
 
 type TabKey = 'listings' | 'bookings' | 'inquiries' | 'reviews' | 'cooking';
@@ -116,7 +119,10 @@ function VendorDashboardPageContent() {
   const router = useRouter();
   const search = useSearchParams();
   const justSubmitted = search?.get('submitted') === '1';
-  const [tab, setTab] = useState<TabKey>(search?.get('tab') === 'cooking' ? 'cooking' : 'listings');
+  const [tab, setTab] = useState<TabKey>(search?.get('tab') === 'cooking' ? 'cooking' : search?.get('tab') === 'bookings' ? 'bookings' : 'listings');
+  const [cookView, setCookView] = useState(search?.get('view'));
+  const [homeJobs, setHomeJobs] = useState<any[]>([]);    // cook-at-home bookings, once paid
+  const [plans, setPlans] = useState<any[]>([]);          // monthly plans
   // Cooks from before the shared sign-up have a cook page but no listing
   const [isCook, setIsCook] = useState(search?.get('tab') === 'cooking');
   // On a phone the tab bar is wider than the screen: keep the open tab in view
@@ -203,7 +209,11 @@ function VendorDashboardPageContent() {
     ]).then(([l, b, i, a, bk, cook]: any) => {
       if (cook?.id) {
         setIsCook(true);
-        if (!(l || []).length) setTab('cooking');
+        if (!(l || []).length && search?.get('tab') !== 'bookings') setTab('cooking');
+        const byDate = (x: any, y: any) => String(y.serviceDate || '').localeCompare(String(x.serviceDate || ''));
+        api.getChefIncomingBookings(token)
+          .then(r => setHomeJobs((r || []).filter((x: any) => x.paymentStatus && x.paymentStatus !== 'UNPAID').sort(byDate))).catch(() => {});
+        api.getChefIncomingSubscriptions(token).then(r => setPlans((r || []).filter((x: any) => x.status === 'ACTIVE'))).catch(() => {});
       }
       setBankStatus(bk?.status ?? 'MISSING');
       setListings(l || []);
@@ -378,7 +388,7 @@ function VendorDashboardPageContent() {
       <div className="flex gap-1 mb-6 border-b border-gray-200 overflow-x-auto overflow-y-hidden">
         {([
           { key: 'listings',  label: 'My listings',     count: listings.length },
-          { key: 'bookings',  label: 'My bookings',     count: bookings.length },
+          { key: 'bookings',  label: 'My bookings',     count: bookings.length + homeJobs.length + plans.length },
           { key: 'inquiries', label: 'Open inquiries',  count: inquiries.length },
           { key: 'reviews',   label: 'Reviews',         count: reviewCount },
           ...(isCook ? [{ key: 'cooking', label: '👨‍🍳 Cooking & team' }] : []),
@@ -425,7 +435,7 @@ function VendorDashboardPageContent() {
       </div>
 
       {/* ── Cook's own screens: daily bookings, events, team, photos, rates ── */}
-      {tab === 'cooking' && <CookPanel view={search?.get('view')} />}
+      {tab === 'cooking' && <CookPanel view={cookView} />}
 
       {/* ── Listings tab ─────────────────────────────────────── */}
       {!loading && tab === 'listings' && (
@@ -461,7 +471,10 @@ function VendorDashboardPageContent() {
               {respondMsg}
             </div>
           )}
-          {bookings.length === 0 ? (
+          <CookHomeJobs jobs={homeJobs} plans={plans} assignments={assignments}
+            onDone={j => setHomeJobs(prev => prev.map(x => (x.id === j.id ? j : x)))}
+            onOpenPlans={() => { setCookView('subscriptions'); setTab('cooking'); }} />
+          {bookings.length === 0 && homeJobs.length + plans.length > 0 ? null : bookings.length === 0 ? (
             <div className="bg-white border border-gray-200 rounded-xl p-6 text-center text-sm text-gray-500">
               No bookings yet. Open inquiries near you appear in the next tab — claim one to get started.
             </div>

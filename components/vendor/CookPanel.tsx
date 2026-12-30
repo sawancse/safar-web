@@ -209,10 +209,13 @@ export default function CookPanel({ view }: { view?: string | null }) {
   }
 
   async function handleCancelBooking(id: string) {
-    if (!confirm('Decline this booking? The customer will be notified.')) return;
+    const why = window.prompt('Why can’t you do it? BhramanKaro will find the customer another cook.');
+    if (!why?.trim()) return;
     try {
-      await api.cancelChefBooking(id, 'Chef declined', token());
-      setBookings(prev => prev.map(b => b.id === id ? { ...b, status: 'CANCELLED' } : b));
+      const job = (await api.getVendorAssignments(token())).find((a: any) => a.bookingId === id);
+      if (!job?.jobToken) throw new Error('Please call BhramanKaro about this booking.');
+      await api.declineVendorJob(job.jobToken, why.trim());
+      setBookings(prev => prev.filter(b => b.id !== id));
     } catch (e: any) { alert(e.message || 'Failed to cancel'); }
   }
 
@@ -684,7 +687,7 @@ export default function CookPanel({ view }: { view?: string | null }) {
                   )}
                   {(b.status === 'CONFIRMED' || b.status === 'IN_PROGRESS') && (
                     <>
-                      {!b.jobStartedAt && b.startJobOtp && (
+                      {!b.jobStartedAt && (
                         <button onClick={() => openStartJob('chef', b)}
                           className="text-xs bg-orange-500 hover:bg-orange-600 text-white px-4 py-1.5 rounded-lg font-medium transition">▶ Start Job (OTP)</button>
                       )}
@@ -808,7 +811,7 @@ export default function CookPanel({ view }: { view?: string | null }) {
                   {e.status === 'QUOTED' && <span className="text-xs text-blue-600 font-medium">Quote sent — waiting for customer</span>}
                   {(e.status === 'ADVANCE_PAID' || e.status === 'IN_PROGRESS') && (
                     <>
-                      {!e.jobStartedAt && e.startJobOtp && (
+                      {!e.jobStartedAt && (
                         <button onClick={() => openStartJob('event', e)}
                           className="text-xs bg-orange-500 hover:bg-orange-600 text-white px-4 py-1.5 rounded-lg font-medium transition">▶ Start Job (OTP)</button>
                       )}

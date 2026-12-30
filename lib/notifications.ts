@@ -12,6 +12,8 @@ export function notificationHref(n: AppNotification): string {
       return id ? `/cooks/my-bookings/${id}` : '/cooks/my-bookings';
     case 'CHEF_BOOKING':
       return '/cooks/my-bookings';
+    case 'VENDOR_BOOKING':   // a job for this vendor or cook
+      return '/vendor/dashboard?tab=bookings';
     case 'BOOKING':
     case 'PAYMENT':
       return '/dashboard';
@@ -33,6 +35,7 @@ export function notificationIcon(n: AppNotification): string {
     case 'TENANCY_INVOICE': return '🏠';
     case 'INSURANCE_POLICY': return '🛡️';
     case 'EVENT_BOOKING':
+    case 'VENDOR_BOOKING':
     case 'CHEF_BOOKING': return '🎉';
     default: return '🔔';
   }

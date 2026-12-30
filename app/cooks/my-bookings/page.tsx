@@ -469,7 +469,7 @@ export default function MyChefBookingsPage() {
                   <div className="flex items-start justify-between">
                     <div>
                       <Link href={`/cooks/my-bookings/${b.id}`} className="font-semibold text-gray-900 hover:text-orange-600 transition inline-flex items-center gap-1">
-                        {b.chefName || 'Cook'}
+                        {b.chefName || (b.status === 'CANCELLED' ? 'Cook' : 'We are finding you another cook')}
                         <span className="text-xs text-orange-500">→</span>
                       </Link>
                       <p className="text-xs text-gray-500">Ref: {b.bookingRef} · {formatDateTime(b.serviceDate, b.serviceTime)}</p>
@@ -617,7 +617,7 @@ export default function MyChefBookingsPage() {
                       <button onClick={() => { const d = prompt('New date (YYYY-MM-DD):'); if (d) { const token = localStorage.getItem('access_token')!; api.rebookChef(b.id, d, '', token).then(nb => { setBookings(prev => [nb, ...prev]); alert('Rebooked! Ref: ' + nb.bookingRef); }); }}}
                         className="text-xs text-purple-600 border border-purple-200 px-3 py-1 rounded-lg hover:bg-purple-50">Book Again</button>
                     )}
-                    {b.status === 'CANCELLED' && (
+                    {b.status === 'CANCELLED' && b.chefId && (
                       <button onClick={() => router.push(`/cooks/${b.chefId}`)}
                         className="text-xs text-gray-600 border border-gray-200 px-3 py-1 rounded-lg hover:bg-gray-50">View Chef</button>
                     )}
