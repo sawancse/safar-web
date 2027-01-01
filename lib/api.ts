@@ -215,8 +215,8 @@ async function apiFetch<T>(path: string, options?: RequestInit): Promise<T> {
 
 /** One line of a booking's payment timeline (services-service PaymentTimeline). */
 export type PaymentStep = {
-  kind: 'ADVANCE' | 'BALANCE' | 'DEPOSIT_KEPT' | 'DEPOSIT_REFUND' | 'DEPOSIT_EXTRA_REFUND';
-  state: 'PAID' | 'DUE' | 'LATER' | 'ON_HOLD' | 'DONE' | 'STARTED' | 'DELAYED';
+  kind: 'ADVANCE' | 'BALANCE' | 'CANCELLED' | 'ADVANCE_REFUND' | 'BALANCE_REFUND' | 'DEPOSIT_KEPT' | 'DEPOSIT_REFUND' | 'DEPOSIT_EXTRA_REFUND';
+  state: 'PAID' | 'DUE' | 'LATER' | 'ON_HOLD' | 'DONE' | 'STARTED' | 'DELAYED' | 'NONE';
   amountPaise: number; at?: string | null; method?: 'ONLINE' | 'CASH' | null; depositPaise: number;
 };
 

@@ -15,6 +15,13 @@ function title(s: PaymentStep): string {
       return s.state === 'PAID' ? `${what} paid` : `${what} to pay`;
     }
     case 'BALANCE': return s.state === 'PAID' ? 'Balance paid' : s.state === 'DUE' ? 'Balance to pay' : 'Balance, paid later';
+    case 'CANCELLED': return 'Booking cancelled';
+    case 'ADVANCE_REFUND':
+    case 'BALANCE_REFUND': {
+      const what = s.kind === 'ADVANCE_REFUND' ? 'Advance' : 'Balance';
+      return s.state === 'DONE' ? `${what} refunded` : s.state === 'STARTED' ? `${what} refund started`
+        : s.state === 'DELAYED' ? `${what} refund delayed` : `${what}: no refund recorded`;
+    }
     case 'DEPOSIT_KEPT': return 'Kept from the deposit for damage';
     default: return s.state === 'LATER' ? 'Deposit, returned after the rental' : s.state === 'ON_HOLD' ? 'Deposit on hold: damage reported'
       : s.state === 'DONE' ? 'Deposit refunded' : s.state === 'STARTED' ? 'Deposit refund started' : 'Deposit refund delayed';
@@ -24,10 +31,12 @@ function title(s: PaymentStep): string {
 function detail(s: PaymentStep): string {
   const parts: string[] = [];
   if (s.at) parts.push(s.state === 'DELAYED' ? `Last tried ${when(s.at)}` : when(s.at));
-  if (s.method) parts.push(s.method === 'CASH' ? 'Cash' : 'Online');
+  if (s.method && s.state !== 'NONE') parts.push(s.method === 'CASH' ? 'Cash' : 'Online');
   if (s.kind === 'ADVANCE' && s.depositPaise > 0) {
     parts.push(`${formatPaiseExact(s.amountPaise - s.depositPaise)} advance + ${formatPaiseExact(s.depositPaise)} refundable deposit`);
   }
+  if (s.state === 'NONE') parts.push(s.method === 'CASH' ? 'If money is due back, our team returns it' : 'Think this is wrong? Contact our support');
+  if (s.state === 'DONE' && s.kind.endsWith('_REFUND')) parts.push('Banks can take 5-7 working days to show it');
   if (s.state === 'DELAYED') parts.push('Our team will sort it out');
   return parts.join(' · ');
 }
@@ -65,7 +74,7 @@ export default function PaymentTimeline({ booking, kind }: { booking: any; kind:
       <h3 id="pay-timeline" className="text-sm font-bold text-gray-900 mb-3">Payment timeline</h3>
       <ol>
         {steps.map((s, i) => {
-          const dot = s.state === 'PAID' || s.state === 'DONE' ? 'bg-green-600' : s.state === 'LATER' ? 'bg-gray-300' : 'bg-orange-500';
+          const dot = s.kind === 'CANCELLED' || s.state === 'NONE' ? 'bg-gray-500' : s.state === 'PAID' || s.state === 'DONE' ? 'bg-green-600' : s.state === 'LATER' ? 'bg-gray-300' : 'bg-orange-500';
           const text = detail(s);
           return (
             <li key={`${s.kind}-${i}`} className="relative flex gap-3 pb-4 last:pb-0">
@@ -74,7 +83,7 @@ export default function PaymentTimeline({ booking, kind }: { booking: any; kind:
               <div className="min-w-0 flex-1">
                 <div className="flex justify-between gap-3 text-sm">
                   <span className="font-medium text-gray-900">{title(s)}</span>
-                  <span className="font-semibold text-gray-900 whitespace-nowrap">{formatPaiseExact(s.amountPaise)}</span>
+                  <span className="font-semibold text-gray-900 whitespace-nowrap">{s.amountPaise > 0 && formatPaiseExact(s.amountPaise)}</span>
                 </div>
                 {text && <p className="text-xs text-gray-600 mt-0.5">{text}</p>}
               </div>

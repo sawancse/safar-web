@@ -1133,7 +1133,8 @@ function PayTab({ booking, bookingKind, token, totalPaise, advancePaise, balance
     }
   }
 
-  if (paid) {
+  const stage = paymentStage(booking, bookingKind);
+  if (paid && stage !== 'closed') {
     return (
       <div className="text-center py-10">
         <div className="inline-flex items-center justify-center w-16 h-16 rounded-full bg-green-100 text-green-600 text-3xl mb-3">✓</div>
@@ -1143,7 +1144,6 @@ function PayTab({ booking, bookingKind, token, totalPaise, advancePaise, balance
     );
   }
 
-  const stage = paymentStage(booking, bookingKind);
   if (stage !== 'balance') {
     return (
       <div className="max-w-md mx-auto text-center py-10">
