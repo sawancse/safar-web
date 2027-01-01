@@ -71,7 +71,7 @@ td,th{padding:8px 12px;text-align:left;border-bottom:1px solid #eee}th{backgroun
 .total{font-weight:700;font-size:18px}.right{text-align:right}.badge{background:#f97316;color:#fff;padding:2px 8px;border-radius:12px;font-size:12px}
 @media print{button{display:none}}</style></head><body>
 <div style="display:flex;justify-content:space-between;align-items:center">
-<div><h1>BhramanKaro</h1><p style="margin:4px 0;color:#888">${inv.company}</p>${inv.gstin ? `<p style="margin:0;font-size:12px;color:#aaa">GSTIN: ${inv.gstin}</p>` : ''}</div>
+<div><h1>BhramanKaro</h1><p style="margin:4px 0;color:#888">${inv.company}${inv.companyAddress ? `, ${inv.companyAddress}` : ''}</p>${inv.gstin ? `<p style="margin:0;font-size:12px;color:#aaa">GSTIN: ${inv.gstin}</p>` : ''}</div>
 <div style="text-align:right"><h2 style="margin:0">INVOICE</h2><p style="margin:4px 0;font-size:14px">${inv.invoiceNumber}</p>
 <span class="badge">${serviceName(inv.status)}</span></div></div><hr>
 <table><tr><td><strong>Customer:</strong> ${inv.customerName || '-'}</td><td><strong>${isFood ? 'Chef' : 'Vendor'}:</strong> ${inv.chefName || '-'}</td></tr>
