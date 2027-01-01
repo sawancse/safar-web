@@ -18,6 +18,7 @@ import { cakePhoto } from '@/app/services/cake/catalog';
 import { decorPhoto } from '@/app/services/decor/catalog';
 import DriverTripPanel from '@/components/vendor/DriverTripPanel';
 import DepositCard from '@/components/DepositCard';
+import PaymentTimeline from '@/components/PaymentTimeline';
 import RentalCheck from '@/components/RentalCheck';
 import type { ChatMessage } from '@/types';
 
@@ -386,6 +387,7 @@ function ChefBookingDetailPageContent() {
                                         balancePaise={balancePaise}
                                         onRefresh={() => load(token)}
                                       />}
+            {tab === 'pay' && bookingKind && <PaymentTimeline booking={booking} kind={bookingKind} />}
             {tab === 'rating'      && <RatingTab
                                         booking={booking}
                                         bookingKind={bookingKind}

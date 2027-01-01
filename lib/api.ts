@@ -213,6 +213,13 @@ async function apiFetch<T>(path: string, options?: RequestInit): Promise<T> {
   return text ? JSON.parse(text) : (undefined as T);
 }
 
+/** One line of a booking's payment timeline (services-service PaymentTimeline). */
+export type PaymentStep = {
+  kind: 'ADVANCE' | 'BALANCE' | 'DEPOSIT_KEPT' | 'DEPOSIT_REFUND' | 'DEPOSIT_EXTRA_REFUND';
+  state: 'PAID' | 'DUE' | 'LATER' | 'ON_HOLD' | 'DONE' | 'STARTED' | 'DELAYED';
+  amountPaise: number; at?: string | null; method?: 'ONLINE' | 'CASH' | null; depositPaise: number;
+};
+
 export type RentalOwner = { bookingId: string } | { token: string };
 export type RentalClaimLine = { itemKey: string; label?: string; kind: string; amountPaise: number; note: string };
 export type Rental = {
@@ -2977,6 +2984,9 @@ export const api = {
     apiFetch<any>(`/api/v1/chef-bookings/${bookingId}/tracking`),
 
   // ── Invoice / Receipt ──────────────────────────────────
+  getPaymentTimeline: (bookingId: string, kind: 'chef' | 'event') =>
+    apiFetch<PaymentStep[]>(`/api/v1/${kind === 'chef' ? 'chef-bookings' : 'chef-events'}/${bookingId}/payments`),
+
   getBookingInvoice: (bookingId: string) =>
     apiFetch<any>(`/api/v1/chef-bookings/${bookingId}/invoice`),
 

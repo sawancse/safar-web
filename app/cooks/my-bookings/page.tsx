@@ -5,6 +5,7 @@ import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { api } from '@/lib/api';
+import { openInvoice } from '@/lib/invoice';
 import { staffRole } from '@/lib/staff-roles';
 import { formatPaise, formatDate, formatDateTime } from '@/lib/utils';
 import CityAutocomplete from '@/components/CityAutocomplete';
@@ -908,7 +909,7 @@ export default function MyChefBookingsPage() {
                       }}
                         className="text-xs text-red-600 border border-red-200 px-3 py-1 rounded-lg hover:bg-red-50">Cancel</button>
                     )}
-                    {(e.status === 'COMPLETED' || e.status === 'CONFIRMED' || e.status === 'ADVANCE_PAID') && (
+                    {(e.status === 'COMPLETED' || e.status === 'CONFIRMED' || e.status === 'ADVANCE_PAID' || e.status === 'IN_PROGRESS') && (
                       <button onClick={async () => {
                         try {
                           const inv = await api.getEventInvoice(e.id);
@@ -1419,66 +1420,6 @@ export default function MyChefBookingsPage() {
       <PeopleAlsoBooked />
     </div>
   );
-}
-
-// Opens an invoice in a new tab using a Blob URL. Chrome/Firefox block
-// data:text/html popups as anti-phishing, so window.open('data:...') silently
-// does nothing — that's why the Invoice button appeared broken.
-function openInvoice(inv: any) {
-  if (!inv) { alert('Invoice not available for this booking yet.'); return; }
-  const html = renderInvoiceHtml(inv);
-  const blob = new Blob([html], { type: 'text/html;charset=utf-8' });
-  const url = URL.createObjectURL(blob);
-  const win = window.open(url, '_blank');
-  if (!win || win.closed) {
-    // Popup blocker — fall back to a download so the user still gets the file.
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `invoice-${inv.invoiceNumber || inv.bookingRef || 'safar'}.html`;
-    document.body.appendChild(a);
-    a.click();
-    document.body.removeChild(a);
-  }
-  // Release the blob after the new tab has had a chance to load it.
-  setTimeout(() => URL.revokeObjectURL(url), 60_000);
-}
-
-function renderInvoiceHtml(inv: any): string {
-  const fmt = (p: number) => '\u20B9' + (p / 100).toLocaleString('en-IN', { minimumFractionDigits: 2 });
-  // Reconcile: the Food line should equal totalPaise minus all add-ons so the
-  // invoice adds up. The backend stores foodPaise as guestCount × perPlate, but
-  // the chef may have quoted a different total (discount, packaging, etc.),
-  // which previously produced "Food 6,250 vs Total 6,000".
-  const addOns = (Number(inv.decorationPaise) || 0)
-               + (Number(inv.cakePaise) || 0)
-               + (Number(inv.staffPaise) || 0);
-  const foodForDisplay = Math.max(0, (Number(inv.totalPaise) || 0) - addOns);
-  return `<!DOCTYPE html><html><head><meta charset="utf-8"><title>Invoice ${inv.invoiceNumber}</title>
-<style>body{font-family:system-ui;max-width:700px;margin:40px auto;padding:20px;color:#333}
-h1{color:#f97316;margin:0}table{width:100%;border-collapse:collapse;margin:16px 0}
-td,th{padding:8px 12px;text-align:left;border-bottom:1px solid #eee}th{background:#f9fafb}
-.total{font-weight:700;font-size:18px}.right{text-align:right}.badge{background:#f97316;color:#fff;padding:2px 8px;border-radius:12px;font-size:12px}
-@media print{button{display:none}}</style></head><body>
-<div style="display:flex;justify-content:space-between;align-items:center">
-<div><h1>BhramanKaro</h1><p style="margin:4px 0;color:#888">${inv.company}</p><p style="margin:0;font-size:12px;color:#aaa">GSTIN: ${inv.gstin}</p></div>
-<div style="text-align:right"><h2 style="margin:0">INVOICE</h2><p style="margin:4px 0;font-size:14px">${inv.invoiceNumber}</p>
-<span class="badge">${inv.status}</span></div></div><hr>
-<table><tr><td><strong>Customer:</strong> ${inv.customerName || '-'}</td><td><strong>Chef:</strong> ${inv.chefName || '-'}</td></tr>
-<tr><td><strong>Ref:</strong> ${inv.bookingRef}</td><td><strong>Date:</strong> ${inv.serviceDate || inv.eventDate || '-'}</td></tr>
-<tr><td><strong>Address:</strong> ${inv.address || inv.venueAddress || '-'}, ${inv.city || '-'}</td>
-<td><strong>${inv.type === 'EVENT_BOOKING' ? 'Guests' : 'Guests'}:</strong> ${inv.guestsCount || inv.guestCount || '-'}</td></tr></table>
-<table><tr><th>Item</th><th class="right">Amount</th></tr>
-${foodForDisplay > 0 ? `<tr><td>Food (${inv.guestCount} guests)</td><td class="right">${fmt(foodForDisplay)}</td></tr>` : ''}
-${inv.decorationPaise > 0 ? `<tr><td>Decoration</td><td class="right">${fmt(inv.decorationPaise)}</td></tr>` : ''}
-${inv.cakePaise > 0 ? `<tr><td>Cake</td><td class="right">${fmt(inv.cakePaise)}</td></tr>` : ''}
-${inv.staffPaise > 0 ? `<tr><td>Staff</td><td class="right">${fmt(inv.staffPaise)}</td></tr>` : ''}
-<tr><td><strong>Total</strong></td><td class="right total">${fmt(inv.totalPaise)}</td></tr>
-<tr><td>Advance Paid</td><td class="right" style="color:green">${fmt(inv.advancePaidPaise - (inv.depositPaise || 0))}</td></tr>
-<tr><td><strong>Balance Due</strong></td><td class="right" style="color:#f97316">${fmt(inv.balanceDuePaise)}</td></tr></table>
-${inv.depositPaise > 0 ? `<p style="font-size:13px;color:#555">A refundable deposit of ${fmt(inv.depositPaise)} was charged with the advance. It is not part of the total above.</p>` : ''}
-<p style="text-align:center;color:#aaa;margin-top:40px;font-size:12px">Thank you for choosing BhramanKaro Cooks!</p>
-<button onclick="window.print()" style="margin:20px auto;display:block;padding:8px 24px;background:#f97316;color:#fff;border:none;border-radius:8px;cursor:pointer">Print Invoice</button>
-</body></html>`;
 }
 
 const CATEGORY_META: Record<string, { label: string; icon: string; optional?: boolean }> = {
