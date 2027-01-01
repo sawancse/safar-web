@@ -22,9 +22,9 @@ export const metadata: Metadata = {
     'hotel booking india', 'villa rental', 'co-living india', 'safar', 'ysafar',
     'budget stays india', 'furnished rooms', 'short term rental',
   ],
-  authors: [{ name: 'BhramanKaro India Pvt. Ltd.' }],
+  authors: [{ name: 'BhramanTech' }],
   creator: 'BhramanKaro',
-  publisher: 'BhramanKaro India Pvt. Ltd.',
+  publisher: 'BhramanTech',
   openGraph: {
     type: 'website',
     locale: 'en_IN',
@@ -167,7 +167,7 @@ export default function RootLayout({
                   BhramanKaro is a marketplace for stays and event services in India.
                 </p>
                 <p className="text-xs text-gray-400 text-center mt-1">
-                  &copy; {new Date().getFullYear()} BhramanKaro India Pvt. Ltd. All rights reserved.
+                  &copy; {new Date().getFullYear()} BhramanTech. All rights reserved.
                 </p>
               </div>
             </div>

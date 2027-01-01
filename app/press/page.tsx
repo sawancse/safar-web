@@ -19,7 +19,7 @@ export default function PressPage() {
           <div className="grid sm:grid-cols-2 gap-4">
             {[
               { label: 'Founded', value: '2026' },
-              { label: 'Headquarters', value: 'Hyderabad, India' },
+              { label: 'Headquarters', value: 'Bangalore, India' },
               { label: 'Model', value: 'Zero commission, subscription-based' },
               { label: 'Categories', value: 'Stays, Cooks, Experiences, Property Sales, VAS' },
               { label: 'Cities', value: '50+ across India' },

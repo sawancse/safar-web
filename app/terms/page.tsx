@@ -6,7 +6,7 @@ export default function TermsPage() {
       <section className="bg-[#003B95] text-white py-16">
         <div className="max-w-4xl mx-auto px-4 sm:px-6">
           <h1 className="text-3xl sm:text-4xl font-bold">Terms of Service</h1>
-          <p className="mt-3 text-white/80">Last updated: June 2026</p>
+          <p className="mt-3 text-white/80">Last updated: January 2027</p>
         </div>
       </section>
       <div className="max-w-4xl mx-auto px-4 sm:px-6 py-12">
@@ -14,7 +14,7 @@ export default function TermsPage() {
         <p className="text-gray-600 leading-relaxed mb-4">By accessing or using BhramanKaro — including our website (bhramankaro.com) and our mobile applications for Android and iOS (together, the &ldquo;Platform&rdquo;) — you agree to be bound by these Terms of Service. If you do not agree, please do not use the Platform. These Terms are an electronic record under the Information Technology Act, 2000 and do not require a physical signature.</p>
 
         <h2 className="text-xl font-bold text-gray-900 mt-8 mb-3">2. Platform Description</h2>
-        <p className="text-gray-600 leading-relaxed mb-4">BhramanKaro is an online marketplace operated by BhramanKaro India Pvt. Ltd. that connects users with third-party providers across several categories, including: stays (homes, hotels, resorts and unique properties); PG, co-living and long-term rentals; flights; home chefs and cooks; event and home services (cakes, decoration, pandits, singers, party staff, appliance rentals); insurance and loan products; property buy/sell and builder projects; and travel experiences. BhramanKaro facilitates discovery, booking and payment but, unless expressly stated, is <strong>not a party</strong> to the contract between you and the host, provider, seller, airline, insurer or lender. We act as an intermediary and/or limited agent to facilitate the transaction.</p>
+        <p className="text-gray-600 leading-relaxed mb-4">BhramanKaro is an online marketplace operated by BhramanTech that connects users with third-party providers across several categories, including: stays (homes, hotels, resorts and unique properties); PG, co-living and long-term rentals; flights; home chefs and cooks; event and home services (cakes, decoration, pandits, singers, party staff, appliance rentals); insurance and loan products; property buy/sell and builder projects; and travel experiences. BhramanKaro facilitates discovery, booking and payment but, unless expressly stated, is <strong>not a party</strong> to the contract between you and the host, provider, seller, airline, insurer or lender. We act as an intermediary and/or limited agent to facilitate the transaction.</p>
 
         <h2 className="text-xl font-bold text-gray-900 mt-8 mb-3">3. Mobile Application Licence</h2>
         <p className="text-gray-600 leading-relaxed mb-4">We grant you a limited, non-exclusive, non-transferable, revocable licence to install and use the BhramanKaro mobile app on devices you own or control, solely for personal, non-commercial use in accordance with these Terms. You may not copy, modify, reverse-engineer, or distribute the app. Your download and use of the app is also subject to the terms of the app store from which you obtained it (Google Play or the Apple App Store). Updates may be provided automatically.</p>
@@ -53,7 +53,7 @@ export default function TermsPage() {
         <p className="text-gray-600 leading-relaxed mb-4">Reviews must be honest and based on actual experiences. We use a double-blind review system — both reviews are hidden until both parties submit or the 14-day deadline passes. Fake or malicious reviews will be removed.</p>
 
         <h2 className="text-xl font-bold text-gray-900 mt-8 mb-3">11. Intellectual Property</h2>
-        <p className="text-gray-600 leading-relaxed mb-4">All content on BhramanKaro, including design, logos, software, and text, is owned by BhramanKaro India Pvt. Ltd. Users retain ownership of content they upload but grant BhramanKaro a worldwide, royalty-free licence to host, display and use it to operate and promote the Platform.</p>
+        <p className="text-gray-600 leading-relaxed mb-4">All content on BhramanKaro, including design, logos, software, and text, is owned by BhramanTech. Users retain ownership of content they upload but grant BhramanKaro a worldwide, royalty-free licence to host, display and use it to operate and promote the Platform.</p>
 
         <h2 className="text-xl font-bold text-gray-900 mt-8 mb-3">12. Disclaimers & Limitation of Liability</h2>
         <p className="text-gray-600 leading-relaxed mb-4">The Platform is provided &ldquo;as is&rdquo; without warranties of any kind to the extent permitted by law. BhramanKaro acts as a marketplace and is not liable for the acts, omissions, quality, safety or legality of hosts, guests, cooks, vendors, airlines, insurers, lenders or other third parties. To the maximum extent permitted by law, our aggregate liability for any claim is limited to the platform fees we earned on the specific transaction in question.</p>

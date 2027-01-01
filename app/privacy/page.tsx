@@ -7,11 +7,11 @@ export default function PrivacyPage() {
       <section className="bg-[#003B95] text-white py-16">
         <div className="max-w-4xl mx-auto px-4 sm:px-6">
           <h1 className="text-3xl sm:text-4xl font-bold">Privacy Notice</h1>
-          <p className="mt-3 text-white/80">Last updated: December 2026</p>
+          <p className="mt-3 text-white/80">Last updated: January 2027</p>
         </div>
       </section>
       <div className="max-w-4xl mx-auto px-4 sm:px-6 py-12 prose prose-gray max-w-none">
-        <p className="text-gray-600 leading-relaxed mb-4">This Privacy Notice explains how <strong>BhramanKaro India Pvt. Ltd.</strong> ("BhramanKaro", "we", "us") collects, uses, and protects your information across our website (bhramankaro.com) and our <strong>BhramanKaro mobile app</strong> for Android and iOS. It is published in compliance with India&apos;s Digital Personal Data Protection Act, 2023 (DPDP Act) and the Information Technology Act, 2000 and rules thereunder.</p>
+        <p className="text-gray-600 leading-relaxed mb-4">This Privacy Notice explains how <strong>BhramanTech</strong> ("BhramanKaro", "we", "us") collects, uses, and protects your information across our website (bhramankaro.com) and our <strong>BhramanKaro mobile app</strong> for Android and iOS. It is published in compliance with India&apos;s Digital Personal Data Protection Act, 2023 (DPDP Act) and the Information Technology Act, 2000 and rules thereunder.</p>
 
         <h2 className="text-xl font-bold text-gray-900 mt-8 mb-3">1. Information We Collect</h2>
         <p className="text-gray-600 leading-relaxed mb-4">We collect information you provide directly: name, email, phone number, government ID (for KYC of hosts and service providers), payment details, and profile information. We also collect usage data, device information (device model, OS version, app version, and a device identifier), approximate and—only with your permission—precise location data, photos you choose to upload, and cookies. When you enable notifications, we collect a push notification token.</p>
@@ -69,7 +69,7 @@ export default function PrivacyPage() {
         <p className="text-gray-600 leading-relaxed mb-4">BhramanKaro is not directed to children under 18, and we do not knowingly collect personal data from children. If you believe a child has provided us personal data, contact us and we will delete it.</p>
 
         <h2 className="text-xl font-bold text-gray-900 mt-8 mb-3">12. Contact &amp; Grievance Officer</h2>
-        <p className="text-gray-600 leading-relaxed">For privacy-related queries or to exercise your rights, contact our Data Protection / Grievance Officer at <a href="mailto:privacy@bhramankaro.com" className="text-[#003B95] hover:underline">privacy@bhramankaro.com</a>. BhramanKaro India Pvt. Ltd., India. We respond to grievances within the timelines prescribed under applicable Indian law.</p>
+        <p className="text-gray-600 leading-relaxed">For privacy-related queries or to exercise your rights, contact our Data Protection / Grievance Officer at <a href="mailto:privacy@bhramankaro.com" className="text-[#003B95] hover:underline">privacy@bhramankaro.com</a>. BhramanTech, Bangalore 560087, India. We respond to grievances within the timelines prescribed under applicable Indian law.</p>
       </div>
     </div>
   );
