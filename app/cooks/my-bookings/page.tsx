@@ -675,7 +675,7 @@ export default function MyChefBookingsPage() {
                         <span className="text-blue-800 font-bold">{formatPaise(e.totalAmountPaise)}</span>
                       </div>
                       <div className="text-xs text-blue-600 mt-1 space-y-0.5">
-                        <p>Advance ({advancePctOf(e)}%): <strong>{formatPaise(e.advanceAmountPaise)}</strong> | Balance: {formatPaise(e.balanceAmountPaise)}</p>
+                        <p>Advance ({advancePctOf(e)}%): <strong>{formatPaise(e.advanceAmountPaise - (e.depositPaise ?? 0))}</strong>{e.depositPaise > 0 && <> + {formatPaise(e.depositPaise)} refundable deposit</>} | Balance: {formatPaise(e.balanceAmountPaise)}</p>
                         {e.quotedAt && <p className="text-blue-400">Quoted {formatDate(e.quotedAt)}</p>}
                       </div>
                     </div>
@@ -1473,8 +1473,9 @@ ${inv.decorationPaise > 0 ? `<tr><td>Decoration</td><td class="right">${fmt(inv.
 ${inv.cakePaise > 0 ? `<tr><td>Cake</td><td class="right">${fmt(inv.cakePaise)}</td></tr>` : ''}
 ${inv.staffPaise > 0 ? `<tr><td>Staff</td><td class="right">${fmt(inv.staffPaise)}</td></tr>` : ''}
 <tr><td><strong>Total</strong></td><td class="right total">${fmt(inv.totalPaise)}</td></tr>
-<tr><td>Advance Paid</td><td class="right" style="color:green">${fmt(inv.advancePaidPaise)}</td></tr>
+<tr><td>Advance Paid</td><td class="right" style="color:green">${fmt(inv.advancePaidPaise - (inv.depositPaise || 0))}</td></tr>
 <tr><td><strong>Balance Due</strong></td><td class="right" style="color:#f97316">${fmt(inv.balanceDuePaise)}</td></tr></table>
+${inv.depositPaise > 0 ? `<p style="font-size:13px;color:#555">A refundable deposit of ${fmt(inv.depositPaise)} was charged with the advance. It is not part of the total above.</p>` : ''}
 <p style="text-align:center;color:#aaa;margin-top:40px;font-size:12px">Thank you for choosing BhramanKaro Cooks!</p>
 <button onclick="window.print()" style="margin:20px auto;display:block;padding:8px 24px;background:#f97316;color:#fff;border:none;border-radius:8px;cursor:pointer">Print Invoice</button>
 </body></html>`;

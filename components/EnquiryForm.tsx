@@ -108,7 +108,7 @@ export default function EnquiryForm({ need = '', city: startCity = '', date: sta
               </select>
             </label>
             <label className={label}>{t.city}
-              <input className={field} value={city} onChange={e => setCity(e.target.value)} maxLength={80} list={`${id}-c`} autoComplete="address-level2" />
+              <input className={field} value={city} onChange={e => setCity(e.target.value)} maxLength={80} placeholder={t.cityHint} list={`${id}-c`} autoComplete="address-level2" />
               <datalist id={`${id}-c`}>{POPULAR_CITIES.map(c => <option key={c} value={c} />)}</datalist>
             </label>
             <label className={label}>{t.area} <span className="font-normal text-gray-600">{t.moreHint}</span>

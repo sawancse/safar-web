@@ -7,7 +7,7 @@ import Link from 'next/link';
 import { api } from '@/lib/api';
 import { STAFF_ROLES } from '@/lib/staff-roles';
 import { Stars, StarInput } from "@/components/reviews/Stars";
-import { formatPaise } from '@/lib/utils';
+import { formatPaise, formatPaiseExact } from '@/lib/utils';
 import PeopleAlsoBooked from '@/components/PeopleAlsoBooked';
 import StorefrontBookedItems, { ReplyDeadline, storefrontLines, storefrontRequestInfo } from '@/components/StorefrontBookedItems';
 import { isSiteVisitType, siteVisitOf, visitDateLabel } from '@/lib/site-visit';
@@ -1066,6 +1066,8 @@ function PayTab({ booking, bookingKind, token, totalPaise, advancePaise, balance
   const [submitting, setSubmitting] = useState(false);
   const paid = !!booking.balancePaidAt;
   const bookingId = booking.id;
+  // A refundable deposit is paid together with the advance, but isn't part of the price
+  const depositPaise = booking.depositPaise ?? 0;
 
   async function handlePay() {
     if (!bookingKind || submitting) return;
@@ -1168,25 +1170,30 @@ function PayTab({ booking, bookingKind, token, totalPaise, advancePaise, balance
       <div className="border rounded-xl divide-y">
         <div className="flex justify-between px-4 py-3 text-sm">
           <span className="text-gray-600">Total</span>
-          <span className="font-semibold text-gray-900">{formatPaise(totalPaise)}</span>
+          <span className="font-semibold text-gray-900">{formatPaiseExact(totalPaise)}</span>
         </div>
         <div className="flex justify-between px-4 py-3 text-sm">
           <span className="text-gray-600">Advance paid</span>
           {/* After a price change the advance that was paid differs from the booking's current advance */}
-          <span className="font-semibold text-green-600">− {formatPaise(bookingKind === 'chef' && booking.advancePaidPaise > 0 ? booking.advancePaidPaise : advancePaise)}</span>
+          <span className="font-semibold text-green-600">− {formatPaiseExact(bookingKind === 'chef' && booking.advancePaidPaise > 0 ? booking.advancePaidPaise : Math.max(0, advancePaise - depositPaise))}</span>
         </div>
         <div className="flex justify-between px-4 py-3 bg-orange-50">
           <span className="font-bold text-gray-900">Balance due</span>
-          <span className="font-bold text-orange-600 text-lg">{formatPaise(balancePaise)}</span>
+          <span className="font-bold text-orange-600 text-lg">{formatPaiseExact(balancePaise)}</span>
         </div>
       </div>
+      {depositPaise > 0 && (
+        <p className="text-xs text-gray-600 mt-3">
+          You also paid a {formatPaiseExact(depositPaise)} refundable deposit with the advance. It is separate from the price above.
+        </p>
+      )}
 
       <button
         onClick={handlePay}
         disabled={submitting || balancePaise <= 0}
         className="w-full mt-5 bg-orange-500 text-white font-bold py-3 rounded-xl hover:bg-orange-600 disabled:opacity-50 transition"
       >
-        {submitting ? 'Processing...' : balancePaise <= 0 ? 'Nothing to pay' : `Pay ${formatPaise(balancePaise)}`}
+        {submitting ? 'Processing...' : balancePaise <= 0 ? 'Nothing to pay' : `Pay ${formatPaiseExact(balancePaise)}`}
       </button>
       <p className="text-[11px] text-gray-400 text-center mt-3">Secure payment via Razorpay</p>
     </div>

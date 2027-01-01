@@ -2,6 +2,12 @@ export function formatPaise(paise: number): string {
   return `₹${Math.round(paise / 100).toLocaleString('en-IN')}`;
 }
 
+/** With paise when there are any (₹265.50), for lines that must add up. */
+export function formatPaiseExact(paise: number): string {
+  const digits = paise % 100 === 0 ? 0 : 2;
+  return `₹${(paise / 100).toLocaleString('en-IN', { minimumFractionDigits: digits, maximumFractionDigits: digits })}`;
+}
+
 export function formatPricingUnit(unit: 'NIGHT' | 'HOUR'): string {
   return unit === 'HOUR' ? 'hr' : 'night';
 }
