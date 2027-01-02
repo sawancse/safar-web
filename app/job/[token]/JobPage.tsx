@@ -13,6 +13,7 @@ export default function JobPage({ token }: { token: string }) {
   const [problem, setProblem] = useState('');
   const [closed, setClosed] = useState(false);
   const [declined, setDeclined] = useState(false);
+  const [finished, setFinished] = useState(false);
   const [sharing, setSharing] = useState(false);
   const [sentAt, setSentAt] = useState<Date | null>(null);
   const [shareError, setShareError] = useState('');
@@ -112,6 +113,14 @@ export default function JobPage({ token }: { token: string }) {
       <Shell>
         <p className="text-lg font-bold text-gray-900">ठीक है, हमने टीम को बता दिया</p>
         <p className="text-gray-600 mt-1">Thank you for telling us. We&apos;ll give this job to someone else.</p>
+      </Shell>
+    );
+  }
+  if (finished) {
+    return (
+      <Shell>
+        <p className="text-lg font-bold text-green-800">✓ काम पूरा हुआ, धन्यवाद!</p>
+        <p className="text-gray-600 mt-1">Job done, thank you! This booking is now closed.</p>
       </Shell>
     );
   }
@@ -220,6 +229,7 @@ export default function JobPage({ token }: { token: string }) {
         </>
       )}
       {job.started && job.rental && <RentalCheck owner={{ token }} viewer="vendor" hindi />}
+      {job.canFinish && <Finish token={token} rental={!!job.rental} onFinished={() => setFinished(true)} onClosed={() => setClosed(true)} />}
       <p className="text-xs text-gray-500 text-center mt-6">यह लिंक सिर्फ़ आपके लिए है। / This link is only for you, please don&apos;t forward it.</p>
     </Shell>
   );
@@ -289,6 +299,50 @@ function Answer({ token, accepted, onAccepted, onDeclined, onClosed }: {
           </button>
           <button type="button" onClick={() => setAsking(false)} className="w-full mt-2 py-3 font-semibold text-gray-700">वापस / Back</button>
         </form>
+      )}
+      {error && <p className="mt-2 text-sm text-red-600" role="alert">{error}</p>}
+    </section>
+  );
+}
+
+/** "The job is done". Asks once more, because the link closes and the address is gone. */
+function Finish({ token, rental, onFinished, onClosed }: { token: string; rental: boolean; onFinished: () => void; onClosed: () => void }) {
+  const [asking, setAsking] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+
+  async function send() {
+    if (busy) return;
+    setBusy(true);
+    setError('');
+    try {
+      await api.finishVendorJob(token);
+      onFinished();
+    } catch (e: any) {
+      if (e?.status === 404) onClosed();
+      else setError(e?.status === 409 && e.message ? e.message : 'नहीं पहुँचा, फिर कोशिश करें। / Not sent, please try again.');
+      setBusy(false);
+    }
+  }
+
+  return (
+    <section aria-label="Finish the job" className="mt-4 border rounded-2xl p-4 bg-white">
+      {!asking ? (
+        <>
+          <h2 className="font-bold text-gray-900">काम पूरा हो गया? / Is the job done?</h2>
+          <button onClick={() => setAsking(true)} className="w-full mt-3 bg-green-600 text-white font-bold py-3.5 rounded-xl">
+            ✓ काम पूरा हुआ / Job done
+          </button>
+        </>
+      ) : (
+        <>
+          <p className="font-bold text-gray-900">{rental ? 'क्या सारा सामान वापस मिल गया? / Did you get all the items back?' : 'क्या पूरा काम हो गया? / Is all the work finished?'}</p>
+          <p className="text-sm text-gray-600 mt-1">इसके बाद यह लिंक बंद हो जाएगा। / After this, the link closes.</p>
+          <button disabled={busy} onClick={send} className="w-full mt-3 bg-green-600 text-white font-bold py-3.5 rounded-xl disabled:opacity-50">
+            {busy ? '…' : 'हाँ, पूरा हुआ / Yes, it’s done'}
+          </button>
+          <button type="button" disabled={busy} onClick={() => setAsking(false)} className="w-full mt-2 py-3 font-semibold text-gray-700">अभी नहीं / Not yet</button>
+        </>
       )}
       {error && <p className="mt-2 text-sm text-red-600" role="alert">{error}</p>}
     </section>
