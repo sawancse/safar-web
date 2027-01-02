@@ -65,7 +65,7 @@ export default function TermsPage() {
         <p className="text-gray-600 leading-relaxed mb-4">We may update these Terms from time to time. Material changes will be notified through the Platform or by email. Your continued use after changes take effect constitutes acceptance of the revised Terms.</p>
 
         <h2 className="text-xl font-bold text-gray-900 mt-8 mb-3">15. Governing Law</h2>
-        <p className="text-gray-600 leading-relaxed mb-4">These terms are governed by the laws of India. Any disputes shall be subject to the exclusive jurisdiction of courts in Hyderabad, Telangana.</p>
+        <p className="text-gray-600 leading-relaxed mb-4">These terms are governed by the laws of India. Any disputes shall be subject to the exclusive jurisdiction of courts in Bangalore, Karnataka.</p>
 
         <h2 className="text-xl font-bold text-gray-900 mt-8 mb-3">16. Contact</h2>
         <p className="text-gray-600 leading-relaxed">For questions about these terms, contact <a href="mailto:legal@bhramankaro.com" className="text-[#003B95] hover:underline">legal@bhramankaro.com</a>.</p>
